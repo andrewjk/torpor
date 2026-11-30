@@ -1,5 +1,11 @@
 # @torpor/unplugin
 
+## 1.2.16
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Updated dependency `@torpor/view` v1.4.2
+
 ## 1.2.15
 
 <sub>2026-11-30</sub>

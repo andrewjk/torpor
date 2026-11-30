@@ -1,5 +1,11 @@
 # @torpor/build
 
+## 1.12.3
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Fix: clear the old page before the new page's data
+
 ## 1.12.2
 
 <sub>2026-11-30</sub>
