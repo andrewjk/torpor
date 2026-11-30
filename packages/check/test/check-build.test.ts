@@ -27,14 +27,29 @@ test("an error on a loop variable is reported where it is", () => {
 });
 
 test("a file in the include list is found, not treated as a folder", () => {
-	const files = findFiles(filesFolder, ["src/**/*", "site.config.ts"], [], false);
+	const files = findFiles(filesFolder, filesFolder, ["src/**/*", "site.config.ts"], [], false);
 	expect(files.sort()).toEqual(["site.config.ts", "src/Page.torp"]);
 });
 
 test("JavaScript files are only found when the project allows them", () => {
-	expect(findFiles(filesFolder, ["src"], [], false)).toEqual(["src/Page.torp"]);
-	expect(findFiles(filesFolder, ["src"], [], true).sort()).toEqual([
+	expect(findFiles(filesFolder, filesFolder, ["src"], [], false)).toEqual(["src/Page.torp"]);
+	expect(findFiles(filesFolder, filesFolder, ["src"], [], true).sort()).toEqual([
 		"src/Page.torp",
 		"src/public/bundle.js",
 	]);
+});
+
+test("checking a subfolder finds the files the tsconfig includes in it", () => {
+	const src = path.join(filesFolder, "src");
+	expect(findFiles(src, filesFolder, ["src"], [], false)).toEqual(["Page.torp"]);
+	// Files the tsconfig includes outside the subfolder are left out
+	expect(findFiles(src, filesFolder, ["src", "site.config.ts"], [], false)).toEqual(["Page.torp"]);
+	// Declaration files from the rest of the project are kept, as they can
+	// declare modules for it
+	expect(findFiles(src, filesFolder, ["src", "ambient.d.ts"], [], false).sort()).toEqual([
+		path.join("..", "ambient.d.ts"),
+		"Page.torp",
+	]);
+	// And the tsconfig's excludes still apply
+	expect(findFiles(src, filesFolder, ["src"], ["src/Page.torp"], false)).toEqual([]);
 });

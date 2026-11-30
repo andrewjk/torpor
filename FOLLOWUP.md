@@ -5,23 +5,6 @@ Each entry should describe what was seen, where, and any relevant context.
 
 ## Bugs
 
-### `ListBoxItem`'s `value` is typed as a string, but used as a number
-
-`tb --check` on the docs site reports `site/src/views/ui/select-box/ExampleBound.torp`
-and `ExampleMultiple.torp`: `<ListBoxItem value={item.id}>` passes a number,
-but `ListBoxItemProps.value` is `string` (`packages/ui/src/ListBox/ListBoxItem.torp`),
-even though its doc comment says the value defaults to the item's index. The
-check only sees this now that `@for` variables keep their types. Either widen
-`value` (and the `ListBox`/`SelectBox` values it feeds) or fix the examples.
-
-### `torp-check <folder>` finds nothing for a subfolder
-
-Running `torp-check src` in `packages/ui` reports "Found 0 files": the
-tsconfig's `include` paths (`["src"]`) are relative to the tsconfig, but
-`findFiles` resolves them against the folder argument, so it looks for
-`src/src/**`. Resolve includes against the tsconfig's folder
-(`vts.configPath`), and limit them to the folder argument.
-
 ### Loop-var resolution in @for bodies: open points
 
 The read-only loop-var bindings shipped (`appendForVarBindings` shadows, writes

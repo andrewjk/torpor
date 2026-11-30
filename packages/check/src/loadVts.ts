@@ -70,7 +70,7 @@ export default function loadVts(vtsPath: string): VirtualTypeScript | undefined 
 		// Maybe load tsconfig from a file
 		// TODO: reload if the file is changed
 		try {
-			let fileConfig = loadTypeScriptConfig(ts);
+			let fileConfig = loadTypeScriptConfig(ts, vtsPath);
 			if (fileConfig?.options) {
 				vts.config = {
 					options: fileConfig.options,
@@ -91,13 +91,21 @@ export default function loadVts(vtsPath: string): VirtualTypeScript | undefined 
 	return vts;
 }
 
-function loadTypeScriptConfig(ts: TypeScriptModule): Record<string, any> | undefined {
-	const configFileName = ts.findConfigFile(vts.projectRoot, (fileName) =>
-		ts.sys.fileExists(fileName),
-	);
+/**
+ * Loads the tsconfig.json nearest to the checked folder (or file), as tsc
+ * finds it, so that a subfolder's own config is used. Its paths are relative
+ * to its own folder.
+ */
+function loadTypeScriptConfig(
+	ts: TypeScriptModule,
+	vtsPath: string,
+): Record<string, any> | undefined {
+	const searchFolder =
+		fs.existsSync(vtsPath) && fs.statSync(vtsPath).isFile() ? path.dirname(vtsPath) : vtsPath;
+	const configFileName = ts.findConfigFile(searchFolder, (fileName) => ts.sys.fileExists(fileName));
 	if (configFileName) {
 		vts.configPath = path.dirname(configFileName);
 		const configFile = ts.readConfigFile(configFileName, (fileName) => ts.sys.readFile(fileName));
-		return ts.parseJsonConfigFileContent(configFile.config, ts.sys, vts.projectRoot);
+		return ts.parseJsonConfigFileContent(configFile.config, ts.sys, vts.configPath);
 	}
 }

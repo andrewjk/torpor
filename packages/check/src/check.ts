@@ -1,6 +1,5 @@
 import tsvfs from "@typescript/vfs";
 import chalk from "chalk";
-import fs from "node:fs";
 import path from "node:path";
 import findFiles from "./findFiles";
 import { loadDocument } from "./loadDocument";
@@ -9,9 +8,8 @@ import processErrors from "./processErrors";
 import type Diagnostic from "./types/Diagnostic";
 
 export default function check(folder: string): Diagnostic[] {
-	if (!fs.existsSync(folder)) {
-		folder = path.join(process.cwd(), folder);
-	}
+	// Absolute, so that the virtual files' imports resolve
+	folder = path.resolve(folder);
 	console.log("Checking files in", folder);
 
 	const vts = loadVts(folder);
@@ -23,8 +21,10 @@ export default function check(folder: string): Diagnostic[] {
 	// loadVts)
 	const ts = vts.ts;
 
+	// The tsconfig's paths are relative to its own folder
 	const files = findFiles(
 		folder,
+		vts.configPath ?? folder,
 		vts.config.include,
 		vts.config.exclude,
 		vts.config.options.allowJs === true,

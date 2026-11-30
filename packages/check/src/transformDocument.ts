@@ -172,8 +172,10 @@ function importComponentFiles(
 				// component imports don't recurse forever
 				vts.virtualFiles.set(key, "");
 				const typeSource = fs.readFileSync(typeFile, "utf8");
-				const { content } = transformDocument(vts, typeFile, typeSource);
+				const { content, map: importedMap } = transformDocument(vts, typeFile, typeSource);
 				vts.virtualFiles.set(key, content);
+				// Map it back to its source too, for errors reported in it
+				vts.virtualFileMaps.set(key, { sourceFile: typeFile, map: importedMap });
 				vts.env.createFile(key, content);
 			}
 
