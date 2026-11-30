@@ -1,5 +1,11 @@
 # @torpor/view
 
+## 1.4.2
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Fix: give bare components an empty $props
+
 ## 1.4.1
 
 <sub>2026-11-30</sub>

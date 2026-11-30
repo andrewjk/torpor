@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.13
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Updated dependency `@torpor/build` v1.12.3
+
 ## 1.2.12
 
 <sub>2026-11-30</sub>
