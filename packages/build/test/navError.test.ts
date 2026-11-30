@@ -394,6 +394,42 @@ describe("layout slot reuse", () => {
 		expect(props.form).toBeUndefined();
 	});
 
+	test("the old page is cleared before the layout gets the new page's data", async () => {
+		const pageLoad = async () => Response.json({ c: 1 });
+		client.router.addPages([
+			layoutRoute(),
+			{
+				path: "/dashboard",
+				type: PAGE_ROUTE,
+				endPoint: () => Promise.resolve({ default: { component: pageComponent, load: pageLoad } }),
+				subFolder: undefined,
+			},
+		]);
+
+		// The old page shares the layout's props (`fillLayoutSlot` passes
+		// them on), so if they changed while it was still mounted, its
+		// effects would re-run against the new page's data -- `$props.data.a.b`
+		// against `{ c: 1 }` -- and throw
+		const props: Record<PropertyKey, any> = { data: { a: { b: 1 } }, form: undefined };
+		client.layoutStack = [
+			{ path: "/_layout", data: {}, reuse: true, slotRegion: liveRegion(), props },
+		];
+		let dataWhenCleared: unknown;
+		clearLayoutSlotMock.mockImplementationOnce(() => {
+			dataWhenCleared = props.data;
+		});
+		let dataWhenFilled: unknown;
+		fillLayoutSlotMock.mockImplementationOnce((() => {
+			dataWhenFilled = props.data;
+		}) as any);
+
+		const navigated = await navigate(new URL("http://localhost/dashboard"));
+
+		expect(navigated.type).toBe("rendered");
+		expect(dataWhenCleared).toEqual({ a: { b: 1 } });
+		expect(dataWhenFilled).toEqual({ c: 1 });
+	});
+
 	test("every reused layout in the chain gets the new page's data", async () => {
 		const pageLoad = async () => Response.json({ pageLoad: true });
 		client.router.addPages([

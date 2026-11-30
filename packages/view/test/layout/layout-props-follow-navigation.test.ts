@@ -1,4 +1,5 @@
 import { queryByText } from "@testing-library/dom";
+import path from "node:path";
 import "@testing-library/jest-dom/vitest";
 import { expect, test } from "vite-plus/test";
 import $watch from "../../src/watch/$watch";
@@ -74,13 +75,12 @@ test("a layout re-renders when its props' data is pointed at a new page", async 
 	expect(queryByText(container, "Home")).not.toBeNull();
 	expect(queryByText(container, "home page")).not.toBeNull();
 
-	// Simulate a client navigation that reuses this layout: the router points
-	// the layout's props at the new page's data, then clears and refills the
-	// slot with the new page
-	props.data = { bare: true, title: "Other" };
-
+	// Simulate a client navigation that reuses this layout: the router clears
+	// the slot, points the layout's props at the new page's data, then fills
+	// the slot with the new page
 	const parent = slotRegion!.startNode!.parentNode as HTMLElement;
 	clearLayoutSlot(slotRegion!);
+	props.data = { bare: true, title: "Other" };
 	fillLayoutSlot(pageComponent, (() => {}) as SlotRender, parent, null, { message: "other page" });
 
 	// The header followed the new page's data (the @if branch switched)...
@@ -89,4 +89,69 @@ test("a layout re-renders when its props' data is pointed at a new page", async 
 	// ...and the new page content replaced the old in the slot
 	expect(queryByText(container, "other page")).not.toBeNull();
 	expect(queryByText(container, "home page")).toBeNull();
+});
+
+// Pages that read nested data without `?.`, as a page can when its own load
+// always provides it
+const pageASource = `
+export default function PageA($props: any) {
+	@render {
+		<p>{$props.data.account.name}</p>
+	}
+}
+`;
+
+const pageBSource = `
+export default function PageB($props: any) {
+	@render {
+		<p>count {$props.data.count}</p>
+	}
+}
+`;
+
+test("the old page isn't re-rendered with the new page's data", async () => {
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+
+	const layoutComponent = (await importComponent(
+		import.meta.filename,
+		layoutSource,
+		"client",
+	)) as Component;
+	const pageA = (await importComponent(
+		path.join(import.meta.dirname, "layout-props-page-a.test.ts"),
+		pageASource,
+		"client",
+	)) as Component;
+	const pageB = (await importComponent(
+		path.join(import.meta.dirname, "layout-props-page-b.test.ts"),
+		pageBSource,
+		"client",
+	)) as Component;
+
+	// The router passes the layout's props on to the page in its slot, so
+	// both read the same object
+	const props = $watch<Record<PropertyKey, any>>({
+		data: { title: "Account", account: { name: "Ada" } },
+		form: undefined,
+	});
+
+	let slotRegion: Region | null = null;
+	mount(container, layoutComponent, props, {
+		_: (parent, anchor) => {
+			slotRegion = fillLayoutSlot(pageA, (() => {}) as SlotRender, parent, anchor, props);
+		},
+	});
+	expect(queryByText(container, "Ada")).not.toBeNull();
+
+	// Navigate to page B, whose data has a different shape, in the router's
+	// order: clear page A, then point the props at B's data, then fill
+	const parent = slotRegion!.startNode!.parentNode as HTMLElement;
+	clearLayoutSlot(slotRegion!);
+	props.data = { title: "Counts", count: 1 };
+	fillLayoutSlot(pageB, (() => {}) as SlotRender, parent, null, props);
+
+	expect(queryByText(container, "count 1")).not.toBeNull();
+	expect(queryByText(container, "Ada")).toBeNull();
+	expect(queryByText(container, "Counts")).not.toBeNull();
 });

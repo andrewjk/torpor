@@ -455,23 +455,6 @@ async function renderNavigation(
 					window.location.reload();
 					return;
 				}
-				if (!errorRender) {
-					// Point the layouts that stay mounted at the new page's
-					// data, so a layout branching on page data (a header that
-					// comes and goes, say) follows navigation. The server
-					// re-renders its layouts with fresh data for every request;
-					// without this the client's reused layout would keep the
-					// first page's data forever. An error page rendering over
-					// the live shell leaves them on the last good page's data
-					// (see `errorRender` above)
-					for (let i = 0; i <= reusedIndex; i++) {
-						const layoutProps = layoutStack[i].props;
-						if (layoutProps) {
-							layoutProps.data = data;
-							layoutProps.form = $page.form;
-						}
-					}
-				}
 				// Insert the next page at the slot's position: the anchor the
 				// layout's `<slot />` rendered with (the comment at the slot's
 				// place, after its content). Refilling with no anchor would
@@ -482,6 +465,28 @@ async function renderNavigation(
 				const anchor = slotAnchor?.parentNode != null ? slotAnchor : null;
 				app = (anchor?.parentNode ?? slotRegion.startNode.parentNode) as HTMLElement;
 				clearLayoutSlot(slotRegion);
+				if (!errorRender) {
+					// Point the layouts that stay mounted at the new page's
+					// data, so a layout branching on page data (a header that
+					// comes and goes, say) follows navigation. The server
+					// re-renders its layouts with fresh data for every request;
+					// without this the client's reused layout would keep the
+					// first page's data forever. An error page rendering over
+					// the live shell leaves them on the last good page's data
+					// (see `errorRender` above).
+					//
+					// This comes after the old page is cleared: the page shares
+					// its layout's props, so changing them while it's mounted
+					// would re-run its effects against the new page's data
+					// (which may not have the shape it reads) and throw
+					for (let i = 0; i <= reusedIndex; i++) {
+						const layoutProps = layoutStack[i].props;
+						if (layoutProps) {
+							layoutProps.data = data;
+							layoutProps.form = $page.form;
+						}
+					}
+				}
 				// The layout itself isn't re-run, so replay the context it
 				// passed to its slot (kept with the stack entry); otherwise its
 				// `$context` additions would be missing from the new page
