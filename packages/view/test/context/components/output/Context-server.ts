@@ -16,11 +16,11 @@ export default async function Parent(
 
 	/* User interface */
 	t_body += `<![>`;
-	const t_comp_1 = await ChildA(undefined, $context);
+	const t_comp_1 = await ChildA({}, $context);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!> <![>`;
-	const t_comp_2 = await ChildB(undefined, $context);
+	const t_comp_2 = await ChildB({}, $context);
 	t_body += t_comp_2.body;
 	t_head += t_comp_2.head;
 	t_body += `<!]><!>`;

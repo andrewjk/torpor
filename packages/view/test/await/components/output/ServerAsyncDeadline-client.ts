@@ -90,7 +90,7 @@ export default function Parent(
 		let t_comp_anchor_1 = t_anchor(t_skip(t_root_1, 2, 1)) as HTMLElement;
 
 		/* @component */
-		Child(t_fragment_1, t_comp_anchor_1, undefined, $context);
+		Child(t_fragment_1, t_comp_anchor_1, {}, $context);
 
 		$run(() => {
 			t_text_1.textContent = `Parent: ${t_fmt($state.data)}`;

@@ -12,7 +12,7 @@ export default async function Unused(
 
 	/* User interface */
 	t_body += `<![>`;
-	const t_comp_1 = await Header(undefined, $context);
+	const t_comp_1 = await Header({}, $context);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;

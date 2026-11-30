@@ -85,7 +85,7 @@ export default function TryCatchChildError(
 		let t_comp_anchor_1 = t_anchor(t_root_1) as HTMLElement;
 
 		/* @component */
-		Thrower(t_fragment_1, t_comp_anchor_1, undefined, $context);
+		Thrower(t_fragment_1, t_comp_anchor_1, {}, $context);
 
 		t_add_fragment(t_fragment_1, t_fragment_0, t_before, t_comp_anchor_1, t_root_1);
 	},(t_before, err) => {

@@ -38,7 +38,7 @@ export default async function ErrorHeadDiscard(
 	const t_try_head = t_head;
 	try {
 		t_body += `<![>`;
-		const t_comp_1 = await Styled2(undefined, $context);
+		const t_comp_1 = await Styled2({}, $context);
 		t_body += t_comp_1.body;
 		t_head += t_comp_1.head;
 		t_body += `<!]><!> <![>`;

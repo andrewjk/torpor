@@ -37,7 +37,7 @@ export default function UserProfileContextApp(
 	let t_comp_anchor_1 = t_anchor(t_skip(t_root_0, 2, 1)) as HTMLElement;
 
 	/* @component */
-	UserProfileContext(t_fragment_0, t_comp_anchor_1, undefined, $context);
+	UserProfileContext(t_fragment_0, t_comp_anchor_1, {}, $context);
 
 	$run(() => {
 		t_text_1.textContent = `Welcome back, ${t_fmt($user.username)}`;

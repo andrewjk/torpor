@@ -39,7 +39,7 @@ export default async function TryCatchChildError(
 	const t_try_head = t_head;
 	try {
 		t_body += `<![>`;
-		const t_comp_1 = await Thrower(undefined, $context);
+		const t_comp_1 = await Thrower({}, $context);
 		t_body += t_comp_1.body;
 		t_head += t_comp_1.head;
 		t_body += `<!]><!>`;

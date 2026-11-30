@@ -108,7 +108,7 @@ export default function App(
 
 		t_add_fragment(t_fragment_2, $sparent, $sanchor, t_for_anchor_1, t_root_2);
 	}
-	Wrapper(t_fragment_0, t_comp_anchor_1, undefined, $context, t_slots_1);
+	Wrapper(t_fragment_0, t_comp_anchor_1, {}, $context, t_slots_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 

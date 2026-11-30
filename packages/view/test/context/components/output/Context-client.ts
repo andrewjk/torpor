@@ -30,12 +30,12 @@ export default function Parent(
 	let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 	/* @component */
-	ChildA(t_fragment_0, t_comp_anchor_1, undefined, $context);
+	ChildA(t_fragment_0, t_comp_anchor_1, {}, $context);
 
 	let t_comp_anchor_2 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 
 	/* @component */
-	ChildB(t_fragment_0, t_comp_anchor_2, undefined, $context);
+	ChildB(t_fragment_0, t_comp_anchor_2, {}, $context);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_2, t_root_0);
 

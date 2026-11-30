@@ -28,7 +28,9 @@ export default function buildServerComponentNode(
 
 	// Props
 	const componentHasProps = node.attributes.length; // || root;
-	const propsName = componentHasProps ? nextVarName("props", status) : "undefined";
+	// A component used with no attributes still gets a props object, as its
+	// `$props` type says it always has one
+	const propsName = componentHasProps ? nextVarName("props", status) : "{}";
 	if (componentHasProps) {
 		// TODO: defaults etc props
 

@@ -29,7 +29,7 @@ export default async function Named(
 		t_body += ` The article's header `;
 		return t_body;
 	}
-	const t_comp_1 = await Article(undefined, $context, t_slots_1);
+	const t_comp_1 = await Article({}, $context, t_slots_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;

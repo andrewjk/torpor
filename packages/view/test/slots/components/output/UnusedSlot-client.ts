@@ -24,7 +24,7 @@ export default function Unused(
 	let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 	/* @component */
-	Header(t_fragment_0, t_comp_anchor_1, undefined, $context);
+	Header(t_fragment_0, t_comp_anchor_1, {}, $context);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 

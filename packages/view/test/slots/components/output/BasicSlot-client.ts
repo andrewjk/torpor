@@ -36,7 +36,7 @@ export default function Basic(
 		const t_text_1 = t_root_2;
 		t_add_fragment(t_fragment_2, $sparent, $sanchor, t_text_1, t_root_2);
 	}
-	Header(t_fragment_0, t_comp_anchor_1, undefined, $context, t_slots_1);
+	Header(t_fragment_0, t_comp_anchor_1, {}, $context, t_slots_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
