@@ -1,5 +1,11 @@
 # @torpor/ui
 
+## 1.5.2
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Fix: let item values be numbers, objects, etc.
+
 ## 1.5.1
 
 <sub>2026-11-26</sub>

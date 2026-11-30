@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.20
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Fix: make tb --check work on real sites
+- _(patch)_ Fix: check subfolders against their tsconfig
+
 ## 1.0.19
 
 <sub>2026-11-26</sub>

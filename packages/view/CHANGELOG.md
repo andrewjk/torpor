@@ -1,5 +1,11 @@
 # @torpor/view
 
+## 1.4.1
+
+<sub>2026-11-30</sub>
+
+- _(patch)_ Fix: make tb --check work on real sites
+
 ## 1.4.0
 
 <sub>2026-11-26</sub>
