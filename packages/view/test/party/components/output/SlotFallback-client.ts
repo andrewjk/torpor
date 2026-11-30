@@ -25,7 +25,7 @@ export default function FunnyButtonApp(
 	let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 	/* @component */
-	FunnyButton(t_fragment_0, t_comp_anchor_1, undefined, $context);
+	FunnyButton(t_fragment_0, t_comp_anchor_1, {}, $context);
 
 	let t_comp_anchor_2 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 
@@ -42,7 +42,7 @@ export default function FunnyButtonApp(
 		const t_text_1 = t_root_2;
 		t_add_fragment(t_fragment_2, $sparent, $sanchor, t_text_1, t_root_2);
 	}
-	FunnyButton(t_fragment_0, t_comp_anchor_2, undefined, $context, t_slots_1);
+	FunnyButton(t_fragment_0, t_comp_anchor_2, {}, $context, t_slots_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_2, t_root_0);
 

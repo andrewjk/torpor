@@ -22,7 +22,7 @@ export default async function SlotDefault(
 		t_body += `<p>Default content</p>`;
 		return t_body;
 	}
-	const t_comp_1 = await List(undefined, $context, t_slots_1);
+	const t_comp_1 = await List({}, $context, t_slots_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!> <![>`;

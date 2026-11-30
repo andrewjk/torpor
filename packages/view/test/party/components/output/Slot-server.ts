@@ -12,7 +12,7 @@ export default async function FunnyButtonApp(
 
 	/* User interface */
 	t_body += `<![>`;
-	const t_comp_1 = await FunnyButton(undefined, $context);
+	const t_comp_1 = await FunnyButton({}, $context);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!> <![>`;
@@ -25,7 +25,7 @@ export default async function FunnyButtonApp(
 		t_body += `Click me!`;
 		return t_body;
 	}
-	const t_comp_2 = await FunnyButton(undefined, $context, t_slots_1);
+	const t_comp_2 = await FunnyButton({}, $context, t_slots_1);
 	t_body += t_comp_2.body;
 	t_head += t_comp_2.head;
 	t_body += `<!]><!>`;

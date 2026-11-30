@@ -45,7 +45,7 @@ export default function SlotDefault(
 		const t_p_1 = t_root_2 as HTMLElement;
 		t_add_element(t_p_1, $sparent, $sanchor);
 	}
-	List(t_fragment_0, t_comp_anchor_1, undefined, $context, t_slots_1);
+	List(t_fragment_0, t_comp_anchor_1, {}, $context, t_slots_1);
 
 	let t_comp_anchor_2 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 

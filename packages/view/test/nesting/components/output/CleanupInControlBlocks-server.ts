@@ -17,7 +17,7 @@ export default async function CleanupIfInsideFor(
 		t_body += `<!^><![>`;
 		if ($props.show) {
 			t_body += `<!^0><![>`;
-			const t_comp_1 = await CleanupTracker(undefined, $context);
+			const t_comp_1 = await CleanupTracker({}, $context);
 			t_body += t_comp_1.body;
 			t_head += t_comp_1.head;
 			t_body += `<!]><!>`;

@@ -65,7 +65,7 @@ export default function CleanupIfInsideFor(
 					let t_comp_anchor_1 = t_anchor(t_root_2) as HTMLElement;
 
 					/* @component */
-					CleanupTracker(t_fragment_2, t_comp_anchor_1, undefined, $context);
+					CleanupTracker(t_fragment_2, t_comp_anchor_1, {}, $context);
 
 					t_add_fragment(t_fragment_2, t_fragment_1, t_before, t_comp_anchor_1, t_root_2);
 					t_pop_region(t_old_region);

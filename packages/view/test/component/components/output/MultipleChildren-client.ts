@@ -39,7 +39,7 @@ export default function MultipleChildren(
 		const t_footer_1 = t_skip(t_root_2, 4, 5) as HTMLElement;
 		t_add_fragment(t_fragment_2, $sparent, $sanchor, t_footer_1, t_root_2);
 	}
-	Card(t_fragment_0, t_comp_anchor_1, undefined, $context, t_slots_1);
+	Card(t_fragment_0, t_comp_anchor_1, {}, $context, t_slots_1);
 
 	const t_p_1 = t_skip(t_comp_anchor_1, 2, 1) as HTMLElement;
 	const t_text_1 = t_child(t_p_1);

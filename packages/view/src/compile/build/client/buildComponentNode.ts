@@ -29,7 +29,9 @@ export default function buildComponentNode(
 
 	// Props
 	const componentHasProps = node.attributes.length || root;
-	const propsName = componentHasProps ? nextVarName("props", status) : "undefined";
+	// A component used with no attributes still gets a props object, as its
+	// `$props` type says it always has one
+	const propsName = componentHasProps ? nextVarName("props", status) : "{}";
 	if (componentHasProps) {
 		// NOTE: The $props object is wrapped in a proxy so that components can
 		// be updated if they refer to a $props.property in e.g. an element's

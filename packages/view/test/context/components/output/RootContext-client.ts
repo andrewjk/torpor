@@ -50,7 +50,7 @@ export default function RootContext(
 	let t_comp_anchor_1 = t_anchor(t_child(t_section_1)) as HTMLElement;
 
 	/* @component */
-	Child(t_section_1, t_comp_anchor_1, undefined, $context);
+	Child(t_section_1, t_comp_anchor_1, {}, $context);
 
 	t_add_element(t_section_1, $parent, $anchor);
 

@@ -24,7 +24,7 @@ export default async function UserProfileContextApp(
 
 	/* User interface */
 	t_body += `<h1>Welcome back, ${t_fmt($user.username)}</h1> <![>`;
-	const t_comp_1 = await UserProfileContext(undefined, $context);
+	const t_comp_1 = await UserProfileContext({}, $context);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;

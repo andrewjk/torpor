@@ -62,7 +62,7 @@ export default async function Parent(
 			let t_body = "";
 			let t_head = "";
 			t_body += `<p>Parent: ${t_fmt($state.data)}</p> <![>`;
-			const t_comp_1 = await Child(undefined, $context);
+			const t_comp_1 = await Child({}, $context);
 			t_body += t_comp_1.body;
 			t_head += t_comp_1.head;
 			t_body += `<!]><!>`;

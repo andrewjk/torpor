@@ -58,7 +58,7 @@ export default function ErrorHeadDiscard(
 		let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 		/* @component */
-		Styled2(t_fragment_0, t_comp_anchor_1, undefined, $context);
+		Styled2(t_fragment_0, t_comp_anchor_1, {}, $context);
 
 		let t_if_anchor_1 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 

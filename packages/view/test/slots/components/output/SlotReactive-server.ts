@@ -22,7 +22,7 @@ export default async function SlotReactive(
 		t_body += `<p>${t_fmt($props.label)}</p>`;
 		return t_body;
 	}
-	const t_comp_1 = await Labeled(undefined, $context, t_slots_1);
+	const t_comp_1 = await Labeled({}, $context, t_slots_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;

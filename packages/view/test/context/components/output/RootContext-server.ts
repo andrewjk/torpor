@@ -31,7 +31,7 @@ export default async function RootContext(
 
 	/* User interface */
 	t_body += `<section><![>`;
-	const t_comp_1 = await Child(undefined, $context);
+	const t_comp_1 = await Child({}, $context);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!></section>`;

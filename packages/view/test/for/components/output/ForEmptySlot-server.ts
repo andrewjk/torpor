@@ -30,7 +30,7 @@ export default async function App(
 		t_body += `<!]><!>`;
 		return t_body;
 	}
-	const t_comp_1 = await Wrapper(undefined, $context, t_slots_1);
+	const t_comp_1 = await Wrapper({}, $context, t_slots_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;

@@ -22,7 +22,7 @@ export default async function MultipleChildren(
 		t_body += `<h1>Title</h1> <p>Body text</p> <footer>Footer</footer>`;
 		return t_body;
 	}
-	const t_comp_1 = await Card(undefined, $context, t_slots_1);
+	const t_comp_1 = await Card({}, $context, t_slots_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!> <p>${t_fmt($props.text)}</p>`;
