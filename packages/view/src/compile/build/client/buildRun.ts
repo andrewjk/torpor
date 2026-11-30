@@ -26,10 +26,17 @@ export default function buildRun(
 		trailing = `, undefined, { forVarMask: ${forVarMask} }`;
 	}
 
-	status.imports.add("$run");
-	b.append("$run(() => {");
-	b.append(functionBody);
-	b.append(`}${trailing});`);
+	if (status.options.check === true) {
+		// Called in place, so that TypeScript keeps the narrowing around it
+		b.append("(() => {");
+		b.append(functionBody);
+		b.append("})();");
+	} else {
+		status.imports.add("$run");
+		b.append("$run(() => {");
+		b.append(functionBody);
+		b.append(`}${trailing});`);
+	}
 
 	addPopDevBoundary(status, b);
 }

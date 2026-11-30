@@ -3,6 +3,7 @@ import Builder from "../../utils/Builder";
 import isControlNode from "../../utils/isControlNode";
 import trimMatched from "../../utils/trimMatched";
 import nextVarName from "../utils/nextVarName";
+import { closeControl, openControl } from "./checkCallbacks";
 import type BuildStatus from "./BuildStatus";
 import addMappedText from "./addMappedText";
 import addPopDevBoundary from "./addPopDevBoundary";
@@ -33,7 +34,7 @@ export default function buildTryNode(node: ControlNode, status: BuildStatus, b: 
 
 	b.append(`
 		const ${regionName} = t_region(${status.options.dev === true ? `"try"` : ""});
-		t_run_try(${regionName}, ${anchorName}, (${status.inHead ? "" : "t_before"}) => {`);
+		${openControl(`t_run_try(${regionName}, ${anchorName}, `, status)}`);
 	appendForVarBindings(b, status);
 
 	buildTryBranchBody(tryBranch, status, b, parentName);
@@ -44,20 +45,20 @@ export default function buildTryNode(node: ControlNode, status: BuildStatus, b: 
 		? trimMatched(catchBranch.statement.substring("catch".length).trim(), "(", ")") || "err"
 		: null;
 	if (catchBranch && catchVar) {
-		addMappedText(
-			"},",
-			`(${status.inHead ? "" : "t_before"}, ${catchVar}) => {`,
-			"",
-			catchBranch.span,
-			status,
-			b,
-		);
+		const catchParams = `${status.inHead ? "" : "t_before"}, ${catchVar}`;
+		if (status.options.check === true) {
+			// Called in place (see checkCallbacks.ts)
+			b.append(closeControl("", status));
+			addMappedText("", `((${catchParams}) => {`, "", catchBranch.span, status, b);
+		} else {
+			addMappedText("},", `(${catchParams}) => {`, "", catchBranch.span, status, b);
+		}
 		appendForVarBindings(b, status);
 		buildTryBranchBody(catchBranch, status, b, parentName);
-		b.append(`}${status.options.dev === true ? `, "runTry"` : ""});`);
+		b.append(closeControl(status.options.dev === true ? `, "runTry"` : "", status, catchParams));
 	} else {
 		// No catch branch: errors propagate up to the nearest boundary
-		b.append(`}, null${status.options.dev === true ? `, "runTry"` : ""});`);
+		b.append(closeControl(`, null${status.options.dev === true ? `, "runTry"` : ""}`, status));
 	}
 
 	addPopDevBoundary(status, b);

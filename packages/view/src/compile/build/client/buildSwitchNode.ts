@@ -4,6 +4,7 @@ import isControlNode from "../../utils/isControlNode";
 import nextVarName from "../utils/nextVarName";
 import type BuildStatus from "./BuildStatus";
 import addMappedText from "./addMappedText";
+import { closeControl, openControl } from "./checkCallbacks";
 import addPopDevBoundary from "./addPopDevBoundary";
 import addPushDevBoundary from "./addPushDevBoundary";
 import buildAddFragment from "./buildAddFragment";
@@ -45,7 +46,7 @@ export default function buildSwitchNode(node: ControlNode, status: BuildStatus, 
 	b.append(`
 		const ${regionName} = t_region(${status.options.dev === true ? `"switch"` : ""});
 		let ${indexName} = -1;
-		t_run_control(${regionName}, ${anchorName}, (${status.inHead ? "" : "t_before"}) => {`);
+		${openControl(`t_run_control(${regionName}, ${anchorName}, `, status)}`);
 	// Shadow-bind enclosing loop vars so the switch expression and any code
 	// emitted directly in this callback resolve lexically.
 	appendForVarBindings(b, status);
@@ -56,9 +57,8 @@ export default function buildSwitchNode(node: ControlNode, status: BuildStatus, 
 	for (let branch of branches) {
 		buildSwitchBranch(branch, status, b, parentName, regionName, indexName, index++);
 	}
-	b.append(`
-		}
-	}${status.options.dev === true ? `, "runSwitch"` : ""});`);
+	b.append("}");
+	b.append(closeControl(status.options.dev === true ? `, "runSwitch"` : "", status));
 
 	addPopDevBoundary(status, b);
 

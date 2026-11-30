@@ -73,10 +73,14 @@ function buildDynamicElementNode(node: ElementNode, status: BuildStatus, b: Buil
 			// reactive attribute runs) apply to the swapped element;
 			// t_dynamic copies the current attribute values and event
 			// listeners onto the new tag
-			status.imports.add("$run");
-			b.append("$run(() => {");
-			b.append(`${node.varName} = t_dynamic(${node.varName}, ${selfValue});`);
-			b.append(`}${status.options.dev === true ? `, "setDynamic"` : ""});`);
+			if (status.options.check === true) {
+				b.append(`${node.varName} = t_dynamic(${node.varName}, ${selfValue});`);
+			} else {
+				status.imports.add("$run");
+				b.append("$run(() => {");
+				b.append(`${node.varName} = t_dynamic(${node.varName}, ${selfValue});`);
+				b.append(`}${status.options.dev === true ? `, "setDynamic"` : ""});`);
+			}
 		} else {
 			// A static (or interpolated, non-reactive) tag: swap once
 			b.append(`${node.varName} = t_dynamic(${node.varName}, ${selfValue});`);

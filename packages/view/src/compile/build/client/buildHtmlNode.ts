@@ -14,6 +14,17 @@ export default function buildHtmlNode(node: ControlNode, status: BuildStatus, b:
 	// The caller passes the @html group; its first child holds the statement
 	node = node.children[0] as ControlNode;
 
+	// A check build only needs the html expression: the DOM bookkeeping below
+	// is generated code, which (called in place) TypeScript would narrow
+	// as if it never ran
+	if (status.options.check === true) {
+		b.append("");
+		b.append(`/* @html */`);
+		addMappedText("", node.statement, ";", node.span, status, b);
+		b.append("");
+		return;
+	}
+
 	status.imports.add("t_region");
 	status.imports.add("t_run_control");
 

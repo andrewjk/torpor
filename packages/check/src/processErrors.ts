@@ -5,6 +5,18 @@ import type Diagnostic from "./types/Diagnostic";
 import type SourceMap from "./types/SourceMap";
 import type VirtualTypeScript from "./types/VirtualTypeScript";
 
+/**
+ * TypeScript's "declared but never read" codes: TS6133, all imports unused
+ * (TS6192), TS6196 (types), TS6198 (destructured), TS6199 (variables),
+ * TS6205 (type parameters).
+ */
+const UNUSED_CODES = new Set([6133, 6192, 6196, 6198, 6199, 6205]);
+
+const EMPTY_RANGE = {
+	start: { line: 0, character: 0 },
+	end: { line: 0, character: 0 },
+};
+
 export default function processErrors(
 	vts: VirtualTypeScript,
 	errors: ts.Diagnostic[],
@@ -92,6 +104,13 @@ export default function processErrors(
 			//		console.log(`(${line + 1}, ${char + 1}):`, content.split("\n")[line]);
 			//	}
 			//}
+
+			// Unused declarations in the generated code (runtime imports and
+			// regions a check build doesn't call, unused row parameters) aren't
+			// the user's to fix
+			if (!mapped && d.code !== undefined && UNUSED_CODES.has(d.code)) {
+				return { path: filename, message: "!", range: EMPTY_RANGE } satisfies Diagnostic;
+			}
 
 			// HACK: Couldn't map back to the source, so just display it at the
 			// first character

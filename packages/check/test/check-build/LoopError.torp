@@ -1,0 +1,14 @@
+interface Note {
+	id: number;
+	title: string;
+}
+
+export default function LoopError($props: { notes: Note[] }) {
+	@render {
+		<ul>
+			@for (let note of $props.notes) {
+				<li>{note.missing}</li>
+			}
+		</ul>
+	}
+}

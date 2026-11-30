@@ -1,0 +1,43 @@
+interface Note {
+	id: number;
+	title: string;
+	tags?: string[];
+}
+
+interface Workspace {
+	staffUntil?: string;
+	notes: Note[];
+}
+
+function Card() {
+	@render {
+		<div>
+			<slot />
+		</div>
+	}
+}
+
+export default function Narrowing($props: { workspace?: Workspace; notes: Note[] }) {
+	@render {
+		@if ($props.workspace?.staffUntil) {
+			<p>{new Date($props.workspace.staffUntil).toLocaleTimeString()}</p>
+		}
+		@if ($props.workspace) {
+			<ul>
+				@for (let note of $props.workspace.notes) {
+					@key = note.id
+					<li title={note.title}>{note.title.toUpperCase()}</li>
+					@if (note.tags) {
+						<span>{note.tags.join(", ")}</span>
+					}
+				}
+			</ul>
+			<Card>{$props.workspace.notes.length} notes</Card>
+		}
+		<ul>
+			@for (let _note of $props.notes) {
+				<li>A note</li>
+			}
+		</ul>
+	}
+}

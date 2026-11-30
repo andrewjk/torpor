@@ -17,7 +17,9 @@ export default function buildAddFragment(
 		const fragment = node.fragment;
 		const fragmentName = `t_fragment_${fragment.number}`;
 		if (fragment.effects.length > 0) {
-			status.imports.add("$run");
+			// A check build calls the effect in place (see BuildOptions.check)
+			const check = status.options.check === true;
+			if (!check) status.imports.add("$run");
 			// Union the forVarMask of every stashed effect in this fragment —
 			// they all share a single `$run`, so the run's forVarMask is the
 			// bitwise OR of its constituents'.
@@ -32,7 +34,7 @@ export default function buildAddFragment(
 			if (forVarMask !== undefined) {
 				trailing = `, undefined, { forVarMask: ${forVarMask} }`;
 			}
-			b.append("$run(() => {");
+			b.append(check ? "(() => {" : "$run(() => {");
 			// Shadow-bind only the loop vars this fragment's effects read, so
 			// their references resolve lexically instead of being textually
 			// substituted.
@@ -53,7 +55,11 @@ export default function buildAddFragment(
 			} else {
 				b.append(fragment.effects.map((e) => e.functionBody).join("\n"));
 			}
-			b.append(`}${status.options.dev === true ? `, "setAttributes"${trailing}` : trailing});`);
+			b.append(
+				check
+					? "})();"
+					: `}${status.options.dev === true ? `, "setAttributes"${trailing}` : trailing});`,
+			);
 		}
 		if (fragment.singleRootElement) {
 			// Single-root-element fast path: the cloned element is both the

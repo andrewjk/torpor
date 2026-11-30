@@ -8,6 +8,16 @@ export default interface BuildOptions {
 	 */
 	mapped?: boolean;
 	/**
+	 * Whether to build the client code for type checking only (e.g. by
+	 * `@torpor/check`). The output isn't meant to run: the callbacks the
+	 * runtime would call later (effects, control branches, list rows, slot
+	 * fills) are called in place instead, and `@for` bodies are written
+	 * inside the loop, so that TypeScript sees the same control flow as the
+	 * template -- narrowing from an `@if` carries into its block, and loop
+	 * variables keep their types.
+	 */
+	check?: boolean;
+	/**
 	 * Whether to add debugging info etc for development mode
 	 */
 	dev?: boolean;

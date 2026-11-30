@@ -240,7 +240,13 @@ function buildTemplate(
 					status.imports.add("t_region");
 					status.imports.add("t_run_try");
 					b.append(`const t_error_region = t_region();`);
-					b.append(`t_run_try(t_error_region, $anchor, () => {`);
+					// A check build calls the callbacks in place (see
+					// checkCallbacks.ts)
+					b.append(
+						status.options.check === true
+							? "(() => {"
+							: `t_run_try(t_error_region, $anchor, () => {`,
+					);
 				}
 
 				buildFragmentText(current.markup, status, b);
@@ -249,13 +255,21 @@ function buildTemplate(
 			}
 		} else if (chunk.script === "/* @error */") {
 			if (current.markup && current.error) {
-				b.append(`}, (_, ${current.errorVar ?? "err"}) => {`);
+				b.append(
+					status.options.check === true
+						? `})();\n((_: Node | null, ${current.errorVar ?? "err"}: any) => {`
+						: `}, (_, ${current.errorVar ?? "err"}) => {`,
+				);
 				b.append("");
 				b.append("/* User interface error */");
 				buildFragmentText(current.error, status, b);
 				b.append("");
 				buildNode(current.error, status, b, "$parent", "$anchor", true);
-				b.append(`}${status.options.dev === true ? ', "runError"' : ""});`);
+				b.append(
+					status.options.check === true
+						? "})(null, undefined);"
+						: `}${status.options.dev === true ? ', "runError"' : ""});`,
+				);
 			}
 		} else if (chunk.script === "/* @head */") {
 			if (current.head) {

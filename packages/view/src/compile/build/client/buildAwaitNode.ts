@@ -2,6 +2,7 @@ import type ControlNode from "../../types/nodes/ControlNode";
 import Builder from "../../utils/Builder";
 import isControlNode from "../../utils/isControlNode";
 import nextVarName from "../utils/nextVarName";
+import { closeControl, nextControl, openControl } from "./checkCallbacks";
 import type BuildStatus from "./BuildStatus";
 import addPopDevBoundary from "./addPopDevBoundary";
 import addPushDevBoundary from "./addPushDevBoundary";
@@ -30,7 +31,7 @@ export default function buildAwaitNode(node: ControlNode, status: BuildStatus, b
 
 	b.append(`
 		const ${regionName} = t_region(${status.options.dev === true ? `"await"` : ""});
-		t_run_await(${regionName}, ${anchorName}, (${status.inHead ? "" : "t_before"}) => {`);
+		${openControl(`t_run_await(${regionName}, ${anchorName}, `, status)}`);
 	appendForVarBindings(b, status);
 
 	// Content branch children
@@ -46,7 +47,7 @@ export default function buildAwaitNode(node: ControlNode, status: BuildStatus, b
 
 	// Close content callback; open with-branch (or pass null)
 	if (withBranch !== undefined) {
-		b.append(`}, (${status.inHead ? "" : "t_before"}) => {`);
+		b.append(nextControl(status));
 		appendForVarBindings(b, status);
 		if (withBranch.children.length > 0) {
 			buildFragment(withBranch, status, b, parentName, "t_before");
@@ -57,9 +58,9 @@ export default function buildAwaitNode(node: ControlNode, status: BuildStatus, b
 			status.fragmentStack.pop();
 			buildAddFragment(withBranch, status, b, parentName, "t_before");
 		}
-		b.append(`}${status.options.dev === true ? `, "runAwait"` : ""});`);
+		b.append(closeControl(status.options.dev === true ? `, "runAwait"` : "", status));
 	} else {
-		b.append(`}, null${status.options.dev === true ? `, "runAwait"` : ""});`);
+		b.append(closeControl(`, null${status.options.dev === true ? `, "runAwait"` : ""}`, status));
 	}
 
 	addPopDevBoundary(status, b);

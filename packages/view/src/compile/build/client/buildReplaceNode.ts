@@ -1,6 +1,7 @@
 import type ControlNode from "../../types/nodes/ControlNode";
 import Builder from "../../utils/Builder";
 import nextVarName from "../utils/nextVarName";
+import { closeControl, openControl } from "./checkCallbacks";
 import type BuildStatus from "./BuildStatus";
 import buildAddFragment from "./buildAddFragment";
 import buildFragment from "./buildFragment";
@@ -25,12 +26,12 @@ export default function buildReplaceNode(node: ControlNode, status: BuildStatus,
 	b.append(`
 	/* @replace */
 	const ${replaceRegionName} = t_region(${status.options.dev === true ? `"replace"` : ""});
-	t_run_control(${replaceRegionName}, ${replaceAnchorName}, (t_before) => {`);
+	${openControl(`t_run_control(${replaceRegionName}, ${replaceAnchorName}, `, status, "t_before")}`);
 	appendForVarBindings(b, status);
 
 	buildReplaceBranch(node, status, b, replaceParentName, replaceRegionName);
 
-	b.append(`}${status.options.dev === true ? ', "replace"' : ""});`);
+	b.append(closeControl(status.options.dev === true ? ', "replace"' : "", status, "t_before"));
 	b.append("");
 }
 

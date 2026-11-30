@@ -4,6 +4,7 @@ import isControlNode from "../../utils/isControlNode";
 import nextVarName from "../utils/nextVarName";
 import type BuildStatus from "./BuildStatus";
 import addMappedText from "./addMappedText";
+import { closeControl, openControl } from "./checkCallbacks";
 import addPopDevBoundary from "./addPopDevBoundary";
 import addPushDevBoundary from "./addPushDevBoundary";
 import buildAddFragment from "./buildAddFragment";
@@ -45,7 +46,7 @@ export default function buildIfNode(node: ControlNode, status: BuildStatus, b: B
 	b.append(`
 		const ${regionName} = t_region(${status.options.dev === true ? `"if"` : ""});
 		let ${indexName} = -1;
-		t_run_control(${regionName}, ${anchorName}, (${status.inHead ? "" : "t_before"}) => {`);
+		${openControl(`t_run_control(${regionName}, ${anchorName}, `, status)}`);
 	// Shadow-bind enclosing loop vars so the branch conditions and any code
 	// emitted directly in this callback resolve lexically.
 	appendForVarBindings(b, status);
@@ -55,7 +56,7 @@ export default function buildIfNode(node: ControlNode, status: BuildStatus, b: B
 		buildIfBranch(branch, status, b, parentName, regionName, indexName, index++);
 	}
 
-	b.append(`}${status.options.dev === true ? `, "runIf"` : ""});`);
+	b.append(closeControl(status.options.dev === true ? `, "runIf"` : "", status));
 
 	addPopDevBoundary(status, b);
 

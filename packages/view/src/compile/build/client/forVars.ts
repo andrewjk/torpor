@@ -42,6 +42,9 @@ function collectBindings(
 	status: BuildStatus,
 	include: (forVar: BuildStatus["forVars"][number]) => boolean,
 ): string {
+	// A check build writes @for bodies inside the loop itself, where the loop
+	// variables are in scope with their real types
+	if (status.options.check === true) return "";
 	const bound = new Set<string>();
 	let result = "";
 	// Iterate from the innermost loop outward, and emit each name at most once:

@@ -207,8 +207,14 @@ export default function buildComponentNode(
 				// NOTE: The @ts-ignore suppresses the assignability error from
 				// the required $slot param, which is not compatible with the
 				// optional $slot param of the SlotRender type
+				// A check build calls the fill in place, so that narrowing
+				// from around the component carries into it (see
+				// checkCallbacks.ts)
+				const check = status.options.check === true;
 				b.append(
-					`${slot.hasSlotProps ? "// @ts-ignore\n" : ""}${slotsName}["${slotName}"] = (\n${slotParams.join(",\n")}\n) => {`,
+					check
+						? `((\n${slotParams.join(",\n")}\n) => {`
+						: `${slot.hasSlotProps ? "// @ts-ignore\n" : ""}${slotsName}["${slotName}"] = (\n${slotParams.join(",\n")}\n) => {`,
 				);
 
 				buildFragment(slot, status, b, "$sparent", "$sanchor");
@@ -224,7 +230,7 @@ export default function buildComponentNode(
 
 				buildAddFragment(slot, status, b, "$sparent", "$sanchor");
 
-				b.append(`}`);
+				b.append(check ? "})(null!, null, {}, undefined);" : `}`);
 			}
 		}
 	}

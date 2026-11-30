@@ -1,8 +1,8 @@
 import tsvfs from "@typescript/vfs";
 import chalk from "chalk";
-import fg from "fast-glob";
 import fs from "node:fs";
 import path from "node:path";
+import findFiles from "./findFiles";
 import { loadDocument } from "./loadDocument";
 import loadVts from "./loadVts";
 import processErrors from "./processErrors";
@@ -23,25 +23,12 @@ export default function check(folder: string): Diagnostic[] {
 	// loadVts)
 	const ts = vts.ts;
 
-	// Convert tsconfig includes and excludes to globs
-	let pathToGlob = (f: string) => {
-		f = fg.convertPathToPattern(f).replaceAll("\\*", "*");
-		if (!f.includes("*")) {
-			if (!f.endsWith("/")) f += "/";
-			f += "**";
-		}
-		return f;
-	};
-	let include = vts.config.include.map(pathToGlob);
-	if (include.length === 0) {
-		include.push("**");
-	}
-	const ignore = vts.config.exclude.map(pathToGlob);
-
-	// Get the included files with supported extensions
-	let files: string[] = fg
-		.globSync(include, { cwd: folder, ignore })
-		.filter((f) => f.endsWith(".js") || f.endsWith(".ts") || f.endsWith(".torp"));
+	const files = findFiles(
+		folder,
+		vts.config.include,
+		vts.config.exclude,
+		vts.config.options.allowJs === true,
+	);
 	console.log(`Found ${chalk.green(files.length)} file${files.length === 1 ? "" : "s"} to check`);
 
 	let errors: Diagnostic[] = [];

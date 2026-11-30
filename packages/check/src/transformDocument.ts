@@ -53,7 +53,9 @@ export default function transformDocument(
 			};
 		}
 
-		let { code, map } = build(parsed.template!, { mapped: true });
+		// Build for checking: the code keeps the template's control flow, so
+		// narrowing and loop variable types carry into blocks
+		let { code, map } = build(parsed.template!, { mapped: true, check: true });
 
 		code = importComponentFiles(vts, filename, code, map, debug);
 

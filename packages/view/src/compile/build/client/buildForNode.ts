@@ -108,6 +108,22 @@ export default function buildForNode(node: ControlNode, status: BuildStatus, b: 
 	// an independent check.
 	const leafRow = isForBodyLeafSafe(node.children);
 
+	if (status.options.check === true) {
+		buildCheckForNode(
+			node,
+			status,
+			b,
+			parentName,
+			forVarNames,
+			keyStatement,
+			key,
+			itemName,
+			beforeName,
+			leafRow,
+		);
+		return;
+	}
+
 	status.imports.add("t_region");
 	status.imports.add("t_run_list");
 	status.imports.add("ListItemSpec");
@@ -236,6 +252,47 @@ ${status.options.dev === true ? "function updateListItem(t_old_item, t_new_item)
 
 	addPopDevBoundary(status, b);
 
+	b.append("");
+}
+
+/**
+ * Builds a `@for` for type checking only (see `BuildOptions.check`): the loop
+ * runs in place, with each row's body called inside it, so loop variables
+ * keep the types of the iterable's items and narrowing from around the loop
+ * carries into it.
+ */
+function buildCheckForNode(
+	node: ControlNode,
+	status: BuildStatus,
+	b: Builder,
+	parentName: string,
+	forVarNames: string[],
+	keyStatement: string,
+	key: ControlNode | undefined,
+	itemName: string,
+	beforeName: string,
+	leafRow: boolean,
+) {
+	b.append("");
+	b.append("/* @for */");
+	b.append("(() => {");
+	addMappedText("", `${node.statement}`, " {", node.span, status, b);
+	if (key !== undefined && keyStatement) {
+		addMappedText("void (", keyStatement, ");", key.span, status, b);
+	}
+	b.append(`((${itemName}: any, ${beforeName}: Node | null) => {`);
+
+	const oldForVars = status.forVars;
+	status.forVars = [
+		...oldForVars,
+		...forVarNames.map((v) => ({ name: v, path: `${itemName}.data.${v}`, shadow: true })),
+	];
+	buildForItem(node, status, b, parentName, beforeName, itemName, leafRow);
+	status.forVars = oldForVars;
+
+	b.append("})(undefined, null);");
+	b.append("}");
+	b.append("})();");
 	b.append("");
 }
 
