@@ -25,7 +25,7 @@ interface SegmentedControlProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** The value of the active segment */
-	value?: Bindable<string | undefined>;
+	value?: Bindable<any>;
 	/** If set to true, the user cannot interact with any segments */
 	disabled?: boolean;
 	/** An accessible name for the control */
@@ -33,7 +33,7 @@ interface SegmentedControlProps {
 	/** The name of the component's form data field */
 	name?: string;
 	/** Raised when the active segment has changed */
-	onchange?: (value: string) => void;
+	onchange?: (value: any) => void;
 }
 
 /**
@@ -117,7 +117,7 @@ export default function SegmentedControl($props: SegmentedControlProps | undefin
 
 	function registerItem(
 		index: number | undefined,
-		value: string | undefined,
+		value: any,
 		disabled: boolean | undefined,
 	): ItemState {
 		// If an index wasn't set for the item, set it automatically

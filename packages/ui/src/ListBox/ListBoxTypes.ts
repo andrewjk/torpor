@@ -9,7 +9,7 @@ export interface ListBoxContext {
 	/** Called from a ListBoxItem when it is removed */
 	removeItem: (index: number) => void;
 	/** Called from a ListBoxItem when it is toggled */
-	toggleItem: (value: string) => void;
+	toggleItem: (value: any) => void;
 	/** Called from a ListBoxItem when it receives a keyboard event */
 	handleKey: (index: number, e: KeyboardEvent) => void;
 	/** Called from a ListBoxItem when it receives focus */

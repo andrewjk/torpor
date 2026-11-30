@@ -4,7 +4,7 @@ import type { LoadResult } from "../utils/loader";
 /** The shape of a request sent to a Tree's `load` function */
 export interface TreeLoadRequest extends LoadRequest {
 	/** The value of the item whose children to load */
-	item?: string;
+	item?: any;
 }
 
 export const TreeContextName: unique symbol = Symbol.for("torp.Tree");
@@ -14,8 +14,8 @@ export interface TreeContext {
 	state: TreeState;
 	registerItem: (state: ItemState, level: number) => void;
 	removeItem: (index: number) => void;
-	toggleExpand: (value: string) => void;
-	toggleSelect: (value: string) => void;
+	toggleExpand: (value: any) => void;
+	toggleSelect: (value: any) => void;
 	handleKey: (index: number, e: KeyboardEvent) => void;
 	focusFirstItem: () => void;
 	focusLastItem: () => void;
@@ -30,7 +30,7 @@ export interface TreeContext {
 	 */
 	load: Loader<any, TreeLoadRequest> | undefined;
 	/** Called after each successful child load with the normalized result */
-	onload: ((result: LoadResult, item: string | undefined) => void) | undefined;
+	onload: ((result: LoadResult, item: any) => void) | undefined;
 	/** Extracts the display text for a loaded item (defaults to `label ?? text ?? item`) */
 	getItemLabel: ((item: any) => any) | undefined;
 	/** Extracts the value for a loaded item (defaults to `value ?? id`) */
@@ -45,14 +45,16 @@ export interface TreeItemContext {
 }
 
 export interface TreeState {
-	expanded?: string | string[];
-	value?: string | string[];
+	/** The expanded item's value, or an array of values (any values, compared with `===`) */
+	expanded?: any;
+	/** The selected item's value, or an array of values if the type is "multiple" */
+	value?: any;
 }
 
 export interface ItemState {
 	id: string;
 	index: number;
-	value: string;
+	value: any;
 	expanded: boolean;
 	selected: boolean;
 	disabled: boolean;

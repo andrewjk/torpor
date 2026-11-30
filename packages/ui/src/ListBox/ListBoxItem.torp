@@ -14,8 +14,8 @@ interface ListBoxItemProps {
 	index?: number;
 	/** The text for the item. If not set, this will come from it's text content */
 	text?: string;
-	/** A value for the item. Set this if you need more control over which item(s) are selected. If you don't set this, the value will be set to the item's initial index */
-	value?: string;
+	/** A value for the item (any value, compared with `===`). Set this if you need more control over which item(s) are selected. If you don't set this, the value will be set to the item's initial index */
+	value?: any;
 	/** If set to true, the user cannot interact with this ListBoxItem */
 	disabled?: boolean;
 	/** Raised when this item's selected state has changed */

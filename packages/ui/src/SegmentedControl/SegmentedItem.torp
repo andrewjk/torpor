@@ -11,7 +11,7 @@ interface SegmentedItemProps {
 	/** The index of this item */
 	index?: number;
 	/** The value for this item */
-	value?: string;
+	value?: any;
 	/** If set to true, the user cannot interact with this item */
 	disabled?: boolean;
 }

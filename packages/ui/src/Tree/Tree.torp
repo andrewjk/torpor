@@ -27,11 +27,11 @@ interface TreeProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** The value(s) of the expanded TreeItem(s) */
-	expanded: Bindable<string | string[] | undefined>;
+	expanded: Bindable<any | any[]>;
 	/** Whether a single TreeItem or multiple TreeItems can be selected at the same time */
 	type?: "single" | "multiple";
 	/** The value of the selected TreeItem, or an array of values if the type is "multiple" */
-	value: Bindable<string | string[] | undefined>;
+	value: Bindable<any | any[]>;
 	/** If set to true, the user cannot interact with any items in the Tree */
 	disabled?: boolean;
 	/** The aria-label for the root element */
@@ -44,17 +44,17 @@ interface TreeProps {
 	 */
 	load?: Loader<any, TreeLoadRequest>;
 	/** Called after each successful child load with the normalized result */
-	onload?: (result: LoadResult, item: string | undefined) => void;
+	onload?: (result: LoadResult, item: any) => void;
 	/** Extracts the display text for a loaded item (defaults to `label ?? text ?? item`) */
 	getItemLabel?: (item: any) => any;
 	/** Extracts the value for a loaded item (defaults to `value ?? id`) */
 	getItemValue?: (item: any) => any;
 	/** Raised when the expanded item(s) have changed */
-	onexpand?: (value: string | string[]) => void;
+	onexpand?: (value: any | any[]) => void;
 	/** Raised when the selected item(s) have changed */
 	/** The name of the component's form data field */
 	name?: string;
-	onchange?: (value: string | string[] | undefined) => void;
+	onchange?: (value: any | any[]) => void;
 }
 
 /**

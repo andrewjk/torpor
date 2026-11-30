@@ -17,7 +17,7 @@ interface MenuRadioGroupProps {
 	/** An ARIA label for describing the menu to screen readers */
 	ariaLabel?: string;
 	/** The value of the checked MenuRadio */
-	value: Bindable<string | undefined>;
+	value: Bindable<any>;
 	/** Raised when the checked item has changed */
 	onchange?: (value: any) => void;
 }

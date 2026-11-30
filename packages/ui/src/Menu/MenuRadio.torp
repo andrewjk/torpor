@@ -18,7 +18,7 @@ interface MenuRadioProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** The value of the item */
-	value: string;
+	value: any;
 	/** Whether this item is disabled */
 	disabled?: boolean;
 }

@@ -15,11 +15,11 @@ interface TabGroupProps {
 	/** How tabs are activated; if automatic they are shown on focus, if manual they must be clicked */
 	activation?: "automatic" | "manual";
 	/** The value of the active TabContent */
-	value?: Bindable<string | undefined>;
+	value?: Bindable<any>;
 	/** If set to true, the user cannot interact with any items in the TabGroup */
 	disabled?: boolean;
 	/** Raised when the active item has changed */
-	onchange?: (value: string | string[]) => void;
+	onchange?: (value: any) => void;
 }
 
 /**
@@ -43,7 +43,7 @@ interface TabGroupProps {
  */
 export default function TabGroup($props: TabGroupProps | undefined) {
 	let $state = $watch({
-		value: "",
+		value: "" as any,
 	});
 
 	$bind($state, $props, "value");
@@ -91,7 +91,7 @@ export default function TabGroup($props: TabGroupProps | undefined) {
 
 	function registerHeader(
 		index: number | undefined,
-		value: string | undefined,
+		value: any,
 		disabled: boolean | undefined,
 	): ItemState {
 		// If an index wasn't set for the header, set it automatically
@@ -105,7 +105,7 @@ export default function TabGroup($props: TabGroupProps | undefined) {
 		return itemState;
 	}
 
-	function registerItem(index: number | undefined, value: string | undefined): ItemState {
+	function registerItem(index: number | undefined, value: any): ItemState {
 		// If an index wasn't set for the item, set it automatically
 		if (index === undefined) {
 			index = nextItemIndex++;
@@ -117,7 +117,7 @@ export default function TabGroup($props: TabGroupProps | undefined) {
 		return itemState;
 	}
 
-	function getItemState(index: number, value: string | undefined, disabled?: boolean): ItemState {
+	function getItemState(index: number, value: any, disabled?: boolean): ItemState {
 		// If we already have an item with this index, just return it
 		const existing = group.itemStates.find((item) => item.index === index);
 		if (existing) {

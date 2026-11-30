@@ -18,8 +18,8 @@ interface TreeItemProps {
 	class?: ClassValue;
 	/** Styles for the root element */
 	style?: StyleValue;
-	/** A value for the item */
-	value?: string;
+	/** A value for the item (any value, compared with `===`) */
+	value?: any;
 	/**
 	 * Declares that the item has children that are not slotted in. When a
 	 * `load` function is available (this item's, or the tree's) they are

@@ -39,13 +39,13 @@ export interface MenuButtonContext {
 
 export interface MenuRadioGroupContext {
 	registerItemInGroup: (itemState: RadioGroupItemState) => void;
-	toggleItem: (value: string) => void;
+	toggleItem: (value: any) => void;
 }
 
 export type ItemState = SubmenuItemState;
 
 export interface RadioGroupItemState {
 	index: number;
-	value: string;
+	value: any;
 	checked: boolean;
 }

@@ -16,7 +16,7 @@ interface TabHeaderProps {
 	/** The index of this header's item */
 	index?: number;
 	/** The value for this header's item */
-	value?: string;
+	value?: any;
 	/** If set to true, the user cannot interact with this header */
 	disabled?: boolean;
 }

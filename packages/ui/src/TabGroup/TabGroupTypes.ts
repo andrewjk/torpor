@@ -5,15 +5,15 @@ export interface TabGroupContext {
 	/** Called from a header when it is added */
 	registerHeader: (
 		index: number | undefined,
-		value: string | undefined,
+		value: any,
 		disabled: boolean | undefined,
 	) => ItemState;
 	/** Called from an item when it is added */
-	registerItem: (index: number | undefined, value: string | undefined) => ItemState;
+	registerItem: (index: number | undefined, value: any) => ItemState;
 	/** Called from an item when it is removed */
 	removeItem: (index: number) => void;
 	/** Called from an item when it is triggered */
-	triggerItem: (value: string) => void;
+	triggerItem: (value: any) => void;
 	/** Called from a TabHeader when it receives a keyboard event */
 	handleHeaderKey: (index: number, e: KeyboardEvent) => void;
 	orientation: "horizontal" | "vertical";
@@ -22,7 +22,7 @@ export interface TabGroupContext {
 
 export interface TabItemContext {
 	/** Raised when an item is triggered */
-	triggerItem: (value: string) => void;
+	triggerItem: (value: any) => void;
 	/** Raised when a TabHeader receives a keyboard event */
 	handleHeaderKey: (index: number, e: KeyboardEvent) => void;
 	/** The reactive state for an item */
@@ -33,7 +33,7 @@ export interface TabItemContext {
 
 export interface ItemState {
 	index: number;
-	value: string;
+	value: any;
 	active: boolean;
 	headerId: string;
 	contentId: string;
