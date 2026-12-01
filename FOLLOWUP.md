@@ -330,11 +330,6 @@ Porting `@ui-sdk/svelte` to Torpor (a renderer over `@ui-sdk/core`, which
 hands each part a bag of attributes and listeners) ran into these. Each has a
 workaround in the port, described in its README.
 
-- **Component types are all `Component`.** Components a `.ts` module makes at
-  run time (UI SDK's `createParts(primitive, tags)`) can't declare their props
-  for `torp-check`, since `.torp` imports are typed as the bare `Component`
-  signature. A `TypedComponent<Props>` type `torp-check` honours would let
-  generated components be checked.
 - **No library build for `.torp` packages.** Shipping `.torp` sources means
   their `./x.ts` imports must be rewritten to `.js` after `vp pack` copies
   them, and `.d.ts` generation needs a custom script (`@torpor/ui` has

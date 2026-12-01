@@ -1,0 +1,8 @@
+import Labelled from "./labelled.ts";
+
+export default function TypedComponent() {
+	@render {
+		<Labelled label="ok" />
+		<Labelled label={5} />
+	}
+}

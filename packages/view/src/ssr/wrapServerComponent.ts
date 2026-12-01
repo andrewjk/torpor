@@ -6,12 +6,12 @@ import type ServerComponent from "../types/ServerComponent";
  * slots)`. Typed with the client's `Component`, as `.torp` imports are, so that
  * code shared by both builds type checks once.
  */
-export default function wrapComponent(
-	component: Component,
-	mapProps: (props: Record<PropertyKey, any>) => Record<PropertyKey, any>,
-): Component {
-	const server = component as unknown as ServerComponent;
-	const wrapped: ServerComponent = (props, context, slots) =>
-		server(mapProps(props ?? {}), context, slots);
+export default function wrapComponent<P = Record<PropertyKey, any>, Q = any>(
+	component: Component<Q>,
+	mapProps: (props: P) => Q,
+): Component<P> {
+	const server = component as unknown as ServerComponent<Q>;
+	const wrapped: ServerComponent<P> = (props, context, slots) =>
+		server(mapProps(props ?? ({} as P)), context, slots);
 	return wrapped as unknown as Component;
 }

@@ -53,3 +53,12 @@ test("checking a subfolder finds the files the tsconfig includes in it", () => {
 	// And the tsconfig's excludes still apply
 	expect(findFiles(src, filesFolder, ["src"], ["src/Page.torp"], false)).toEqual([]);
 });
+
+test("props given to a component typed in a .ts module are checked", () => {
+	const errors = errorsIn("TypedComponent.torp");
+	expect(errors).toHaveLength(1);
+	expect(errors[0].lineText?.trim()).toBe("<Labelled label={5} />");
+	expect(errors[0].message).toMatch(
+		/^Argument of type '\{ label: number; \}' is not assignable to parameter of type '\{ label: string; \}'/,
+	);
+});

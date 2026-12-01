@@ -942,6 +942,19 @@ export const Tab = wrapComponent(Generic, (props) => ({ slot: "tab", props }));
 Keep the original props object reachable (return it changed, or hold it as
 above): reactivity and `&` bindings go through it.
 
+Components made this way can declare their props: `Component<P>` is a
+component whose props are `P`, and the wrapper's props are the type `mapProps`
+takes. `torp-check` then checks the props templates give it:
+
+```ts
+import type { Component } from "@torpor/view";
+
+export const Tab: Component<{ value: string; disabled?: boolean }> = wrapComponent(
+	Generic,
+	(props: { value: string; disabled?: boolean }) => ({ slot: "tab", props }),
+);
+```
+
 ### `fillLayoutSlot(component, slot, parent, anchor, props, context)` / `clearLayoutSlot(region)`
 
 Used by the layout engine to render a page into a persistent layout slot and to
