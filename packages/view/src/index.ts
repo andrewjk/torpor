@@ -59,6 +59,7 @@ import $cache from "./watch/$cache";
 import $onmount from "./watch/$onmount";
 import $peek from "./watch/$peek";
 import $pending from "./watch/$pending";
+import $rest from "./watch/$rest";
 import $refresh from "./watch/$refresh";
 import $run from "./watch/$run";
 import $stream from "./watch/$stream";
@@ -82,6 +83,7 @@ export {
 	$async,
 	$pending,
 	$refresh,
+	$rest,
 	$run,
 	$onmount,
 	$stream,

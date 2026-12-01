@@ -151,6 +151,7 @@ const importsMap: Record<string, string> = {
 		'import t_spread from "../../../../src/render/spreadAttributes";',
 	'import { t_spread_props } from "@torpor/view";':
 		'import t_spread_props from "../../../../src/render/spreadProps";',
+	'import { $rest } from "@torpor/view";': 'import $rest from "../../../../src/watch/$rest";',
 	'import { $id } from "@torpor/view";': 'import $id from "../../../../src/render/$id";',
 	'import { $batch } from "@torpor/view";': 'import $batch from "../../../../src/watch/$batch";',
 	'import { t_region } from "@torpor/view";':
@@ -247,6 +248,7 @@ const importsMap: Record<string, string> = {
 		'import t_await_server from "../../../../src/ssr/runServerAwait";',
 	'import { t_spread } from "@torpor/view/ssr";':
 		'import t_spread from "../../../../src/ssr/spreadAttributes";',
+	'import { $rest } from "@torpor/view/ssr";': 'import $rest from "../../../../src/watch/$rest";',
 	'import { $id } from "@torpor/view/ssr";': 'import $id from "../../../../src/ssr/$serverId";',
 	'import { t_ids_begin } from "@torpor/view/ssr";':
 		'import { idsBegin as t_ids_begin } from "../../../../src/ssr/$serverId";',

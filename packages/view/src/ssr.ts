@@ -20,6 +20,7 @@ import $id, { idsBegin, idsEnd } from "./ssr/$serverId";
 import $onmount from "./ssr/$serverOnmount";
 import $peek from "./ssr/$serverPeek";
 import $pending from "./ssr/$serverPending";
+import $rest from "./watch/$rest";
 import $refresh from "./ssr/$serverRefresh";
 import $run from "./ssr/$serverRun";
 import $stream from "./ssr/$serverStream";
@@ -50,6 +51,7 @@ export {
 	$async,
 	$pending,
 	$refresh,
+	$rest,
 	$id,
 	wrapComponent,
 	idsBegin as t_ids_begin,

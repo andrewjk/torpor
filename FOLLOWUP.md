@@ -330,9 +330,6 @@ Porting `@ui-sdk/svelte` to Torpor (a renderer over `@ui-sdk/core`, which
 hands each part a bag of attributes and listeners) ran into these. Each has a
 workaround in the port, described in its README.
 
-- **No forwarding of "the rest" of `$props`.** Related: a wrapper can't pass
-  the props it didn't consume on to a child component or element. The port
-  passes the whole `$props` object down with a list of names to omit.
 - **Component types are all `Component`.** Components a `.ts` module makes at
   run time (UI SDK's `createParts(primitive, tags)`) can't declare their props
   for `torp-check`, since `.torp` imports are typed as the bare `Component`

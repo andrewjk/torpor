@@ -680,6 +680,20 @@ entries that go away are removed.
 - Only spreads in markup stay reactive. `{ ...$props }` in your script is plain
   JS: it copies the values once, like destructuring `$props`.
 
+To pass on the props a component didn't take for itself, spread
+`$rest($props, ...names)`. It's a live, read-only view of `$props` without the
+named keys, not a copy, so it stays reactive wherever you keep it:
+
+```torp
+export default function Link($props: { href: string; tone: string; [key: string]: any }) {
+	const rest = $rest($props, "tone");
+
+	@render {
+		<a {...rest} class={$props.tone}>Go</a>
+	}
+}
+```
+
 ### Event handlers
 
 `on<event>` attributes. Events in the delegated set (click, input, keydown,
