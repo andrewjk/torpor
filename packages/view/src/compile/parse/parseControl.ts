@@ -93,6 +93,9 @@ export default function parseControl(
 				// TODO: Should probably go until a boundary
 				status.i + 1,
 			);
+			// Skip the rest of the block, so that the elements around it still
+			// close and the error isn't buried under knock-on errors
+			skipControlBody(status);
 			break;
 		}
 	}
@@ -100,6 +103,24 @@ export default function parseControl(
 	wrangleControlNode(node, parentNode, status);
 
 	parseControlBranches(status, parentNode);
+}
+
+/**
+ * Moves past the closing brace of the control block that the parser is in,
+ * counting nested braces. The content is text, not code, so quotes aren't
+ * strings (an apostrophe in "don't" mustn't swallow the rest).
+ */
+function skipControlBody(status: ParseStatus) {
+	let depth = 1;
+	for (; status.i < status.source.length; status.i++) {
+		const char = status.source[status.i];
+		if (char === "{") {
+			depth++;
+		} else if (char === "}" && --depth === 0) {
+			status.i++;
+			return;
+		}
+	}
 }
 
 function parseControlOpen(status: ParseStatus): ControlNode | null {

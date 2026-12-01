@@ -371,24 +371,6 @@ workaround in the port, described in its README.
   naming. It should allow elements too, not only text: the compiler cost is
   the same.
 
-- **A parse error inside a slot is reported on the outer component tag.**
-  This template:
-
-  ```torp
-  <Part>
-  	<slot>
-  		@if (k) {
-  			{text}
-  		}
-  	</slot>
-  </Part>
-  ```
-
-  reports "Unclosed non-void element: Part" first, then "Unclosed non-void
-  element: slot", and only then the real error, "Unexpected token in control
-  block: {". Errors that follow from an earlier one should be dropped, or the
-  first error raised should come first, so the message points at the `{`.
-
 - **Component types are all `Component`.** Components a `.ts` module makes at
   run time (UI SDK's `createParts(primitive, tags)`) can't declare their props
   for `torp-check`, since `.torp` imports are typed as the bare `Component`
