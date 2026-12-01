@@ -14,6 +14,7 @@ import t_fragment_el from "./render/getElementFragment";
 import hydrate from "./render/hydrate";
 import mount from "./render/mount";
 import unmount from "./render/unmount";
+import wrapComponent from "./render/wrapComponent";
 import t_list_item from "./render/newListItem";
 import t_region from "./render/newRegion";
 import t_anchor from "./render/nodeAnchor";
@@ -63,6 +64,9 @@ import $watch from "./watch/$watch";
 
 // Mount and hydrate
 export { mount, hydrate, unmount, fillLayoutSlot, clearLayoutSlot };
+
+// For library code that makes components at run time
+export { wrapComponent };
 
 // For host frameworks (e.g. @torpor/build's base path)
 export { setUrlRewriter };

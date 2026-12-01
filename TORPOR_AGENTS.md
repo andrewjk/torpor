@@ -849,6 +849,24 @@ was given.
 
 Clears the root region and removes children.
 
+### `wrapComponent(component, mapProps)`
+
+Makes a component that renders `component` with the props `mapProps`
+returns. For library code (`.ts`) that makes components at run time, like
+one component per part of a primitive. Server and client components take
+their arguments in a different order, and `@torpor/view` resolves to the
+right `wrapComponent` in each build, so the wrapper works in both:
+
+```ts
+import { wrapComponent } from "@torpor/view";
+import Generic from "./Generic.torp";
+
+export const Tab = wrapComponent(Generic, (props) => ({ slot: "tab", props }));
+```
+
+Keep the original props object reachable (return it changed, or hold it as
+above): reactivity and `&` bindings go through it.
+
 ### `fillLayoutSlot(component, slot, parent, anchor, props, context)` / `clearLayoutSlot(region)`
 
 Used by the layout engine to render a page into a persistent layout slot and to

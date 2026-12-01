@@ -376,10 +376,6 @@ workaround in the port, described in its README.
   for `torp-check`, since `.torp` imports are typed as the bare `Component`
   signature. A `TypedComponent<Props>` type `torp-check` honours would let
   generated components be checked.
-- **Server and client components have different signatures.** A `.ts`
-  wrapper that forwards to a `.torp` component has to tell
-  `(parent, anchor, props, context, slots)` from `(props, context, slots)` at
-  run time (the port checks for a `nodeType` on the first argument).
 - **No library build for `.torp` packages.** Shipping `.torp` sources means
   their `./x.ts` imports must be rewritten to `.js` after `vp pack` copies
   them, and `.d.ts` generation needs a custom script (`@torpor/ui` has

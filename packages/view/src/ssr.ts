@@ -23,6 +23,7 @@ import $run from "./ssr/$serverRun";
 import $stream from "./ssr/$serverStream";
 import $unwrap from "./ssr/$serverUnwrap";
 import $watch from "./ssr/$serverWatch";
+import wrapComponent from "./ssr/wrapServerComponent";
 import runServerAwait from "./ssr/runServerAwait";
 import { renderContext } from "./ssr/renderContext";
 import { serverFlush } from "./ssr/serverSentinels";
@@ -47,6 +48,7 @@ export {
 	$async,
 	$pending,
 	$refresh,
+	wrapComponent,
 	serverFlush as t_server_flush,
 	runServerAwait as t_await_server,
 	renderContext as t_render_context,

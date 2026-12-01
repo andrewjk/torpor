@@ -28,6 +28,9 @@ export type _Batch = Assert<Equal<typeof client.$batch, typeof server.$batch>>;
 export type _Async = Assert<Equal<typeof client.$async, typeof server.$async>>;
 export type _Pending = Assert<Equal<typeof client.$pending, typeof server.$pending>>;
 export type _Refresh = Assert<Equal<typeof client.$refresh, typeof server.$refresh>>;
+export type _WrapComponent = Assert<
+	Equal<typeof client.wrapComponent, typeof server.wrapComponent>
+>;
 
 test("server primitives mirror the client signatures", () => {
 	// The `_X` aliases above are the actual check (compile-time). Keep a small
