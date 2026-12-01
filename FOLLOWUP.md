@@ -345,32 +345,6 @@ workaround in the port, described in its README.
   matches between the server and hydration; Torpor apps count their own
   (`@torpor/ui`'s `getId` uses `$context.$page`). A built-in would help every
   library that links elements with `aria-controls`/`aria-labelledby`.
-- **A fragment for text in blocks.** By design, text in a block has to be
-  inside an element, since a block's `{` is JS (`@if (k) { hello }` gives
-  "Unexpected token in control block: h"). Today that means wrapping it in a
-  `<span>`, which changes the DOM: rules like `.list > *`, `:first-child`,
-  `:empty` and flex/grid layout see the extra element, a component library
-  can't wrap a user's content without changing their markup, and some places
-  can't hold a span at all (`<title>`, `<textarea>`, `<option>`, SVG `<text>`,
-  which needs `<tspan>`), so `<title>@if (x) { … }</title>` has no clean form.
-
-  Proposal: a fragment that groups content without an element, compiled away
-  (the compiler emits its children into the block's region as if they were
-  allowed there), so the DOM, the server render and hydration are unchanged
-  and there's no runtime cost:
-
-  ```torp
-  @if (open) {
-  	<>Hello {name}</>
-  }
-  ```
-
-  `<>…</>` is JSX's own answer to the same problem and needs no name; the
-  parser would have to accept an empty tag name. If that's awkward,
-  `<@fragment>` (or `<@text>`) matches the `<@element>`/`<@component>`
-  naming. It should allow elements too, not only text: the compiler cost is
-  the same.
-
 - **Component types are all `Component`.** Components a `.ts` module makes at
   run time (UI SDK's `createParts(primitive, tags)`) can't declare their props
   for `torp-check`, since `.torp` imports are typed as the bare `Component`

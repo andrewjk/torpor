@@ -456,6 +456,22 @@ url.searchParams.set("q", "2"); // effects reading `url.href` re-run
 <p>The count is {$state.count}.</p>
 ```
 
+Text can't go straight into a control block or `@render`, whose `{` is JS
+(`@if (k) { hello }` is a parse error). Put it in an element, or in a fragment,
+`<>…</>`, which groups content without an element: it's compiled away, so the
+DOM, the server render and hydration are as if its children were written in
+place. It can hold elements too.
+
+```torp
+<p>
+	@if ($state.user) {
+		<>Hello, <b>{$state.user.name}</b>!</>
+	} else {
+		<>Please sign in</>
+	}
+</p>
+```
+
 ### `@if` / `@else if` / `@else`
 
 ```torp

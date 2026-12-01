@@ -15,6 +15,7 @@ import accept from "./utils/accept";
 import addError from "./utils/addError";
 import consumeSpace from "./utils/consumeSpace";
 import consumeTagName from "./utils/consumeTagName";
+import pushChild from "./utils/pushChild";
 import usesSlot from "./utils/usesSlot";
 
 export default function parseElement(status: ParseStatus): ElementNode {
@@ -94,7 +95,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 			} else if (accept("<", status, false)) {
 				// It's a child element
 				const child = parseElement(status);
-				element.children.push(child);
+				pushChild(element, child);
 			} else if (accept("@", status, false)) {
 				// It's a control statement
 				parseControl(status, element);
@@ -156,7 +157,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 	if (!element.closed && !voidTags.includes(element.tagName)) {
 		addError(
 			status,
-			`Unclosed non-void element: ${element.tagName}`,
+			element.tagName ? `Unclosed non-void element: ${element.tagName}` : "Unclosed fragment",
 			start,
 			start + element.tagName.length + 1,
 		);

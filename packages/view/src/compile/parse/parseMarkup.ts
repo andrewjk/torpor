@@ -7,6 +7,7 @@ import parseElement from "./parseElement";
 import accept from "./utils/accept";
 import consumeSpace from "./utils/consumeSpace";
 import isSpaceChar from "./utils/isSpaceChar";
+import pushChild from "./utils/pushChild";
 
 export default function parseMarkup(status: ParseStatus, source: string): void {
 	const current = status.components.at(-1);
@@ -82,7 +83,7 @@ export function parseMarkupInto(
 			// Parse the element
 			setRoot(getRoot());
 			const element = parseElement(status);
-			getRoot().children.push(element);
+			pushChild(getRoot(), element);
 		} else if (accept("@", status, false)) {
 			// Parse the control
 			setRoot(getRoot());

@@ -14,6 +14,7 @@ import accept from "./utils/accept";
 import addError from "./utils/addError";
 import consumeSpace from "./utils/consumeSpace";
 import isSpaceChar from "./utils/isSpaceChar";
+import pushChild from "./utils/pushChild";
 
 const controlOperations = [
 	"@if",
@@ -70,7 +71,7 @@ export default function parseControl(
 		} else if (accept("<", status, false)) {
 			// It's a child element
 			const child = parseElement(status);
-			node.children.push(child);
+			pushChild(node, child);
 		} else if (accept("@//", status)) {
 			// Swallow one-line comments
 			status.i = status.source.indexOf("\n", status.i) + 1;
