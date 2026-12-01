@@ -165,6 +165,23 @@ function importComponentFiles(
 				}
 			}
 
+			// A component a package ships is left for TypeScript to resolve, to
+			// the package's `Name.d.torp.ts`
+			if (!importFile.startsWith(".") && !path.isAbsolute(typeFile)) {
+				newMaps.push({
+					script: oldImport,
+					source: {
+						start: i,
+						end: i + oldImport.length,
+					},
+					compiled: {
+						start: first.compiled.start + i + moved,
+						end: first.compiled.start + i + moved + oldImport.length,
+					},
+				});
+				continue;
+			}
+
 			// Create the virtual file for the component
 			const key = typeFile.replace(/\.torp$/, ".ts");
 			if (!vts.virtualFiles.has(key) && fs.existsSync(typeFile)) {

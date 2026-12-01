@@ -82,6 +82,9 @@ export default function loadVts(vtsPath: string): VirtualTypeScript | undefined 
 			console.log("No tsconfig.json file found, using default");
 		}
 
+		// Components a package ships are declared in `Name.d.torp.ts` files
+		vts.config.options.allowArbitraryExtensions = true;
+
 		const system = tsvfs.createFSBackedSystem(vts.virtualFiles, vts.projectRoot, ts);
 		vts.env = tsvfs.createVirtualTypeScriptEnvironment(system, [], ts, vts.config.options);
 		vts.lang = vts.env.languageService as LanguageService;

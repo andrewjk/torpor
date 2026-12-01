@@ -330,11 +330,6 @@ Porting `@ui-sdk/svelte` to Torpor (a renderer over `@ui-sdk/core`, which
 hands each part a bag of attributes and listeners) ran into these. Each has a
 workaround in the port, described in its README.
 
-- **No library build for `.torp` packages.** Shipping `.torp` sources means
-  their `./x.ts` imports must be rewritten to `.js` after `vp pack` copies
-  them, and `.d.ts` generation needs a custom script (`@torpor/ui` has
-  `scripts/postbuild.ts`). A supported "library mode" in `@torpor/unplugin`
-  or `@torpor/check` would remove both.
 - **jest-dom's matchers aren't typed on `vite-plus/test`.** jest-dom only
   augments `vitest`'s `Assertion`, so `expect(el).toHaveAttribute()` fails to
   type check when `expect` comes from `vite-plus/test`. Torpor's own packages

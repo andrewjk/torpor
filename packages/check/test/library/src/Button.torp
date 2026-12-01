@@ -1,0 +1,14 @@
+import Icon from "./icons/Icon.torp";
+import type { Tone } from "./types.ts";
+
+/** A button with an icon */
+export default function Button($props: { tone: Tone; icon?: string }) {
+	@render {
+		<button class={$props.tone}>
+			@if ($props.icon) {
+				<Icon name={$props.icon} />
+			}
+			<slot />
+		</button>
+	}
+}
