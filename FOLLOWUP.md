@@ -323,15 +323,3 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
-
-### Shortcomings found porting UI SDK (`~/Source/ui-sdk-torpor`)
-
-Porting `@ui-sdk/svelte` to Torpor (a renderer over `@ui-sdk/core`, which
-hands each part a bag of attributes and listeners) ran into these. Each has a
-workaround in the port, described in its README.
-
-- **jest-dom's matchers aren't typed on `vite-plus/test`.** jest-dom only
-  augments `vitest`'s `Assertion`, so `expect(el).toHaveAttribute()` fails to
-  type check when `expect` comes from `vite-plus/test`. Torpor's own packages
-  don't type check their tests, so it hasn't come up; the port adds a small
-  `declare module "vite-plus/test"` augmentation.
