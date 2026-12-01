@@ -39,6 +39,7 @@ const importsMap: Record<string, string> = {
 	t_class: 'import { t_class } from "${folder}";',
 	t_style: 'import { t_style } from "${folder}";',
 	t_slot_guard: 'import { t_slot_guard } from "${folder}";',
+	t_spread: 'import { t_spread } from "${folder}";',
 	ServerSlotRender: 'import { type ServerSlotRender } from "${folder}";',
 };
 

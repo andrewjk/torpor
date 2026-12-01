@@ -259,6 +259,14 @@ test("rejects unsupported constructs with positioned errors", () => {
 			/Form bindings/,
 		],
 		[
+			`export default function S() {
+	@render {
+		<p {...$props.attrs}>x</p>
+	}
+}`,
+			/Spread attributes aren't supported/,
+		],
+		[
 			`export default function G() {
 	@render {
 		@for (item of items.filter(i => i.ok)) {

@@ -139,10 +139,9 @@ function parseAttribute(status: ParseStatus): Attribute {
 		reactive = fullyReactive = true;
 	}
 
-	if (value != null && reactive && value.startsWith("...")) {
-		// Spread attributes aren't supported -- spell the attributes (or
-		// props) out explicitly instead
-		addError(status, `Spread attributes are not supported`, valueStart, valueEnd);
+	if (value != null && reactive && value.startsWith("...") && name !== value) {
+		// A spread goes on its own (`{...attrs}`), not as an attribute's value
+		addError(status, `A spread can't be an attribute's value`, valueStart, valueEnd);
 	}
 
 	return {

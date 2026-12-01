@@ -15,9 +15,8 @@ export default function Test() {
 }
 `;
 	const output = trimParsed(parse(input));
-	expect(output.ok).toBe(false);
-	expect(output.errors.length).toBe(1);
-	expect(output.errors[0].message).toBe("Spread attributes are not supported");
+	expect(output.errors).toEqual([]);
+	expect(output.ok).toBe(true);
 });
 
 test("spread attribute on a component", () => {
@@ -39,9 +38,8 @@ function Child() {
 }
 `;
 	const output = trimParsed(parse(input));
-	expect(output.ok).toBe(false);
-	expect(output.errors.length).toBe(1);
-	expect(output.errors[0].message).toBe("Spread attributes are not supported");
+	expect(output.errors).toEqual([]);
+	expect(output.ok).toBe(true);
 });
 
 test("spread attribute as a value", () => {
@@ -57,5 +55,5 @@ export default function Test() {
 	const output = trimParsed(parse(input));
 	expect(output.ok).toBe(false);
 	expect(output.errors.length).toBe(1);
-	expect(output.errors[0].message).toBe("Spread attributes are not supported");
+	expect(output.errors[0].message).toBe("A spread can't be an attribute's value");
 });

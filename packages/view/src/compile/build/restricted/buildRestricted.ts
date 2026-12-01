@@ -226,6 +226,14 @@ function serializeComponentProps(node: ElementNode, context: Context): Restricte
 	let needsClass = node.scopeStyles === true && context.styleHash !== "";
 
 	for (const attribute of node.attributes) {
+		if (attribute.name.startsWith("...")) {
+			context.report(
+				"Spread attributes aren't supported in restricted mode.",
+				attribute.span.start,
+				attribute.span.end,
+			);
+			continue;
+		}
 		const { name, value, fullyReactive, reactive } = attribute;
 		if (name.startsWith("on") || name.startsWith(":on")) continue;
 		if (name.startsWith("&")) {
@@ -349,6 +357,14 @@ function serializeSlotElement(node: ElementNode, context: Context): RestrictedNo
 
 	const props: RestrictedAttribute[] = [];
 	for (const attribute of node.attributes) {
+		if (attribute.name.startsWith("...")) {
+			context.report(
+				"Spread attributes aren't supported in restricted mode.",
+				attribute.span.start,
+				attribute.span.end,
+			);
+			continue;
+		}
 		const { name: propName, value, fullyReactive, reactive } = attribute;
 		if (propName === "name") continue;
 		if (propName.startsWith("on") || propName.startsWith(":on")) continue;
@@ -482,6 +498,14 @@ function serializeAttributes(node: ElementNode, context: Context): RestrictedAtt
 	let needsClass = node.scopeStyles === true && context.styleHash !== "";
 
 	for (const attribute of node.attributes) {
+		if (attribute.name.startsWith("...")) {
+			context.report(
+				"Spread attributes aren't supported in restricted mode.",
+				attribute.span.start,
+				attribute.span.end,
+			);
+			continue;
+		}
 		const { name, value, fullyReactive, reactive } = attribute;
 
 		if (name === "self" && node.tagName === "@element") continue;

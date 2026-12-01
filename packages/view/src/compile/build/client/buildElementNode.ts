@@ -1,3 +1,4 @@
+import { explicitNames, isSpreadAttribute } from "../../utils/spreadNames";
 import type SourceSpan from "../../types/SourceSpan";
 import type ElementNode from "../../types/nodes/ElementNode";
 import type TextNode from "../../types/nodes/TextNode";
@@ -213,8 +214,27 @@ function buildElementAttributes(
 	const combinedHandlers = combinedEventHandlers(node);
 	const consumedHandlers = new Set(Array.from(combinedHandlers.values(), (c) => c.index));
 
+	let spreadIndex = 0;
+	const hasExplicitClass = node.attributes.some((a) => a.name === "class");
+
 	for (let [index, { name, value, reactive, fullyReactive, span }] of node.attributes.entries()) {
-		if (name === "self" && node.tagName === "@element") {
+		if (value != null && isSpreadAttribute(name)) {
+			// Explicit attributes win, so the spread skips their names. The
+			// scoped-style class is kept when the spread sets the class
+			status.imports.add("t_spread");
+			const params = [explicitNames(node), String(spreadIndex++)];
+			if (node.scopeStyles && !hasExplicitClass) {
+				params.push(`"torp-${status.styleHash}"`);
+			}
+			stashRun(
+				fragment,
+				`t_spread(${varName}, `,
+				value.substring(3),
+				`, ${params.join(", ")});`,
+				{ start: span.start + 3, end: span.end },
+				status,
+			);
+		} else if (name === "self" && node.tagName === "@element") {
 			// Ignore this special attribute
 		} else if (name === "&ref") {
 			// Ignore this one, it should have been done already, above

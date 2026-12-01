@@ -28,6 +28,7 @@ export const t_add_fragment: Unavailable = unavailable("t_add_fragment");
 export const t_anchor: Unavailable = unavailable("t_anchor");
 export const t_animate: Unavailable = unavailable("t_animate");
 export const t_apply_props: Unavailable = unavailable("t_apply_props");
+export const t_spread_props: Unavailable = unavailable("t_spread_props");
 export const t_attribute: Unavailable = unavailable("t_attribute");
 export const t_child: Unavailable = unavailable("t_child");
 export const t_dynamic: Unavailable = unavailable("t_dynamic");

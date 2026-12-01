@@ -5,6 +5,7 @@ import t_fmt_raw from "./render/formatText";
 import t_class from "./ssr/buildClasses";
 import t_style from "./ssr/buildStyles";
 import t_slot_guard from "./ssr/slotGuard";
+import t_spread from "./ssr/spreadAttributes";
 import {
 	AUTO_CLOSEABLE,
 	autoCloseMessage,
@@ -66,6 +67,7 @@ export {
 	t_class,
 	t_style,
 	t_slot_guard,
+	t_spread,
 	closesAncestor,
 	firstElementTag,
 	autoCloseMessage,
@@ -110,6 +112,7 @@ export {
 	t_run_try,
 	t_save_hydration,
 	t_skip,
+	t_spread_props,
 } from "./ssr/unavailable";
 
 export type { AsyncOptions, ServerComponent, ServerSlotRender, StreamSource };

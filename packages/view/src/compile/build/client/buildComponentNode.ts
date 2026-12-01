@@ -1,3 +1,4 @@
+import { explicitNames, isSpreadAttribute } from "../../utils/spreadNames";
 import type SourceSpan from "../../types/SourceSpan";
 import type ElementNode from "../../types/nodes/ElementNode";
 import Builder from "../../utils/Builder";
@@ -54,8 +55,19 @@ export default function buildComponentNode(
 		let runs: string[] = [];
 		let bindingRuns: string[] = [];
 
+		let spreadIndex = 0;
+		const spreads: typeof props = [];
+
 		for (let { name, value, reactive, fullyReactive, span } of node.attributes) {
-			if (name === "self" && node.tagName === "@component") {
+			if (value != null && isSpreadAttribute(name)) {
+				// Spreads go first in the props object, so that explicit props
+				// win, and a run keeps the spread's keys up to date
+				spreads.push({ name: "", value, spans: [span] });
+				status.imports.add("t_spread_props");
+				runs.push(
+					`t_spread_props(${propsName}, ${value.substring(3)}, ${explicitNames(node)}, ${spreadIndex++});`,
+				);
+			} else if (name === "self" && node.tagName === "@component") {
 				// Ignore this special attribute
 			} else if (value != null && fullyReactive) {
 				if (name.startsWith("&")) {
@@ -133,6 +145,8 @@ export default function buildComponentNode(
 				});
 			}
 		}
+
+		props.unshift(...spreads);
 
 		// Set the props, runs and binding runs that we gathered
 		b.append(`let ${propsName} = $watch({`);

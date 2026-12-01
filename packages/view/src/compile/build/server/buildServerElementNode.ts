@@ -1,3 +1,4 @@
+import { explicitNames, isSpreadAttribute } from "../../utils/spreadNames";
 import type ElementNode from "../../types/nodes/ElementNode";
 import Builder from "../../utils/Builder";
 import { escapeTemplateText } from "../../utils/escapeTemplateText";
@@ -46,8 +47,19 @@ function buildElementAttributes(node: ElementNode, status: BuildServerStatus) {
 	// Elements in a @head block never get the scoped class name
 	let needsClass = node.scopeStyles && !status.inHead;
 	let attributes: string[] = [];
+	const hasExplicitClass = node.attributes.some((a) => a.name === "class");
 	for (let { name, value, reactive, fullyReactive } of node.attributes) {
-		if (name === "self" && node.tagName === "@element") {
+		if (value != null && isSpreadAttribute(name)) {
+			// Explicit attributes win, so the spread skips their names. The
+			// spread writes the scoped-style class, with its own class or alone
+			status.imports.add("t_spread");
+			const params = [value.substring(3), explicitNames(node)];
+			if (needsClass && !hasExplicitClass) {
+				params.push(`"torp-${status.styleHash}"`);
+				needsClass = false;
+			}
+			attributes.push(`\${t_spread(${params.join(", ")})}`);
+		} else if (name === "self" && node.tagName === "@element") {
 			// Ignore this special attribute
 		} else if (name === "&ref") {
 			// No elements on the server

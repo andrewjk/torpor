@@ -657,6 +657,29 @@ Static strings pass through; dynamic values are `{expr}`:
   <div style={{ "--my-color": $props.color, fontSize: "20px" }}>...</div>
   ```
 
+### Spread attributes
+
+`{...obj}` sets every entry of an object as an attribute, on elements and on
+components (where the entries become props). It's reactive: changing a value,
+replacing the object, or adding or deleting a key updates the element, and
+entries that go away are removed.
+
+```torp
+<button {...$props.attrs} type="button">Go</button>
+<Child {...$state.childProps} label="Mine" />
+```
+
+- Attributes written explicitly win over the spread, wherever they are.
+- `on*` entries that are functions become event listeners; other functions are
+  skipped. `true` writes the bare attribute, and `false`/`null`/`undefined`
+  leave it out.
+- `class` and `style` take the same strings, arrays and objects as the
+  attributes do, and a scoped-style element keeps its scope class.
+- A spread can't be an attribute's value (`disabled={...x}`), and restricted
+  mode doesn't support spreads.
+- Only spreads in markup stay reactive. `{ ...$props }` in your script is plain
+  JS: it copies the values once, like destructuring `$props`.
+
 ### Event handlers
 
 `on<event>` attributes. Events in the delegated set (click, input, keydown,

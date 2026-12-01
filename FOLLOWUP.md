@@ -330,14 +330,6 @@ Porting `@ui-sdk/svelte` to Torpor (a renderer over `@ui-sdk/core`, which
 hands each part a bag of attributes and listeners) ran into these. Each has a
 workaround in the port, described in its README.
 
-- **No spread attributes.** `<div {...attrs}>` is a parse error ("Spread
-  attributes are not supported"), for elements and components. Headless
-  libraries whose behavior layer returns attribute objects (UI SDK, Zag, Ark,
-  Floating UI's prop getters) can't write them in a template. The port writes
-  them imperatively from an `onmount` with the core's `applyAttrs`, so server
-  rendering has none of them (no roles, ids or ARIA in SSR HTML). Spread on
-  elements, server-rendered too, would let the port render on the server and
-  drop most of its `Part.torp`.
 - **No forwarding of "the rest" of `$props`.** Related: a wrapper can't pass
   the props it didn't consume on to a child component or element. The port
   passes the whole `$props` object down with a list of names to omit.

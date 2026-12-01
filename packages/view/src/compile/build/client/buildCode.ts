@@ -45,6 +45,8 @@ const importsMap: Record<string, string> = {
 	t_add_fragment: 'import { t_add_fragment } from "${folder}";',
 	t_add_element: 'import { t_add_element } from "${folder}";',
 	t_apply_props: 'import { t_apply_props } from "${folder}";',
+	t_spread: 'import { t_spread } from "${folder}";',
+	t_spread_props: 'import { t_spread_props } from "${folder}";',
 	t_class: 'import { t_class } from "${folder}";',
 	t_style: 'import { t_style } from "${folder}";',
 	t_attribute: 'import { t_attribute } from "${folder}";',

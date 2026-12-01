@@ -3,6 +3,8 @@ import t_event from "./render/addEvent";
 import t_add_element from "./render/addElement";
 import t_add_fragment from "./render/addFragment";
 import t_apply_props from "./render/applyProps";
+import t_spread from "./render/spreadAttributes";
+import t_spread_props from "./render/spreadProps";
 import t_class from "./render/buildClasses";
 import t_style from "./render/buildStyles";
 import clearLayoutSlot from "./render/clearLayoutSlot";
@@ -99,6 +101,8 @@ export {
 	t_add_element,
 	t_add_fragment,
 	t_apply_props,
+	t_spread,
+	t_spread_props,
 	t_fmt,
 	t_class,
 	t_fragment,

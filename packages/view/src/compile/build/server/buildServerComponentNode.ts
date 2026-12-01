@@ -1,3 +1,4 @@
+import { isSpreadAttribute } from "../../utils/spreadNames";
 import {
 	ANCHOR_COMMENT,
 	HYDRATION_END_COMMENT,
@@ -38,6 +39,12 @@ export default function buildServerComponentNode(
 		let props: { name: string; value: string }[] = [];
 
 		for (let { name, value } of node.attributes) {
+			// Spreads go first, so that explicit props win
+			if (value != null && isSpreadAttribute(name)) {
+				props.unshift({ name: "", value });
+				continue;
+			}
+
 			// No binding on the server
 			if (name.startsWith("&")) {
 				name = name.substring(1);
