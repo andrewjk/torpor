@@ -323,3 +323,88 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
+
+### Shortcomings found porting UI SDK (`~/Source/ui-sdk-torpor`)
+
+Porting `@ui-sdk/svelte` to Torpor (a renderer over `@ui-sdk/core`, which
+hands each part a bag of attributes and listeners) ran into these. Each has a
+workaround in the port, described in its README.
+
+- **No spread attributes.** `<div {...attrs}>` is a parse error ("Spread
+  attributes are not supported"), for elements and components. Headless
+  libraries whose behavior layer returns attribute objects (UI SDK, Zag, Ark,
+  Floating UI's prop getters) can't write them in a template. The port writes
+  them imperatively from an `onmount` with the core's `applyAttrs`, so server
+  rendering has none of them (no roles, ids or ARIA in SSR HTML). Spread on
+  elements, server-rendered too, would let the port render on the server and
+  drop most of its `Part.torp`.
+- **No forwarding of "the rest" of `$props`.** Related: a wrapper can't pass
+  the props it didn't consume on to a child component or element. The port
+  passes the whole `$props` object down with a list of names to omit.
+- **No SSR-stable component id.** Svelte's `$props.id()` gives an id that
+  matches between the server and hydration; Torpor apps count their own
+  (`@torpor/ui`'s `getId` uses `$context.$page`). A built-in would help every
+  library that links elements with `aria-controls`/`aria-labelledby`.
+- **A fragment for text in blocks.** By design, text in a block has to be
+  inside an element, since a block's `{` is JS (`@if (k) { hello }` gives
+  "Unexpected token in control block: h"). Today that means wrapping it in a
+  `<span>`, which changes the DOM: rules like `.list > *`, `:first-child`,
+  `:empty` and flex/grid layout see the extra element, a component library
+  can't wrap a user's content without changing their markup, and some places
+  can't hold a span at all (`<title>`, `<textarea>`, `<option>`, SVG `<text>`,
+  which needs `<tspan>`), so `<title>@if (x) { … }</title>` has no clean form.
+
+  Proposal: a fragment that groups content without an element, compiled away
+  (the compiler emits its children into the block's region as if they were
+  allowed there), so the DOM, the server render and hydration are unchanged
+  and there's no runtime cost:
+
+  ```torp
+  @if (open) {
+  	<>Hello {name}</>
+  }
+  ```
+
+  `<>…</>` is JSX's own answer to the same problem and needs no name; the
+  parser would have to accept an empty tag name. If that's awkward,
+  `<@fragment>` (or `<@text>`) matches the `<@element>`/`<@component>`
+  naming. It should allow elements too, not only text: the compiler cost is
+  the same.
+
+- **A parse error inside a slot is reported on the outer component tag.**
+  This template:
+
+  ```torp
+  <Part>
+  	<slot>
+  		@if (k) {
+  			{text}
+  		}
+  	</slot>
+  </Part>
+  ```
+
+  reports "Unclosed non-void element: Part" first, then "Unclosed non-void
+  element: slot", and only then the real error, "Unexpected token in control
+  block: {". Errors that follow from an earlier one should be dropped, or the
+  first error raised should come first, so the message points at the `{`.
+
+- **Component types are all `Component`.** Components a `.ts` module makes at
+  run time (UI SDK's `createParts(primitive, tags)`) can't declare their props
+  for `torp-check`, since `.torp` imports are typed as the bare `Component`
+  signature. A `TypedComponent<Props>` type `torp-check` honours would let
+  generated components be checked.
+- **Server and client components have different signatures.** A `.ts`
+  wrapper that forwards to a `.torp` component has to tell
+  `(parent, anchor, props, context, slots)` from `(props, context, slots)` at
+  run time (the port checks for a `nodeType` on the first argument).
+- **No library build for `.torp` packages.** Shipping `.torp` sources means
+  their `./x.ts` imports must be rewritten to `.js` after `vp pack` copies
+  them, and `.d.ts` generation needs a custom script (`@torpor/ui` has
+  `scripts/postbuild.ts`). A supported "library mode" in `@torpor/unplugin`
+  or `@torpor/check` would remove both.
+- **jest-dom's matchers aren't typed on `vite-plus/test`.** jest-dom only
+  augments `vitest`'s `Assertion`, so `expect(el).toHaveAttribute()` fails to
+  type check when `expect` comes from `vite-plus/test`. Torpor's own packages
+  don't type check their tests, so it hasn't come up; the port adds a small
+  `declare module "vite-plus/test"` augmentation.
