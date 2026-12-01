@@ -30,6 +30,7 @@ const importsMap: Record<string, string> = {
 	fromWebSocket: 'import { fromWebSocket } from "${folder}";',
 	$unwrap: 'import { $unwrap } from "${folder}";',
 	$peek: 'import { $peek } from "${folder}";',
+	$id: 'import { $id } from "${folder}";',
 	$batch: 'import { $batch } from "${folder}";',
 	t_region: 'import { t_region } from "${folder}";',
 	t_push_region: 'import { t_push_region } from "${folder}";',
@@ -172,6 +173,7 @@ function buildTemplate(
 	if (/\bfromWebSocket\b/.test(scriptCode)) imports.add("fromWebSocket");
 	if (/\$unwrap\b/.test(scriptCode)) imports.add("$unwrap");
 	if (/\$peek\b/.test(scriptCode)) imports.add("$peek");
+	if (/\$id\b/.test(scriptCode)) imports.add("$id");
 	if (/\$batch\b/.test(scriptCode)) imports.add("$batch");
 
 	let currentIndex = 0;

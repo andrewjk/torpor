@@ -26,6 +26,9 @@ const importsMap: Record<string, string> = {
 	$unwrap: 'import { $unwrap } from "${folder}";',
 	$peek: 'import { $peek } from "${folder}";',
 	$batch: 'import { $batch } from "${folder}";',
+	$id: 'import { $id } from "${folder}";',
+	t_ids_begin: 'import { t_ids_begin } from "${folder}";',
+	t_ids_end: 'import { t_ids_end } from "${folder}";',
 	t_server_flush: 'import { t_server_flush } from "${folder}";',
 	t_render_context: 'import { t_render_context } from "${folder}";',
 	t_await_server: 'import { t_await_server } from "${folder}";',
@@ -105,6 +108,7 @@ function buildServerTemplate(
 	if (/\$unwrap\b/.test(scriptCode)) imports.add("$unwrap");
 	if (/\$peek\b/.test(scriptCode)) imports.add("$peek");
 	if (/\$batch\b/.test(scriptCode)) imports.add("$batch");
+	if (/\$id\b/.test(scriptCode)) imports.add("$id");
 
 	// Server components are async functions, so that a component containing a
 	// `source: "server"` `@await` boundary can await its fetches and its
@@ -115,6 +119,24 @@ function buildServerTemplate(
 	for (let [i, chunk] of template.script.entries()) {
 		if (chunk.script === "/* @params */" && i > 0) {
 			asyncChunks.add(i - 1);
+		}
+	}
+
+	// Components that call `$id()` collect their ids while their script runs,
+	// to write them into comments at the start of their HTML for hydration
+	const usesIds = new Set<number>();
+	{
+		let index = 0;
+		let inScript = false;
+		for (let chunk of template.script) {
+			if (chunk.script === "/* @start */") {
+				inScript = true;
+			} else if (chunk.script === "/* @render */" || chunk.script === "/* @end */") {
+				inScript = false;
+				if (chunk.script === "/* @end */") index += 1;
+			} else if (inScript && /\$id\s*\(/.test(chunk.script)) {
+				usesIds.add(index);
+			}
 		}
 	}
 
@@ -136,6 +158,7 @@ function buildServerTemplate(
 			current !== undefined &&
 			((current.markup && markupRendersComponent(current.markup)) ||
 				(current.error && markupRendersComponent(current.error)));
+		const usesId = usesIds.has(currentIndex);
 
 		if (chunk.script === "/* @params */") {
 			// TODO: Support other params, like the user setting $context
@@ -143,7 +166,9 @@ function buildServerTemplate(
 				current.params ??
 					`${current.props?.length ? "$props: Record<PropertyKey, any>" : "_$props?: Record<PropertyKey, any>"}`,
 				`${
-					current.contextProps?.length || rendersComponent || hasAwait ? "$context" : "_$context"
+					current.contextProps?.length || rendersComponent || hasAwait || usesId
+						? "$context"
+						: "_$context"
 				}?: Record<PropertyKey, any>`,
 				`${current.slotProps?.length ? "$slots" : "_$slots"}?: Record<string, ServerSlotRender>`,
 			];
@@ -155,7 +180,7 @@ function buildServerTemplate(
 			// render (it is copied, not set on the caller's object, so it
 			// doesn't carry over to a later render with the same context).
 			// Children inherit it, so every boundary in the render shares it
-			if (rendersComponent || hasAwait) {
+			if (rendersComponent || hasAwait || usesId) {
 				imports.add("t_render_context");
 				b.append(`$context = t_render_context($context);`);
 			}
@@ -176,7 +201,16 @@ function buildServerTemplate(
 			// Declare t_head and t_body
 			b.append(`let t_body = "";`);
 			b.append(`let t_head = "";`);
+
+			if (usesId) {
+				imports.add("t_ids_begin");
+				b.append(`t_ids_begin($context);`);
+			}
 		} else if (chunk.script === "/* @render */") {
+			if (usesId) {
+				imports.add("t_ids_end");
+				b.append(`t_body += t_ids_end();`);
+			}
 			if (current.markup) {
 				const status: BuildServerStatus = {
 					imports,

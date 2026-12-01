@@ -1,3 +1,5 @@
+import { RENDER_IDS } from "./$serverId";
+
 /**
  * The `$context` key holding the time (from `Date.now()`) a server render
  * started. `source: "server"` `$async` timeouts count from it, so nested
@@ -10,8 +12,8 @@ const RENDER_STARTED: unique symbol = Symbol.for("torp.RenderStarted");
 /**
  * Returns the context for a server component's render (compiled as
  * `t_render_context`). The component at the root of a render stamps the
- * start time into a copy of the context it was given, so the caller's object
- * isn't changed and a later render with the same context starts afresh; its
+ * start time (and the counter for `$id()`) into a copy of the context it was
+ * given, so the caller's object isn't changed and a later render with the same context starts afresh; its
  * descendants receive the stamped context and keep it.
  */
 export function renderContext(
@@ -20,7 +22,7 @@ export function renderContext(
 	if (context?.[RENDER_STARTED] !== undefined) {
 		return context;
 	}
-	return { ...context, [RENDER_STARTED]: Date.now() };
+	return { ...context, [RENDER_STARTED]: Date.now(), [RENDER_IDS]: { n: 0 } };
 }
 
 /**

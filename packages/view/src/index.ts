@@ -49,6 +49,7 @@ import type ListItemSpec from "./types/ListItemSpec";
 import type SlotRender from "./types/SlotRender";
 import type StreamSource from "./types/StreamSource";
 import type StyleValue from "./types/StyleValue";
+import $id from "./render/$id";
 import $batch from "./watch/$batch";
 import $async from "./watch/$async";
 import $bind from "./watch/$bind";
@@ -85,6 +86,7 @@ export {
 	$unwrap,
 	$peek,
 	$batch,
+	$id,
 	fromElement,
 	fromServer,
 	fromWebSocket,

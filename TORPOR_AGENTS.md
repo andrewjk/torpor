@@ -197,6 +197,28 @@ $batch(() => {
 });
 ```
 
+### `$id()`
+
+Returns an id that's unique on the page and the same on the server and after
+hydration, for linking elements with `id`/`for`/`aria-*`. Call it while the
+component sets up, once per id you need:
+
+```torp
+export default function Field($props: { label: string }) {
+	const id = $id();
+
+	@render {
+		<label for={id}>{$props.label}</label>
+		<input id={id} />
+	}
+}
+```
+
+The server counts ids per render (`t-s0`, `t-s1`, …) and writes each into a
+comment at the start of the component's HTML, which hydration reads back and
+removes. A component mounted on the client counts its own (`t-c0`, …). Two
+separate server renders on one page would count from the same start.
+
 ### `$cache(fn)`
 
 Memoizes a computed inside a getter. Only valid inside a getter (the compiler

@@ -341,10 +341,6 @@ workaround in the port, described in its README.
 - **No forwarding of "the rest" of `$props`.** Related: a wrapper can't pass
   the props it didn't consume on to a child component or element. The port
   passes the whole `$props` object down with a list of names to omit.
-- **No SSR-stable component id.** Svelte's `$props.id()` gives an id that
-  matches between the server and hydration; Torpor apps count their own
-  (`@torpor/ui`'s `getId` uses `$context.$page`). A built-in would help every
-  library that links elements with `aria-controls`/`aria-labelledby`.
 - **Component types are all `Component`.** Components a `.ts` module makes at
   run time (UI SDK's `createParts(primitive, tags)`) can't declare their props
   for `torp-check`, since `.torp` imports are typed as the bare `Component`

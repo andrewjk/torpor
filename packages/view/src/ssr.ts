@@ -15,6 +15,7 @@ import $async from "./ssr/$serverAsync";
 import $batch from "./ssr/$serverBatch";
 import $bind from "./ssr/$serverBind";
 import $cache from "./ssr/$serverCache";
+import $id, { idsBegin, idsEnd } from "./ssr/$serverId";
 import $onmount from "./ssr/$serverOnmount";
 import $peek from "./ssr/$serverPeek";
 import $pending from "./ssr/$serverPending";
@@ -48,7 +49,10 @@ export {
 	$async,
 	$pending,
 	$refresh,
+	$id,
 	wrapComponent,
+	idsBegin as t_ids_begin,
+	idsEnd as t_ids_end,
 	serverFlush as t_server_flush,
 	runServerAwait as t_await_server,
 	renderContext as t_render_context,
