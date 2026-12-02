@@ -13,6 +13,8 @@ export default function buildReplaceNode(node: ControlNode, status: BuildStatus,
 	const replaceAnchorName = node.varName!;
 	const replaceParentName = node.parentName || replaceAnchorName + ".parentNode";
 	const replaceRegionName = nextVarName("replace_region", status);
+	const replaceKeyName = nextVarName("replace_key", status);
+	const replaceIndexName = nextVarName("replace_index", status);
 
 	// The caller passes the @replace group; its first child holds the statement
 	node = node.children[0] as ControlNode;
@@ -26,10 +28,20 @@ export default function buildReplaceNode(node: ControlNode, status: BuildStatus,
 	b.append(`
 	/* @replace */
 	const ${replaceRegionName} = t_region(${status.options.dev === true ? `"replace"` : ""});
+	let ${replaceKeyName}: unknown;
+	let ${replaceIndexName} = -1;
 	${openControl(`t_run_control(${replaceRegionName}, ${replaceAnchorName}, `, status, "t_before")}`);
 	appendForVarBindings(b, status);
 
-	buildReplaceBranch(node, status, b, replaceParentName, replaceRegionName);
+	buildReplaceBranch(
+		node,
+		status,
+		b,
+		replaceParentName,
+		replaceRegionName,
+		replaceKeyName,
+		replaceIndexName,
+	);
 
 	b.append(closeControl(status.options.dev === true ? ', "replace"' : "", status, "t_before"));
 	b.append("");
@@ -41,14 +53,27 @@ function buildReplaceBranch(
 	b: Builder,
 	parentName: string,
 	regionName: string,
+	keyName: string,
+	indexName: string,
 ) {
-	b.append(`${node.statement};`);
+	// The block re-renders only when its value changes. The control also
+	// re-runs for anything its content reads while rendering (a component's
+	// setup, a keyed row's loop variable, …), and re-rendering then would
+	// recreate elements in place, losing their focus and state. A changed
+	// value flips the branch index (0 ↔ 1), so the branch call clears and
+	// re-renders; an unchanged one returns null and the block is kept.
+	b.append(`
+	const t_replace_value = (${node.statement});
+	const t_replace_old_index = ${indexName};
+	if (t_replace_old_index === -1 || !Object.is(t_replace_value, ${keyName})) {
+		${keyName} = t_replace_value;
+		${indexName} = t_replace_old_index === 0 ? 1 : 0;
+	}`);
 
 	// The branch call creates and pushes the branch region itself, returning
-	// the region to pop. The sentinel old index (0 → -1) forces a clear and
-	// re-render on every run, so it never returns null.
+	// the region to pop
 	b.append(
-		`const t_old_region = t_run_branch(${regionName}, 0, -1${
+		`const t_old_region = t_run_branch(${regionName}, t_replace_old_index, ${indexName}${
 			status.options.dev === true ? `, "replace_branch"` : ""
 		});`,
 	);

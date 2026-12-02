@@ -36,9 +36,16 @@ export default function ReplaceSame(
 
 	/* @replace */
 	const t_replace_region_1 = t_region();
+	let t_replace_key_1: unknown;
+	let t_replace_index_1 = -1;
 	t_run_control(t_replace_region_1, t_replace_anchor_1, (t_before) => {
-		$props.name;
-		const t_old_region = t_run_branch(t_replace_region_1, 0, -1);
+		const t_replace_value = ($props.name);
+		const t_replace_old_index = t_replace_index_1;
+		if (t_replace_old_index === -1 || !Object.is(t_replace_value, t_replace_key_1)) {
+			t_replace_key_1 = t_replace_value;
+			t_replace_index_1 = t_replace_old_index === 0 ? 1 : 0;
+		}
+		const t_old_region = t_run_branch(t_replace_region_1, t_replace_old_index, t_replace_index_1);
 		if (t_old_region === null) return;
 		const t_fragment_1 = t_fragment_el($parent.ownerDocument!, t_fragment_els, 1, `<p>#</p>`);
 		const t_root_1 = t_root_el(t_fragment_1);
