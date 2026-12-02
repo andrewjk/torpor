@@ -1,5 +1,11 @@
 # @torpor/build
 
+## 1.12.9
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: build client bundles for production
+
 ## 1.12.8
 
 <sub>2026-12-02</sub>

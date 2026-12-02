@@ -1,5 +1,11 @@
 # @torpor/adapter-node
 
+## 1.1.27
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Updated dependency `@torpor/build` v1.12.9
+
 ## 1.1.26
 
 <sub>2026-12-02</sub>
