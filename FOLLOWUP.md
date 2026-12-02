@@ -330,11 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **A throwing mount may leave later mounts broken (suspected).** In the smoke
-  test, one component that threw during mount (a `Part` without props) made
-  every later mount in the same file fail, as if the render state (active
-  region, hydration cursor) wasn't reset after the error. Not reduced to a
-  repro yet.
 - **No built-in portal.** UI SDK moves popups into a container itself
   (`portalTo` in `src/popup.ts`: a placeholder comment, then moving the
   element back before its region clears). An optional `<@portal to={el}>`

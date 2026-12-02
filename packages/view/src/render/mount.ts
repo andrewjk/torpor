@@ -6,6 +6,7 @@ import isServerComponent from "./isServerComponent";
 import clearRegion from "./clearRegion";
 import context from "./context";
 import newRegion from "./newRegion";
+import { discardPendingWork, notePendingWork } from "./pendingWork";
 import pushRegion from "./pushRegion";
 import { registerRegionTree, unregisterRegionTree } from "./regionTreeRegistry";
 
@@ -67,6 +68,8 @@ export default function mount(
 			}
 		: null;
 
+	const pending = notePendingWork();
+
 	// Create and push the root region
 	const root = newRegion(devContext.enabled ? "Root" : undefined);
 	context.rootRegion = root;
@@ -91,6 +94,7 @@ export default function mount(
 			}
 		} else {
 			unregisterRegionTree(parent);
+			discardPendingWork(pending);
 			// Dispose effects the partial render created. Guarded: a render can
 			// throw from anywhere, so the tree may be in an odd state — the
 			// context restore below must still happen.

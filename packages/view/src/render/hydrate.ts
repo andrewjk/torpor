@@ -1,10 +1,13 @@
 import devContext from "../dev/devContext";
 import type Component from "../types/Component";
+import type Region from "../types/Region";
 import type SlotRender from "../types/SlotRender";
 import flushMountEffects from "../watch/flushMountEffects";
 import isServerComponent from "./isServerComponent";
+import clearRegion from "./clearRegion";
 import context from "./context";
 import newRegion from "./newRegion";
+import { discardPendingWork, notePendingWork } from "./pendingWork";
 import pushRegion from "./pushRegion";
 import { registerRegionTree } from "./regionTreeRegistry";
 
@@ -51,6 +54,8 @@ export default function hydrate(
 			}
 		: null;
 
+	const pending = notePendingWork();
+
 	// When mounting, the parent must have no child elements, so  we can just set
 	// the hydration node to the first child node
 	context.hydrationNode = parent.firstChild;
@@ -61,8 +66,24 @@ export default function hydrate(
 	context.previousRegion = root;
 	pushRegion(root);
 
-	// Call the component's render function
-	component(props ?? {}, rootContext, slots, parent, null);
+	// Call the component's render function. A throwing render must not leave
+	// the render context pointing at a half-hydrated tree (a later mount
+	// would think it was hydrating), or its queued mount work behind
+	try {
+		component(props ?? {}, rootContext, slots, parent, null);
+	} catch (error) {
+		discardPendingWork(pending);
+		try {
+			clearRegion(root);
+		} catch {
+			// Nothing useful to do while unwinding the original error
+		}
+		context.hydrationNode = saved !== null ? saved.hydrationNode : null;
+		context.rootRegion = (saved !== null ? saved.rootRegion : null) as unknown as Region;
+		context.previousRegion = (saved !== null ? saved.previousRegion : null) as unknown as Region;
+		context.activeRegion = (saved !== null ? saved.activeRegion : null) as unknown as Region;
+		throw error;
+	}
 
 	context.hydrationNode = null;
 
