@@ -1,5 +1,11 @@
 # @torpor/build
 
+## 1.12.8
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: Form submit headers and double redirects
+
 ## 1.12.7
 
 <sub>2026-12-02</sub>

@@ -12,8 +12,8 @@
 	"author": "",
 	"license": "ISC",
 	"dependencies": {
-		"@torpor/adapter-node": "^1.1.25",
-		"@torpor/build": "^1.12.7",
+		"@torpor/adapter-node": "^1.1.26",
+		"@torpor/build": "^1.12.8",
 		"@torpor/unplugin": "^1.2.20",
 		"@torpor/view": "^1.7.0",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^1.2.0"

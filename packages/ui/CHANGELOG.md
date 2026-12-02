@@ -1,5 +1,11 @@
 # @torpor/ui
 
+## 1.5.8
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: keep native validation without a schema
+
 ## 1.5.7
 
 <sub>2026-12-02</sub>
