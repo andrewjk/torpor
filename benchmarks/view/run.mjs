@@ -63,7 +63,10 @@ const OPS = [
 	// Canonical krausest "append 1,000 rows to a table of 1,000 rows".
 	{ name: 'add', pre: 'rows', click: '#add' },
 	{ name: 'update', pre: 'rows', click: '#update' },
-	{ name: 'select', pre: 'rows', click: 'tbody tr:nth-child(5) td:nth-child(2) a' },
+	// A select takes ~0.1–0.3ms, close to performance.now()'s resolution, so
+	// each sample times REPS selects of different rows (selecting the
+	// already-selected row is a no-op in some frameworks) and divides.
+	{ name: 'select', pre: 'rows', click: 'tbody tr td:nth-child(2) a', reps: 50, spread: true },
 	{ name: 'swap', pre: 'rows', click: '#swaprows' },
 	{ name: 'remove', pre: 'rows', click: 'tbody tr:nth-child(5) td:nth-child(3) a' },
 	{ name: 'runlots', pre: 'empty', click: '#runlots' },
@@ -605,6 +608,28 @@ async function timeSample(page, sel, reps) {
 	);
 }
 
+// Timed sample for an op whose clicks go to different rows each time
+// (`spread`): REPS clicks on the matching elements, stepping through the
+// rows, inside one performance.now() window, divided. Async-commit targets
+// await their flush between clicks, as in `timeSample`.
+async function timeSpreadSample(page, sel, reps) {
+	return await page.evaluate(
+		async ({ sel, reps }) => {
+			const els = document.querySelectorAll(sel);
+			if (els.length === 0) throw new Error('selector not found: ' + sel);
+			const flush = window.__benchFlush;
+			(window.gc || (() => {}))();
+			const t0 = performance.now();
+			for (let k = 0; k < reps; k++) {
+				els[(k * 37 + 4) % els.length].click();
+				if (flush) await flush();
+			}
+			return (performance.now() - t0) / reps;
+		},
+		{ sel, reps },
+	);
+}
+
 async function runTarget(t, browser) {
 	const context = await browser.newContext();
 	const page = await context.newPage();
@@ -664,7 +689,9 @@ async function runTarget(t, browser) {
 			const samples = [];
 			for (let i = 0; i < ITER; i++) {
 				await ensureState(page, op.pre);
-				const dt = await timeClick(page, op.click);
+				const dt = op.spread
+					? await timeSpreadSample(page, op.click, op.reps)
+					: await timeClick(page, op.click);
 				samples.push(dt);
 				await sleep(50);
 			}
