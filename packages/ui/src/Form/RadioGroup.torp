@@ -59,6 +59,10 @@ export default function RadioGroup($props: RadioGroupProps | undefined) {
 
 	let $state = $watch({
 		value: $props?.value,
+		// The number of radios registered so far. Not shown, but it makes each
+		// radio's tab stop update as later radios register: the selected radio
+		// may not have registered yet when an earlier one first renders
+		registered: 0,
 	});
 
 	$bind($state, $props, "value");
@@ -96,6 +100,7 @@ export default function RadioGroup($props: RadioGroupProps | undefined) {
 			setFocused: () => {},
 		});
 		group.registerItem(itemState);
+		$state.registered++;
 		updateInputId();
 		return itemState;
 	}
@@ -179,6 +184,7 @@ export default function RadioGroup($props: RadioGroupProps | undefined) {
 		isTabStop: (index) => {
 			let tabStop = group.getFocusIndex();
 			if (tabStop === -1) {
+				$state.registered;
 				const selected = group.itemStates.findIndex(isSelected);
 				tabStop = selected === -1 ? 0 : selected;
 			}
