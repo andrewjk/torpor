@@ -10,6 +10,7 @@ import isElementNode from "../utils/isElementNode";
 import isSpaceNode from "../utils/isSpaceNode";
 import trimQuotes from "../utils/trimQuotes";
 import type ParseStatus from "./ParseStatus";
+import checkCompilerImports from "./checkCompilerImports";
 import classifyComponents from "./classifyComponents";
 import collectImportNames from "./collectImportNames";
 import parseInlineScript from "./parseInlineScript";
@@ -130,6 +131,7 @@ export default function parseCode(source: string, options?: ParseOptions): Parse
 		span: { start: status.marker, end: source.length },
 	});
 
+	checkCompilerImports(status);
 	classifyComponents(status, collectImportNames(source), options);
 	scopeStyles(status);
 

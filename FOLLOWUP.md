@@ -330,15 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **A user's `SlotRender` import collides with the generated one.** The
-  compiler always adds `import { type SlotRender } from "@torpor/view"` (and
-  `buildType.ts` does the same), so a `.torp` that imports `SlotRender` itself,
-  from the same module, gets a duplicate identifier (worked around with
-  `SlotRender as Fill`). Aliasing the generated import would only move the
-  collision. Writing the parameter type as
-  `Record<string, import("@torpor/view").SlotRender>` binds no name, so
-  nothing can collide. The same goes for `ListItem`, `ListItemSpec` and
-  `ServerSlotRender`.
 - **`$watch` deep-wraps plain objects passed as props.** Library objects that
   are plain objects (UI SDK's core handles and parts) break when proxied:
   identity checks and internal maps stop working. Workaround: `opaque()` in
