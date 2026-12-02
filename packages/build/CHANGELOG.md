@@ -1,5 +1,11 @@
 # @torpor/build
 
+## 1.12.5
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Updated dependency `@torpor/view` v1.5.1
+
 ## 1.12.4
 
 <sub>2026-12-02</sub>

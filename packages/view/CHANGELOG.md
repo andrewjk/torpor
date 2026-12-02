@@ -1,5 +1,11 @@
 # @torpor/view
 
+## 1.5.1
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: read spreads with spaces in them, like `{...attrs(a, b)}`
+
 ## 1.5.0
 
 <sub>2026-12-02</sub>
