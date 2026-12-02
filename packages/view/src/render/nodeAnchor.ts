@@ -114,9 +114,15 @@ export default function nodeAnchor(node: ChildNode): ChildNode {
 							// child — the actual content — rather than a marker.
 							// For an empty block, mounting captures the anchor
 							// comment as both bounds, so match that.
+							//
+							// A nested block's markers (`<![>`, `<!]>`, `<!^2>`) are
+							// removed when that block hydrates, so skip past them:
+							// a start node pointing at one would be detached by
+							// then, and clearing the region would walk past its
+							// start into preceding siblings.
 							const region = context.activeRegion;
 							if (region.startNode === null) {
-								region.startNode = firstContent ?? endNode;
+								region.startNode = skipMarkers(firstContent) ?? endNode;
 							}
 
 							// Stash the first node inside the block, keyed by
@@ -167,5 +173,20 @@ export default function nodeAnchor(node: ChildNode): ChildNode {
 		}
 	}
 
+	return node;
+}
+
+/**
+ * Skips the hydration markers at the start of a block's content, which are
+ * removed as nested blocks hydrate, returning the first node that stays.
+ */
+function skipMarkers(node: ChildNode | null): ChildNode | null {
+	while (
+		node !== null &&
+		isCommentNode(node) &&
+		(node.data === HYDRATION_START || node.data === HYDRATION_END || isHydrationBreak(node.data))
+	) {
+		node = node.nextSibling;
+	}
 	return node;
 }
