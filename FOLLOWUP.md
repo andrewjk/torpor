@@ -5,6 +5,16 @@ Each entry should describe what was seen, where, and any relevant context.
 
 ## Bugs
 
+### View bench leaves its fixture servers running
+
+`benchmarks/view/run.mjs` starts each fixture with `spawn(vpBin(), ['dev', …])`
+and stops them with `child.kill('SIGTERM')`, but the vite dev servers (node
+processes on ports 5475/5479/5480/5483/5491) keep listening after the run
+exits — the kill seems to reach only the `vp` wrapper. A later run then reuses
+or races those stale servers (a full run timed out waiting for vue's `#run`
+until they were killed). Spawn detached and kill the process group, or kill
+whatever holds each port.
+
 ### Loop-var resolution in @for bodies: open points
 
 The read-only loop-var bindings shipped (`appendForVarBindings` shadows, writes
@@ -350,22 +360,28 @@ what fixing the gap would remove. They're meant to be done together.
   a `render` fill can't receive an attach function through `{...$slot.props}`;
   it has to be passed separately (`onmount={$slot.attach}`). Svelte's
   `{@attach}` travels in spreads.
-- **Text directly in a control block is an error.** `@if (x) { Some text }`
-  needs `<>Some text</>`. Allowing bare text (as a text node) would match how
-  it reads.
 - **A trailing comma after the `$props` parameter breaks codegen.**
   `function A(\n\t$props: {…},\n)` emits `$props: {…},\n\t,\n\t_$context…`,
   which doesn't parse. oxfmt adds that comma whenever the props type wraps.
 - **A user's `SlotRender` import collides with the generated one.** The
-  compiler adds `import { type SlotRender } from "@torpor/view"`, so a `.torp`
-  that imports `SlotRender` itself gets a duplicate identifier (worked around
-  with `SlotRender as Fill`). The generated import could use an alias.
-- **`$watch` deep-wraps plain objects passed as props.** Library instances
-  that are plain objects (UI SDK's core handles and parts) break when proxied:
-  private fields, identity checks and internal maps stop working. Workaround:
-  `opaque()` in `src/use-primitive.ts` gives them a class prototype so
-  `isWrappable` skips them. A `$raw(obj)` / mark-raw API would say this
-  directly.
+  compiler always adds `import { type SlotRender } from "@torpor/view"` (and
+  `buildType.ts` does the same), so a `.torp` that imports `SlotRender` itself,
+  from the same module, gets a duplicate identifier (worked around with
+  `SlotRender as Fill`). Aliasing the generated import would only move the
+  collision. Writing the parameter type as
+  `Record<string, import("@torpor/view").SlotRender>` binds no name, so
+  nothing can collide. The same goes for `ListItem`, `ListItemSpec` and
+  `ServerSlotRender`.
+- **`$watch` deep-wraps plain objects passed as props.** Library objects that
+  are plain objects (UI SDK's core handles and parts) break when proxied:
+  identity checks and internal maps stop working. Workaround: `opaque()` in
+  `src/use-primitive.ts` gives them a class prototype, which `isWrappable`
+  skips. A non-extensible object is skipped too, but that also stops the
+  library adding properties. A `$raw(obj)` could add the object to a
+  module-level `WeakSet` that `isWrappable` checks after its prototype test.
+  That leaves the object untouched (unlike Vue's `markRaw`, which sets a
+  `__v_skip` property) and costs one lookup per plain object. Since the
+  prototype trick already works, this is a nicety, not a gap.
 - **A throwing mount may leave later mounts broken (suspected).** In the smoke
   test, one component that threw during mount (a `Part` without props) made
   every later mount in the same file fail, as if the render state (active
