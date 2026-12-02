@@ -12,12 +12,14 @@ import t_root_el from "../../../../src/render/nodeRootElement";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function ParentChild(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -30,19 +32,21 @@ export default function ParentChild(
 	let t_props_1 = $watch({
 		name: "Anna" as const,
 	});
-	Child(t_fragment_0, t_comp_anchor_1, t_props_1, $context);
+	Child(t_props_1, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function Child(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { name: string },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];

@@ -78,7 +78,7 @@ export default function mount(
 	// tree: restore the pre-mount context and dispose the partial tree.
 	let mounted = false;
 	try {
-		component(parent, null, props ?? {}, rootContext, slots);
+		component(props ?? {}, rootContext, slots, parent, null);
 		mounted = true;
 	} finally {
 		if (mounted) {

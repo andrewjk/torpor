@@ -13,12 +13,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Class(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -38,17 +40,19 @@ export default function Class(
 	});
 	const t_slots_1: Record<string, SlotRender> = {};
 	t_slots_1["_"] = (
-		$sparent: ParentNode,
-		$sanchor: Node | null,
 		_$slot?: Record<PropertyKey, any>,
-		_$context?: Record<PropertyKey, any>
+		_$context?: Record<PropertyKey, any>,
+		$sparent?: ParentNode,
+		$sanchor?: Node | null
 	) => {
+		$sparent = $sparent!;
+		$sanchor = $sanchor ?? null;
 		const t_fragment_2 = t_fragment($parent.ownerDocument!, t_fragments, 2, ` Class filtered `);
 		const t_root_2 = t_root(t_fragment_2, true);
 		const t_text_1 = t_root_2;
 		t_add_fragment(t_fragment_2, $sparent, $sanchor, t_text_1, t_root_2);
 	}
-	Child(t_fragment_0, t_comp_anchor_1, t_props_1, $context, t_slots_1);
+	Child(t_props_1, $context, t_slots_1, t_fragment_0, t_comp_anchor_1);
 
 	let t_comp_anchor_2 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 
@@ -61,17 +65,19 @@ export default function Class(
 	});
 	const t_slots_2: Record<string, SlotRender> = {};
 	t_slots_2["_"] = (
-		$sparent: ParentNode,
-		$sanchor: Node | null,
 		_$slot?: Record<PropertyKey, any>,
-		_$context?: Record<PropertyKey, any>
+		_$context?: Record<PropertyKey, any>,
+		$sparent?: ParentNode,
+		$sanchor?: Node | null
 	) => {
+		$sparent = $sparent!;
+		$sanchor = $sanchor ?? null;
 		const t_fragment_4 = t_fragment($parent.ownerDocument!, t_fragments, 4, ` Child class 1 `);
 		const t_root_4 = t_root(t_fragment_4, true);
 		const t_text_2 = t_root_4;
 		t_add_fragment(t_fragment_4, $sparent, $sanchor, t_text_2, t_root_4);
 	}
-	Child(t_fragment_0, t_comp_anchor_2, t_props_2, $context, t_slots_2);
+	Child(t_props_2, $context, t_slots_2, t_fragment_0, t_comp_anchor_2);
 
 	let t_comp_anchor_3 = t_anchor(t_skip(t_comp_anchor_2, 2, 1)) as HTMLElement;
 
@@ -81,17 +87,19 @@ export default function Class(
 	});
 	const t_slots_3: Record<string, SlotRender> = {};
 	t_slots_3["_"] = (
-		$sparent: ParentNode,
-		$sanchor: Node | null,
 		_$slot?: Record<PropertyKey, any>,
-		_$context?: Record<PropertyKey, any>
+		_$context?: Record<PropertyKey, any>,
+		$sparent?: ParentNode,
+		$sanchor?: Node | null
 	) => {
+		$sparent = $sparent!;
+		$sanchor = $sanchor ?? null;
 		const t_fragment_6 = t_fragment($parent.ownerDocument!, t_fragments, 6, ` Child class 2 `);
 		const t_root_6 = t_root(t_fragment_6, true);
 		const t_text_3 = t_root_6;
 		t_add_fragment(t_fragment_6, $sparent, $sanchor, t_text_3, t_root_6);
 	}
-	Child(t_fragment_0, t_comp_anchor_3, t_props_3, $context, t_slots_3);
+	Child(t_props_3, $context, t_slots_3, t_fragment_0, t_comp_anchor_3);
 
 	$run(() => {
 		t_a_1.className = t_class({ hello: true, red: $props.red, green: $props.green, blue: $props.blue }, "torp-16s1yph");
@@ -105,12 +113,14 @@ export default function Class(
 }
 
 function Child(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -121,7 +131,7 @@ function Child(
 	const t_div_1 = t_root_0 as HTMLDivElement;
 	let t_slot_anchor_1 = t_anchor(t_child(t_div_1)) as HTMLElement;
 	if ($slots && $slots["_"]) {
-		$slots["_"](t_div_1, t_slot_anchor_1, undefined, $context)
+		$slots["_"](undefined, $context, t_div_1, t_slot_anchor_1)
 	} else {
 		const t_fragment_1 = t_fragment($parent.ownerDocument!, t_fragments, 1, ` Child class `);
 		const t_root_1 = t_root(t_fragment_1, true);

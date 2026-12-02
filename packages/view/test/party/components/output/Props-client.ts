@@ -10,12 +10,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function UserProfileApp(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -35,15 +37,13 @@ export default function UserProfileApp(
 		t_props_1["age"] = 20;
 		t_props_1["favoriteColors"] = ["green", "blue", "red"];
 	});
-	UserProfile(t_fragment_0, t_comp_anchor_1, t_props_1, $context);
+	UserProfile(t_props_1, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function UserProfile(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: {
 		name: string,
 		age: number,
@@ -52,7 +52,11 @@ function UserProfile(
 	},
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];

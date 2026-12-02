@@ -23,5 +23,5 @@ export default function showPopover(
 	// and `contain` capture fixed descendants, and `overflow`/stacking
 	// contexts can clip it).
 	// TODO: This needs to clean up after itself, like the mount methods do
-	popover(target || document.body, null, allProps);
+	popover(allProps, undefined, undefined, target || document.body, null);
 }

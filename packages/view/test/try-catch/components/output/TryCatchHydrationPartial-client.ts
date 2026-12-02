@@ -14,12 +14,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function TryHydrationMismatch(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { danger: boolean },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	function boom() {
 		if ($props.danger) throw new Error("boom");

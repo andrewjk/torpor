@@ -72,9 +72,7 @@ export default function fillLayoutSlot(
 	// its layouts' isn't reported as competing (see dev/titleWarning.ts)
 	const previousSlotDepth = devContext.enabled ? setDevSlotDepth(region.depth) : -1;
 
-	component(parent, anchor, $props, $context, {
-		_: slot,
-	});
+	component($props, $context, { _: slot }, parent, anchor);
 
 	if (devContext.enabled) {
 		setDevSlotDepth(previousSlotDepth);

@@ -9,10 +9,10 @@ import { LAYOUT_ROUTE, PAGE_ROUTE } from "../src/types/RouteType";
 
 type Context = Record<PropertyKey, any>;
 type SlotRender = (
+	props: Record<PropertyKey, any> | undefined,
+	context: Context | undefined,
 	parent: ParentNode,
 	anchor: Node | null,
-	props?: Record<PropertyKey, any>,
-	context?: Context,
 ) => void;
 
 /**
@@ -20,24 +20,25 @@ type SlotRender = (
  * and render the slot with the augmented context.
  */
 const layoutComponent = (
-	parent: ParentNode,
-	anchor: Node | null,
 	_props: any,
 	$context: Context | undefined,
 	$slots: Record<string, SlotRender> | undefined,
+	parent: ParentNode,
+	anchor: Node | null,
 ): void => {
 	const context = { ...$context, layoutValue: "from layout" };
 	const main = parent.ownerDocument!.createElement("main");
 	parent.insertBefore(main, anchor);
-	$slots!["_"](main, null, undefined, context);
+	$slots!["_"](undefined, context, main, null);
 };
 
 /** A page that reads the context its layout added. */
 const pageComponent = (
-	parent: ParentNode,
-	anchor: Node | null,
 	_props: any,
 	$context: Context | undefined,
+	_slots: unknown,
+	parent: ParentNode,
+	anchor: Node | null,
 ): void => {
 	const p = parent.ownerDocument!.createElement("p");
 	p.textContent = `value=${$context?.layoutValue ?? "missing"}`;

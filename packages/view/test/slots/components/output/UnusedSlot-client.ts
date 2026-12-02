@@ -9,12 +9,14 @@ import t_root_el from "../../../../src/render/nodeRootElement";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Unused(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -24,19 +26,21 @@ export default function Unused(
 	let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 	/* @component */
-	Header(t_fragment_0, t_comp_anchor_1, {}, $context);
+	Header({}, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function Header(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -47,7 +51,7 @@ function Header(
 	const t_h2_1 = t_root_0 as HTMLElement;
 	let t_slot_anchor_1 = t_anchor(t_child(t_h2_1)) as HTMLElement;
 	if ($slots && $slots["_"]) {
-		$slots["_"](t_h2_1, t_slot_anchor_1, undefined, $context)
+		$slots["_"](undefined, $context, t_h2_1, t_slot_anchor_1)
 	} else {
 		const t_fragment_1 = t_fragment($parent.ownerDocument!, t_fragments, 1, ` Default header... `);
 		const t_root_1 = t_root(t_fragment_1, true);

@@ -64,7 +64,7 @@ test("a layout re-renders when its props' data is pointed at a new page", async 
 
 	// The slot region created by rendering the page into the layout's slot.
 	let slotRegion: Region | null = null;
-	const pageSlot: SlotRender = (parent, anchor) => {
+	const pageSlot: SlotRender = (_s, _c, parent, anchor) => {
 		slotRegion = fillLayoutSlot(pageComponent, (() => {}) as SlotRender, parent, anchor, {
 			message: "home page",
 		});
@@ -138,7 +138,7 @@ test("the old page isn't re-rendered with the new page's data", async () => {
 
 	let slotRegion: Region | null = null;
 	mount(container, layoutComponent, props, {
-		_: (parent, anchor) => {
+		_: (_s, _c, parent, anchor) => {
 			slotRegion = fillLayoutSlot(pageA, (() => {}) as SlotRender, parent, anchor, props);
 		},
 	});

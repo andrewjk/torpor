@@ -16,12 +16,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 function Child(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let $state = $watch({
 		get data() {
@@ -60,12 +62,14 @@ function Child(
 }
 
 export default function Parent(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let $state = $watch({
 		get data() {
@@ -90,7 +94,7 @@ export default function Parent(
 		let t_comp_anchor_1 = t_anchor(t_skip(t_root_1, 2, 1)) as HTMLElement;
 
 		/* @component */
-		Child(t_fragment_1, t_comp_anchor_1, {}, $context);
+		Child({}, $context, undefined, t_fragment_1, t_comp_anchor_1);
 
 		$run(() => {
 			t_text_1.textContent = `Parent: ${t_fmt($state.data)}`;

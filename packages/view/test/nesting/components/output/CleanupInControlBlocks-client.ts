@@ -17,12 +17,14 @@ import type ListItemSpec from "../../../../src/types/ListItemSpec";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function CleanupIfInsideFor(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { show: boolean; items: string[] },
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -65,7 +67,7 @@ export default function CleanupIfInsideFor(
 					let t_comp_anchor_1 = t_anchor(t_root_2) as HTMLElement;
 
 					/* @component */
-					CleanupTracker(t_fragment_2, t_comp_anchor_1, {}, $context);
+					CleanupTracker({}, $context, undefined, t_fragment_2, t_comp_anchor_1);
 
 					t_add_fragment(t_fragment_2, t_fragment_1, t_before, t_comp_anchor_1, t_root_2);
 					t_pop_region(t_old_region);
@@ -92,12 +94,14 @@ export default function CleanupIfInsideFor(
 }
 
 function CleanupTracker(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	$run(() => {
 		window.__cleanupLog.push("effect");

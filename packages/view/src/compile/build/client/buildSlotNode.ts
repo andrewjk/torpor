@@ -57,7 +57,7 @@ export default function buildSlotNode(node: ElementNode, status: BuildStatus, b:
 	const slotAnchorName = node.varName!;
 
 	b.append(`if ($slots && $slots["${slotName}"]) {`);
-	let params = [slotParentName, slotAnchorName, slotHasProps ? propsName : "undefined", "$context"];
+	let params = [slotHasProps ? propsName : "undefined", "$context", slotParentName, slotAnchorName];
 	b.append(`$slots["${slotName}"](${params.join(", ")})`);
 
 	// TODO: Maybe not if there's only a single space node?

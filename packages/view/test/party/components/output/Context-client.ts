@@ -11,12 +11,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function UserProfileContextApp(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	const $user = $watch({
@@ -37,7 +39,7 @@ export default function UserProfileContextApp(
 	let t_comp_anchor_1 = t_anchor(t_skip(t_root_0, 2, 1)) as HTMLElement;
 
 	/* @component */
-	UserProfileContext(t_fragment_0, t_comp_anchor_1, {}, $context);
+	UserProfileContext({}, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	$run(() => {
 		t_text_1.textContent = `Welcome back, ${t_fmt($user.username)}`;
@@ -47,12 +49,14 @@ export default function UserProfileContextApp(
 }
 
 function UserProfileContext(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	$context.user = $watch($context.user);

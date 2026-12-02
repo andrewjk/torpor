@@ -16,12 +16,14 @@ import type ListItemSpec from "../../../../src/types/ListItemSpec";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Let(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -41,11 +43,13 @@ export default function Let(
 	const t_slots_1: Record<string, SlotRender> = {};
 	// @ts-ignore
 	t_slots_1["_"] = (
-		$sparent: ParentNode,
-		$sanchor: Node | null,
 		$slot: Record<PropertyKey, any>,
-		_$context?: Record<PropertyKey, any>
+		_$context?: Record<PropertyKey, any>,
+		$sparent?: ParentNode,
+		$sanchor?: Node | null
 	) => {
+		$sparent = $sparent!;
+		$sanchor = $sanchor ?? null;
 		const t_fragment_2 = t_fragment_el($parent.ownerDocument!, t_fragment_els, 2, `<b>#</b>`);
 		const t_root_2 = t_root_el(t_fragment_2);
 		const t_b_1 = t_root_2 as HTMLElement;
@@ -55,19 +59,21 @@ export default function Let(
 		});
 		t_add_element(t_b_1, $sparent, $sanchor);
 	}
-	List(t_fragment_0, t_comp_anchor_1, t_props_1, $context, t_slots_1);
+	List(t_props_1, $context, t_slots_1, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function List(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -104,7 +110,7 @@ function List(
 				t_slot_props_1["item"] = item;
 			}, undefined, { forVarMask: 1 });
 			if ($slots && $slots["_"]) {
-				$slots["_"](t_div_1, t_slot_anchor_1, t_slot_props_1, $context)
+				$slots["_"](t_slot_props_1, $context, t_div_1, t_slot_anchor_1)
 			}
 			t_add_element(t_div_1, t_fragment_0, t_before_1);
 		},

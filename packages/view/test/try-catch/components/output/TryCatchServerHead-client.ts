@@ -17,12 +17,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 function Styled2(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];
@@ -35,12 +37,14 @@ function Styled2(
 }
 
 export default function ErrorHeadDiscard(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { danger: boolean },
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	function boom() {
 		if ($props.danger) throw new Error("boom");
@@ -58,7 +62,7 @@ export default function ErrorHeadDiscard(
 		let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 		/* @component */
-		Styled2(t_fragment_0, t_comp_anchor_1, {}, $context);
+		Styled2({}, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 		let t_if_anchor_1 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 

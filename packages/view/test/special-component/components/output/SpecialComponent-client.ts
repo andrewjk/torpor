@@ -14,12 +14,14 @@ import t_run_control from "../../../../src/render/runControl";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Component(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let components: Record<PropertyKey, any> = {
 		BigTitle,
@@ -48,17 +50,19 @@ export default function Component(
 		});
 		const t_slots_1: Record<string, SlotRender> = {};
 		t_slots_1["_"] = (
-			$sparent: ParentNode,
-			$sanchor: Node | null,
 			_$slot?: Record<PropertyKey, any>,
-			_$context?: Record<PropertyKey, any>
+			_$context?: Record<PropertyKey, any>,
+			$sparent?: ParentNode,
+			$sanchor?: Node | null
 		) => {
+			$sparent = $sparent!;
+			$sanchor = $sanchor ?? null;
 			const t_fragment_3 = t_fragment($parent.ownerDocument!, t_fragments, 3, ` Hello! `);
 			const t_root_3 = t_root(t_fragment_3, true);
 			const t_text_1 = t_root_3;
 			t_add_fragment(t_fragment_3, $sparent, $sanchor, t_text_1, t_root_3);
 		}
-		components[$props.self](t_fragment_1, t_comp_anchor_1, t_props_1, $context, t_slots_1);
+		components[$props.self](t_props_1, $context, t_slots_1, t_fragment_1, t_comp_anchor_1);
 
 		t_add_fragment(t_fragment_1, t_fragment_0, t_before, t_comp_anchor_1, t_root_1);
 		t_pop_region(t_old_region);
@@ -69,12 +73,14 @@ export default function Component(
 }
 
 function BigTitle(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];
@@ -84,19 +90,21 @@ function BigTitle(
 	const t_h2_1 = t_root_0 as HTMLElement;
 	let t_slot_anchor_1 = t_anchor(t_child(t_h2_1)) as HTMLElement;
 	if ($slots && $slots["_"]) {
-		$slots["_"](t_h2_1, t_slot_anchor_1, undefined, $context)
+		$slots["_"](undefined, $context, t_h2_1, t_slot_anchor_1)
 	}
 	t_add_element(t_h2_1, $parent, $anchor);
 
 }
 
 function SmallTitle(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];
@@ -106,7 +114,7 @@ function SmallTitle(
 	const t_h6_1 = t_root_0 as HTMLElement;
 	let t_slot_anchor_1 = t_anchor(t_child(t_h6_1)) as HTMLElement;
 	if ($slots && $slots["_"]) {
-		$slots["_"](t_h6_1, t_slot_anchor_1, undefined, $context)
+		$slots["_"](undefined, $context, t_h6_1, t_slot_anchor_1)
 	}
 	t_add_element(t_h6_1, $parent, $anchor);
 

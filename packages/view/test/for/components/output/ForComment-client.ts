@@ -15,12 +15,14 @@ import type ListItemSpec from "../../../../src/types/ListItemSpec";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function ForComment(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { items: string[] },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let $state = $watch({ selected: "" })
 

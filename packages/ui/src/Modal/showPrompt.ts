@@ -18,6 +18,6 @@ export default function showPrompt(
 
 		// Create the modal
 		// TODO: This needs to clean up after itself, like the use methods do
-		modal(target || document.body, null, allProps);
+		modal(allProps, undefined, undefined, target || document.body, null);
 	});
 }

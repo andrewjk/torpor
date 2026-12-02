@@ -15,5 +15,5 @@ export default function showModal(
 ): void {
 	// Create the modal
 	// TODO: This needs to clean up after itself, like the mount methods do
-	modal(target || document.body, null, props);
+	modal(props, undefined, undefined, target || document.body, null);
 }

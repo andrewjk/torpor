@@ -203,9 +203,9 @@ export default function buildComponentNode(
 			if (isSpecialNode(slot) && (slot.tagName === "fill" || slot.tagName === "filldef")) {
 				const nameAttribute = slot.attributes.find((a) => a.name === "name");
 				const slotName = nameAttribute?.value ? trimQuotes(nameAttribute.value) : "_";
+				// The params are the same as a server slot's, followed by where
+				// to render, which is made definite inside
 				const slotParams = [
-					"$sparent: ParentNode",
-					"$sanchor: Node | null",
 					// NOTE: The $slot param is only declared with its real name
 					// when the fill reads it (hasSlotProps), otherwise it would
 					// be reported as unused
@@ -219,6 +219,8 @@ export default function buildComponentNode(
 					fillUsesContext(slot)
 						? "$context?: Record<PropertyKey, any>"
 						: "_$context?: Record<PropertyKey, any>",
+					"$sparent?: ParentNode",
+					"$sanchor?: Node | null",
 				];
 				// NOTE: The @ts-ignore suppresses the assignability error from
 				// the required $slot param, which is not compatible with the
@@ -233,6 +235,9 @@ export default function buildComponentNode(
 						: `${slot.hasSlotProps ? "// @ts-ignore\n" : ""}${slotsName}["${slotName}"] = (\n${slotParams.join(",\n")}\n) => {`,
 				);
 
+				b.append(`$sparent = $sparent!;`);
+				b.append(`$sanchor = $sanchor ?? null;`);
+
 				buildFragment(slot, status, b, "$sparent", "$sanchor");
 
 				status.fragmentStack.push({
@@ -246,7 +251,7 @@ export default function buildComponentNode(
 
 				buildAddFragment(slot, status, b, "$sparent", "$sanchor");
 
-				b.append(check ? "})(null!, null, {}, undefined);" : `}`);
+				b.append(check ? "})({}, undefined, null!, null);" : `}`);
 			}
 		}
 	}
@@ -254,10 +259,7 @@ export default function buildComponentNode(
 	// Render the component
 	const compParentName = node.parentName;
 	const compAnchorName = node.varName;
-	let renderParams = `${compParentName}, ${compAnchorName}, ${propsName}, $context`;
-	if (slotsName !== "undefined") {
-		renderParams += `, ${slotsName}`;
-	}
+	const renderParams = `${propsName}, $context, ${slotsName}, ${compParentName}, ${compAnchorName}`;
 
 	let componentName = node.tagName;
 	if (componentName === "@component") {

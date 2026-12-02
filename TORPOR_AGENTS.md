@@ -924,36 +924,35 @@ was given.
 
 Clears the root region and removes children.
 
-### `wrapComponent(component, mapProps)`
+### Components made at run time
 
-Makes a component that renders `component` with the props `mapProps`
-returns. For library code (`.ts`) that makes components at run time, like
-one component per part of a primitive. Server and client components take
-their arguments in a different order, and `@torpor/view` resolves to the
-right `wrapComponent` in each build, so the wrapper works in both:
+A compiled component is a function that takes its props, context and slots,
+and on the client where to render after those:
 
 ```ts
-import { wrapComponent } from "@torpor/view";
-import Generic from "./Generic.torp";
-
-export const Tab = wrapComponent(Generic, (props) => ({ slot: "tab", props }));
+// client
+(props, context, slots, parent, anchor) => void
+// server
+(props, context, slots) => Promise<{ body: string; head: string }>
 ```
 
-Keep the original props object reachable (return it changed, or hold it as
-above): reactivity and `&` bindings go through it.
-
-Components made this way can declare their props: `Component<P>` is a
-component whose props are `P`, and the wrapper's props are the type `mapProps`
-takes. `torp-check` then checks the props templates give it:
+Slot renders follow suit: `($slot, context, parent, anchor)` on the client and
+`($slot, context)` on the server. As the shared params come first, library
+code (`.ts`) can make components at run time that work in both builds, like
+one component per part of a primitive, by passing the rest along:
 
 ```ts
 import type { Component } from "@torpor/view";
+import Generic from "./Generic.torp";
 
-export const Tab: Component<{ value: string; disabled?: boolean }> = wrapComponent(
-	Generic,
-	(props: { value: string; disabled?: boolean }) => ({ slot: "tab", props }),
-);
+export const Tab: Component<{ value: string; disabled?: boolean }> = (props, ...rest) =>
+	Generic({ slot: "tab", props }, ...rest);
 ```
+
+On the server the call returns the inner component's HTML; on the client it
+renders in place. Keep the original props object reachable (pass it on
+changed, or hold it as above): reactivity and `&` bindings go through it.
+`Component<P>` declares the props, so `torp-check` checks what templates pass.
 
 ### `fillLayoutSlot(component, slot, parent, anchor, props, context)` / `clearLayoutSlot(region)`
 

@@ -10,12 +10,14 @@ import t_root from "../../../../src/render/nodeRoot";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Leaf(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { name: string },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	const id = $id();
 

@@ -11,12 +11,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function AnswerButtonApp(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let $state = $watch({
 		isHappy: true
@@ -46,7 +48,7 @@ export default function AnswerButtonApp(
 		t_props_1["onYes"] = onAnswerYes;
 		t_props_1["onNo"] = onAnswerNo;
 	});
-	AnswerButton(t_fragment_0, t_comp_anchor_1, t_props_1, $context);
+	AnswerButton(t_props_1, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	const t_p_1 = t_skip(t_comp_anchor_1, 2, 1) as HTMLElement;
 	const t_text_1 = t_child(t_p_1);
@@ -58,12 +60,14 @@ export default function AnswerButtonApp(
 }
 
 function AnswerButton(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];

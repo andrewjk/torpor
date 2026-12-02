@@ -16,12 +16,14 @@ import t_run_try from "../../../../src/render/runTry";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 function Thrower(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	function boom() {
 		throw new Error("child boom");
@@ -62,12 +64,14 @@ function Thrower(
 }
 
 export default function TryCatchChildError(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -85,7 +89,7 @@ export default function TryCatchChildError(
 		let t_comp_anchor_1 = t_anchor(t_root_1) as HTMLElement;
 
 		/* @component */
-		Thrower(t_fragment_1, t_comp_anchor_1, {}, $context);
+		Thrower({}, $context, undefined, t_fragment_1, t_comp_anchor_1);
 
 		t_add_fragment(t_fragment_1, t_fragment_0, t_before, t_comp_anchor_1, t_root_1);
 	},(t_before, err) => {

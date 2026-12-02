@@ -27,11 +27,11 @@ export default function buildType(template: Template, options?: BuildOptions): s
 			${component.default ? "declare" : "export declare"} function ${component.name}${
 				component.typeParams ?? ""
 			}(
-				$parent: ParentNode,
-				$anchor: Node | null,
 				${component.params || "$props?: Record<PropertyKey, any>"},
 				$context?: Record<PropertyKey, any>,
 				$slots?: Record<string, SlotRender>,
+				$parent?: ParentNode,
+				$anchor?: Node | null,
 			): void;
 		`);
 			if (component.default) {

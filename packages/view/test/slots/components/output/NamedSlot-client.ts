@@ -10,12 +10,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Named(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -28,40 +30,46 @@ export default function Named(
 	/* @component */
 	const t_slots_1: Record<string, SlotRender> = {};
 	t_slots_1["_"] = (
-		$sparent: ParentNode,
-		$sanchor: Node | null,
 		_$slot?: Record<PropertyKey, any>,
-		_$context?: Record<PropertyKey, any>
+		_$context?: Record<PropertyKey, any>,
+		$sparent?: ParentNode,
+		$sanchor?: Node | null
 	) => {
+		$sparent = $sparent!;
+		$sanchor = $sanchor ?? null;
 		const t_fragment_2 = t_fragment_el($parent.ownerDocument!, t_fragment_els, 2, `<p> The article's body </p>`);
 		const t_root_2 = t_root_el(t_fragment_2);
 		const t_p_1 = t_root_2 as HTMLElement;
 		t_add_element(t_p_1, $sparent, $sanchor);
 	}
 	t_slots_1["header"] = (
-		$sparent: ParentNode,
-		$sanchor: Node | null,
 		_$slot?: Record<PropertyKey, any>,
-		_$context?: Record<PropertyKey, any>
+		_$context?: Record<PropertyKey, any>,
+		$sparent?: ParentNode,
+		$sanchor?: Node | null
 	) => {
+		$sparent = $sparent!;
+		$sanchor = $sanchor ?? null;
 		const t_fragment_3 = t_fragment($parent.ownerDocument!, t_fragments, 3, ` The article's header `);
 		const t_root_3 = t_root(t_fragment_3, true);
 		const t_text_1 = t_root_3;
 		t_add_fragment(t_fragment_3, $sparent, $sanchor, t_text_1, t_root_3);
 	}
-	Article(t_fragment_0, t_comp_anchor_1, {}, $context, t_slots_1);
+	Article({}, $context, t_slots_1, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function Article(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];
@@ -72,15 +80,15 @@ function Article(
 	const t_slot_parent_1 = t_child(t_section_1) as HTMLElement;
 	let t_slot_anchor_1 = t_anchor(t_child(t_slot_parent_1)) as HTMLElement;
 	if ($slots && $slots["header"]) {
-		$slots["header"](t_slot_parent_1, t_slot_anchor_1, undefined, $context)
+		$slots["header"](undefined, $context, t_slot_parent_1, t_slot_anchor_1)
 	}
 	let t_slot_anchor_2 = t_anchor(t_skip(t_slot_parent_1, 2, 1)) as HTMLElement;
 	if ($slots && $slots["_"]) {
-		$slots["_"](t_section_1, t_slot_anchor_2, undefined, $context)
+		$slots["_"](undefined, $context, t_section_1, t_slot_anchor_2)
 	}
 	let t_slot_anchor_3 = t_anchor(t_skip(t_slot_anchor_2, 2, 1)) as HTMLElement;
 	if ($slots && $slots["footer"]) {
-		$slots["footer"](t_section_1, t_slot_anchor_3, undefined, $context)
+		$slots["footer"](undefined, $context, t_section_1, t_slot_anchor_3)
 	}
 	t_add_element(t_section_1, $parent, $anchor);
 

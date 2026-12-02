@@ -12,12 +12,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Parent(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	$context["ParentContext"] = "hi from the parent";
@@ -30,24 +32,26 @@ export default function Parent(
 	let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 	/* @component */
-	ChildA(t_fragment_0, t_comp_anchor_1, {}, $context);
+	ChildA({}, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	let t_comp_anchor_2 = t_anchor(t_skip(t_comp_anchor_1, 2, 1)) as HTMLElement;
 
 	/* @component */
-	ChildB(t_fragment_0, t_comp_anchor_2, {}, $context);
+	ChildB({}, $context, undefined, t_fragment_0, t_comp_anchor_2);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_2, t_root_0);
 
 }
 
 function ChildA(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	$context["ChildAContext"] = "hi!";
@@ -71,12 +75,14 @@ function ChildA(
 }
 
 function ChildB(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	$context["ChildBContext"] = "hi!";

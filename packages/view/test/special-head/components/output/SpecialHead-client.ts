@@ -4,11 +4,11 @@ import t_head_element from "../../../../src/render/headElement";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Head(
-	_$parent: ParentNode,
-	_$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	_$parent?: ParentNode,
+	_$anchor?: Node | null,
 ): void {
 
 	/* Head */

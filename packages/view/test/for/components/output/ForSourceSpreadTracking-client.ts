@@ -12,12 +12,14 @@ import type ListItemSpec from "../../../../src/types/ListItemSpec";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Component(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { filter: string, rows: { n: number }[] },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	function filtered() {
 		const all = [...$props.rows];

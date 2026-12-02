@@ -107,9 +107,9 @@ test("navigating between sections reuses the root layout and swaps the section l
 
 	// Build the SSR HTML the way serverEntry does: each layout composed into
 	// the default slot of its parent. Slots and components are async now
-	const statePageSlot = async (_, $context) =>
+	const statePageSlot = async (_: unknown, $context?: Record<PropertyKey, any>) =>
 		(await server.statePage({ count: 0 }, $context)).body;
-	const docsSlot = async (_, $context) =>
+	const docsSlot = async (_: unknown, $context?: Record<PropertyKey, any>) =>
 		(await server.docs({ count: 0 }, $context, { _: statePageSlot })).body;
 	const { body } = await server.root({ count: 0 }, undefined, { _: docsSlot });
 	container.innerHTML = body;
@@ -121,10 +121,15 @@ test("navigating between sections reuses the root layout and swaps the section l
 	// Slot functions mirroring navigate.ts: the last renders the page, earlier
 	// ones render a layout and record the region in the parent's stack entry
 	function makeClientComponent(page: any): SlotRender {
-		return function clientComponent(parent, anchor) {
+		return function clientComponent(
+			_s: unknown,
+			_c: unknown,
+			parent: ParentNode,
+			anchor: Node | null,
+		) {
 			layoutStack[layoutStack.length - 1].slotRegion = fillLayoutSlot(
 				page,
-				undefined,
+				(() => {}) as SlotRender,
 				parent,
 				anchor,
 				{ count: 0 },
@@ -133,7 +138,7 @@ test("navigating between sections reuses the root layout and swaps the section l
 	}
 
 	const docsClientComponent = makeClientComponent(client.statePage);
-	function docsLayoutComponent(parent: ParentNode, anchor: Node | null) {
+	function docsLayoutComponent(_s: unknown, _c: unknown, parent: ParentNode, anchor: Node | null) {
 		layoutStack[0].slotRegion = fillLayoutSlot(client.docs, docsClientComponent, parent, anchor, {
 			count: 0,
 		});
@@ -169,14 +174,14 @@ test("navigating between sections reuses the root layout and swaps the section l
 	const navParent = rootSlotRegion.startNode!.parentNode as HTMLElement;
 
 	const uiClientComponent = makeClientComponent(client.slotsPage);
-	function uiLayoutComponent(parent: ParentNode, anchor: Node | null) {
+	function uiLayoutComponent(_s: unknown, _c: unknown, parent: ParentNode, anchor: Node | null) {
 		layoutStack[0].slotRegion = fillLayoutSlot(client.ui, uiClientComponent, parent, anchor, {
 			count: 0,
 		});
 	}
 
 	clearLayoutSlot(rootSlotRegion);
-	uiLayoutComponent(navParent, null);
+	uiLayoutComponent(undefined, undefined, navParent, null);
 
 	// The docs section is gone, the ui section (with its page) is in its place
 	expect(queryByText(container, "Docs sidebar")).toBeNull();
@@ -192,7 +197,7 @@ test("navigating between sections reuses the root layout and swaps the section l
 
 	const bindingsClientComponent = makeClientComponent(client.bindingsPage);
 	clearLayoutSlot(uiSlotRegion);
-	bindingsClientComponent(pageParent, null);
+	bindingsClientComponent(undefined, undefined, pageParent, null);
 
 	expect(queryByText(container, "Slots")).toBeNull();
 	expect(queryByText(container, "Bindings")).not.toBeNull();

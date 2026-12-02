@@ -83,7 +83,7 @@ test("clearing and refilling a layout slot keeps the layout's own children", asy
 
 	// The slot region created by rendering the page into the layout's slot.
 	let slotRegion: Region | null = null;
-	const pageSlot: SlotRender = (parent, anchor) => {
+	const pageSlot: SlotRender = (_s, _c, parent, anchor) => {
 		slotRegion = fillLayoutSlot(pageComponent, (() => {}) as SlotRender, parent, anchor, {
 			count: 0,
 		});
@@ -104,12 +104,12 @@ test("clearing and refilling a layout slot keeps the layout's own children", asy
 	// still holds the layout's <header>, so this must not go through `mount`.
 	const parent = slotRegion!.startNode!.parentNode as HTMLElement;
 	clearLayoutSlot(slotRegion!);
-	const refillSlot: SlotRender = (p, anchor) => {
+	const refillSlot: SlotRender = (_s, _c, p, anchor) => {
 		slotRegion = fillLayoutSlot(pageComponent, (() => {}) as SlotRender, p, anchor, {
 			count: 1,
 		});
 	};
-	refillSlot(parent, null);
+	refillSlot(undefined, undefined, parent, null);
 
 	// Layout's own children are untouched...
 	expect(queryByText(container, "Mini Site")).not.toBeNull();

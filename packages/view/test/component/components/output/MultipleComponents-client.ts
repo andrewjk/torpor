@@ -10,12 +10,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function MultiComponent(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { label: string },
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let $state = $watch({ count: 1 });
 
@@ -35,7 +37,7 @@ export default function MultiComponent(
 	$run(() => {
 		t_props_1["label"] = $props.label;
 	});
-	Inner(t_div_1, t_comp_anchor_1, t_props_1, $context);
+	Inner(t_props_1, $context, undefined, t_div_1, t_comp_anchor_1);
 
 	$run(() => {
 		t_text_1.textContent = `outer ${t_fmt($state.count)}`;
@@ -52,12 +54,14 @@ interface InnerProps {
  * The inner component, in the same file.
  */
 function Inner(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: InnerProps,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];

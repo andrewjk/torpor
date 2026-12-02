@@ -14,12 +14,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Reactive(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	let $state = $watch({ text: "before" })
 
@@ -38,7 +40,7 @@ export default function Reactive(
 	$run(() => {
 		t_props_1["text"] = $state.text;
 	});
-	Child(t_fragment_0, t_comp_anchor_1, t_props_1, $context);
+	Child(t_props_1, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	t_event(t_button_1, "click", () => $state.text = "after");
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
@@ -46,12 +48,14 @@ export default function Reactive(
 }
 
 function Child(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Record<PropertyKey, any>,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];

@@ -58,7 +58,7 @@ test("a refilled slot renders the next page between the layout's siblings", asyn
 	// anchor, so a refill can insert at the slot's position
 	let slotRegion: Region | null = null;
 	let slotAnchor: Node | null = null;
-	const pageSlot: SlotRender = (parent, anchor) => {
+	const pageSlot: SlotRender = (_s, _c, parent, anchor) => {
 		slotAnchor = anchor;
 		slotRegion = fillLayoutSlot(pageComponent, (() => {}) as SlotRender, parent, anchor, {
 			message: "page one",
@@ -120,7 +120,7 @@ export default function Layout($props: any) {
 
 	let slotRegion: Region | null = null;
 	let slotAnchor: Node | null = null;
-	const pageSlot: SlotRender = (parent, anchor) => {
+	const pageSlot: SlotRender = (_s, _c, parent, anchor) => {
 		slotAnchor = anchor;
 		slotRegion = fillLayoutSlot(pageComponent, (() => {}) as SlotRender, parent, anchor, {
 			message: "page one",

@@ -75,12 +75,22 @@ test("refilling a layout slot keeps the layout's own regions alive", async () =>
 	const noopSlot = (() => {}) as SlotRender;
 
 	function pageSlotFiller(page: any, stackIndex: number): SlotRender {
-		return function clientComponent(parent: ParentNode, anchor: Node | null) {
+		return function clientComponent(
+			_s: unknown,
+			_c: unknown,
+			parent: ParentNode,
+			anchor: Node | null,
+		) {
 			layoutStack[stackIndex].slotRegion = fillLayoutSlot(page, noopSlot, parent, anchor, {});
 		} as unknown as SlotRender;
 	}
 
-	const sectionLayoutComponent = ((parent: ParentNode, anchor: Node | null) => {
+	const sectionLayoutComponent = ((
+		_s: unknown,
+		_c: unknown,
+		parent: ParentNode,
+		anchor: Node | null,
+	) => {
 		layoutStack[0].slotRegion = fillLayoutSlot(
 			client.section,
 			pageSlotFiller(client.page1, 1),

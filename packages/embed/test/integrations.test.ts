@@ -15,12 +15,12 @@ import viewPkg from "../../view/package.json";
 // A fake host UI kit, standing in for @torpor/ui: client- and server-side
 // versions of the same component, as a real host would provide.
 const hostClient = {
-	FieldRow: ($parent: any, $anchor: any, _props: any, _context: any, $slots: any) => {
+	FieldRow: (_props: any, _context: any, $slots: any, $parent: any, $anchor: any) => {
 		const div = document.createElement("div");
 		div.className = "field-row";
 		if ($anchor && $anchor.parentNode === $parent) $parent.insertBefore(div, $anchor);
 		else $parent.appendChild(div);
-		$slots?._?.(div, null);
+		$slots?._?.(undefined, undefined, div, null);
 	},
 };
 

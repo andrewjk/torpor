@@ -320,6 +320,8 @@ async function renderNavigation(
 	// TODO: There's probably a nicer way to do this with reducers or something
 	let component = clientEndPoint.component as Component;
 	let slots: Record<string, SlotRender> | undefined = undefined;
+	// The slot function that refills a reused layout's slot
+	let refill: SlotRender | undefined = undefined;
 	// The index of the innermost layout that can actually be reused. It must
 	// be on the same path (loadData marked it) *and* its slot region must still
 	// be live: a released region has no `startNode`, and one whose window was
@@ -343,10 +345,10 @@ async function renderNavigation(
 		let slotFunctions: SlotRender[] = [];
 		// The last slot function will render the client component
 		slotFunctions[handler.layouts.length] = function clientComponent(
-			parent,
-			anchor,
 			_,
 			slotContext,
+			parent,
+			anchor,
 		) {
 			let i = layoutStack.length - 1;
 			// Keep the context the innermost layout passed to its slot, for a
@@ -374,13 +376,13 @@ async function renderNavigation(
 					// Reuse this layout — clear and refill its slot (done in
 					// the try block below so a failure doesn't leave the slot
 					// half-cleared)
-					component = slotFunctions[i + 1] as Component;
+					refill = slotFunctions[i + 1];
 					break;
 				} else if (i === 0) {
 					component = layoutEndPoint.component as Component;
 					slots = { _: slotFunctions[i + 1] };
 				} else {
-					slotFunctions[i] = function layoutComponent(parent, anchor, _, slotContext) {
+					slotFunctions[i] = function layoutComponent(_, slotContext, parent, anchor) {
 						// This slot belongs to layout i-1: keep the context it
 						// passed down so a later refill can replay it
 						layoutStack[i - 1].context = slotContext;
@@ -490,7 +492,7 @@ async function renderNavigation(
 				// The layout itself isn't re-run, so replay the context it
 				// passed to its slot (kept with the stack entry); otherwise its
 				// `$context` additions would be missing from the new page
-				component(app, anchor, undefined, layoutStack[reusedIndex].context ?? $context);
+				refill!(undefined, layoutStack[reusedIndex].context ?? $context, app, anchor);
 			} else if (withHydration) {
 				hydrate(app, component, $props, slots, $context);
 			} else {

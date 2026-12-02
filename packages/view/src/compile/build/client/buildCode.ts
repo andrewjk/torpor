@@ -199,10 +199,10 @@ function buildTemplate(
 			first = false;
 			componentScript = [];
 
+			// The params are the same as a server component's -- props, context
+			// and slots -- followed by where to render. Those can't be required
+			// after the optional params, so they are made definite in @start
 			// TODO: Support other params, like the user setting $context
-			b.append(`
-					${current.markup ? "$parent" : "_$parent"}: ParentNode,
-					${current.markup ? "$anchor" : "_$anchor"}: Node | null,`);
 			if (current.params !== undefined) {
 				addMappedText("", current.params, ",", chunk.span, status, b);
 			} else {
@@ -218,10 +218,18 @@ function buildTemplate(
 						? "$context"
 						: "_$context"
 				}?: Record<PropertyKey, any>,
-				${current.slotProps?.length ? "$slots" : "_$slots"}?: Record<string, SlotRender>,`);
+				${current.slotProps?.length ? "$slots" : "_$slots"}?: Record<string, SlotRender>,
+				${current.markup ? "$parent" : "_$parent"}?: ParentNode,
+				${current.markup ? "$anchor" : "_$anchor"}?: Node | null,`);
 		} else if (chunk.script === ") /* @return_type */ {") {
 			b.append("): void {");
 		} else if (chunk.script === "/* @start */") {
+			// Where to render, which the caller always passes
+			if (current.markup) {
+				b.append(`$parent = $parent!;`);
+				b.append(`$anchor = $anchor ?? null;`);
+			}
+
 			// Add the component to devContext for display in DevTools
 			addPushDevBoundary("component", current.name || "Anon Component", status, b);
 

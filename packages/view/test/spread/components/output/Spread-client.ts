@@ -6,12 +6,14 @@ import t_spread from "../../../../src/render/spreadAttributes";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Scoped(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { attrs: Record<string, any> },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];

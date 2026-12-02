@@ -130,11 +130,11 @@ test("hydration: the inner artifact's client build renders via scope", async () 
 	// adapts the $data bag through props (same contract as hydration).
 	const data = { tickets: ROWS };
 	const innerClient = loadComponent(inner, {}) as (
-		parent: any,
-		anchor: any,
 		props: any,
 		context: any,
 		slots: any,
+		parent: any,
+		anchor: any,
 	) => void;
 	const handle = hydrateEmbed(
 		target,
@@ -144,8 +144,8 @@ test("hydration: the inner artifact's client build renders via scope", async () 
 			styles: false,
 			scope: {
 				ui: {
-					TicketList: ($p: any, $a: any, usageProps: any, $c: any, slots: any) =>
-						innerClient($p, $a, { ...usageProps, $data: data }, $c, slots),
+					TicketList: (usageProps: any, ...rest: any[]) =>
+						innerClient({ ...usageProps, $data: data }, ...(rest as [any, any, any, any])),
 				},
 			},
 		},

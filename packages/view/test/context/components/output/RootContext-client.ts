@@ -8,12 +8,14 @@ import t_root_el from "../../../../src/render/nodeRootElement";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 function Child(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	// Destructuring keeps the object, so reads through it stay reactive
@@ -34,12 +36,14 @@ function Child(
 }
 
 export default function RootContext(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];
@@ -50,7 +54,7 @@ export default function RootContext(
 	let t_comp_anchor_1 = t_anchor(t_child(t_section_1)) as HTMLElement;
 
 	/* @component */
-	Child(t_section_1, t_comp_anchor_1, {}, $context);
+	Child({}, $context, undefined, t_section_1, t_comp_anchor_1);
 
 	t_add_element(t_section_1, $parent, $anchor);
 

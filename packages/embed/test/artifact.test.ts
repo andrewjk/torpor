@@ -219,12 +219,12 @@ test("strips multi-line imports and leaves import-like text alone", async () => 
 	// And the mounted embed runs: the scoped binding is provided, the
 	// string renders as text
 	const hostClient = {
-		FieldRow: ($parent: any, $anchor: any, _props: any, _context: any, $slots: any) => {
+		FieldRow: (_props: any, _context: any, $slots: any, $parent: any, $anchor: any) => {
 			const div = document.createElement("div");
 			div.className = "field-row";
 			if ($anchor && $anchor.parentNode === $parent) $parent.insertBefore(div, $anchor);
 			else $parent.appendChild(div);
-			$slots?._?.(div, null);
+			$slots?._?.(undefined, undefined, div, null);
 		},
 	};
 	const target = document.createElement("div");

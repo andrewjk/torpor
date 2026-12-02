@@ -134,7 +134,7 @@ export default function processErrors(
 			// just highlight the source mapping. It won't be 100% accurate, but
 			// better than showing it way off in the middle of nowhere. This
 			// happens e.g. when the $props are bad (as `<Component>` maps to
-			// something like `Component($parent, $anchor, $props)`
+			// something like `Component($props, $context, $slots, $parent, $anchor)`
 			if (sourceStart > mapped.source.end) {
 				sourceStart = mapped.source.start;
 				sourceEnd = mapped.source.end;

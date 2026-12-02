@@ -9,19 +9,19 @@
 declare module "*.torp" {
 	//import { Component } from "./types/Component";
 	type Component = (
-		$parent: ParentNode,
-		$anchor: Node | null,
 		$props?: Record<PropertyKey, any>,
 		$context?: Record<PropertyKey, any>,
 		$slots?: Record<
 			string,
 			(
-				parent: ParentNode,
-				anchor: Node | null,
-				$props?: Record<PropertyKey, any>,
+				$slot?: Record<PropertyKey, any>,
 				$context?: Record<PropertyKey, any>,
+				parent?: ParentNode,
+				anchor?: Node | null,
 			) => void
 		>,
+		$parent?: ParentNode,
+		$anchor?: Node | null,
 	) => void;
 	export const C: Component;
 	//export default C;

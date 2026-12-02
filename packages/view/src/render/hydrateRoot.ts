@@ -26,7 +26,7 @@ export default function hydrateRoot(
 	context.hydrationNode = html;
 
 	// Call the component's render function
-	component(html, null, props, slots);
+	component(props ?? {}, undefined, slots, html, null);
 
 	context.hydrationNode = null;
 }

@@ -48,7 +48,7 @@ test("clearing a layout @if before the slot keeps the slot page alive", async ()
 	const page = await importComponent(import.meta.filename, pageSource, "client");
 
 	let slotRegion: Region | null = null;
-	const pageSlot: SlotRender = (parent, anchor) => {
+	const pageSlot: SlotRender = (_s, _c, parent, anchor) => {
 		slotRegion = fillLayoutSlot(page, (() => {}) as SlotRender, parent, anchor, {});
 	};
 

@@ -20,12 +20,14 @@ interface Props {
  * A component with a switch statement in it.
  */
 export default function Switch(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: Props,
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];

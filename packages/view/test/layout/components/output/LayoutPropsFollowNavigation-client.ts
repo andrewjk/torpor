@@ -13,12 +13,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Layout(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: any,
 	$context?: Record<PropertyKey, any>,
 	$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragment_els: Element[] = [];
@@ -60,7 +62,7 @@ export default function Layout(
 
 	let t_slot_anchor_1 = t_anchor(t_skip(t_if_anchor_1, 2, 1)) as HTMLElement;
 	if ($slots && $slots["_"]) {
-		$slots["_"](t_main_1, t_slot_anchor_1, undefined, $context)
+		$slots["_"](undefined, $context, t_main_1, t_slot_anchor_1)
 	}
 	t_add_element(t_main_1, $parent, $anchor);
 

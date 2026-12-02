@@ -13,12 +13,14 @@ import t_spread from "../../../../src/render/spreadAttributes";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Parent(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { title: string; extra?: string },
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -38,19 +40,21 @@ export default function Parent(
 		t_props_1["title"] = $props.title;
 		t_props_1["data-extra"] = $props.extra;
 	});
-	Link(t_fragment_0, t_comp_anchor_1, t_props_1, $context);
+	Link(t_props_1, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function Link(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { href: string; tone: string; [key: string]: any },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	const rest = $rest($props, "tone");
 

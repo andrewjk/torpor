@@ -15,12 +15,14 @@ function getContext(context: Record<PropertyKey, any> | undefined) {
 }
 
 export default function Parent(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	$context["ParentContext"] = "hi from the parent";
@@ -33,19 +35,21 @@ export default function Parent(
 	let t_comp_anchor_1 = t_anchor(t_root_0) as HTMLElement;
 
 	/* @component */
-	Child(t_fragment_0, t_comp_anchor_1, {}, $context);
+	Child({}, $context, undefined, t_fragment_0, t_comp_anchor_1);
 
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_comp_anchor_1, t_root_0);
 
 }
 
 function Child(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	_$props?: Record<PropertyKey, any>,
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 	$context = Object.assign({}, $context);
 
 	// A bare `$context` read, e.g. passing the context object to a

@@ -14,12 +14,14 @@ import t_skip from "../../../../src/render/nodeSkip";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function Self(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { level: number },
 	$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];
@@ -47,7 +49,7 @@ export default function Self(
 			$run(() => {
 				t_props_1["level"] = $props.level + 1;
 			});
-			Self(t_fragment_1, t_comp_anchor_1, t_props_1, $context);
+			Self(t_props_1, $context, undefined, t_fragment_1, t_comp_anchor_1);
 
 			t_add_fragment(t_fragment_1, t_fragment_0, t_before, t_comp_anchor_1, t_root_1);
 			t_pop_region(t_old_region);

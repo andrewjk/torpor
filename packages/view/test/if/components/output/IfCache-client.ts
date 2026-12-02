@@ -13,12 +13,14 @@ import t_run_control from "../../../../src/render/runControl";
 import type SlotRender from "../../../../src/types/SlotRender";
 
 export default function IfCache(
-	$parent: ParentNode,
-	$anchor: Node | null,
 	$props: { counter: number, i: number },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
+	$parent?: ParentNode,
+	$anchor?: Node | null,
 ): void {
+	$parent = $parent!;
+	$anchor = $anchor ?? null;
 
 	/* User interface */
 	const t_fragments: DocumentFragment[] = [];

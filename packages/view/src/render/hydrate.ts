@@ -62,7 +62,7 @@ export default function hydrate(
 	pushRegion(root);
 
 	// Call the component's render function
-	component(parent, null, props ?? {}, rootContext, slots);
+	component(props ?? {}, rootContext, slots, parent, null);
 
 	context.hydrationNode = null;
 
