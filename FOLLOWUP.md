@@ -323,14 +323,3 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
-
-### Enhancements found porting UI SDK to Torpor
-
-Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
-workarounds for the gaps below. Each workaround is in that repo, so it shows
-what fixing the gap would remove. They're meant to be done together.
-
-- **`setDynamicElement` replaces the element even when the tag is
-  unchanged.** If its `$run` re-runs with the same tag, the element is
-  recreated and its children moved, which is wasted work and drops state on
-  the old element. It could return early when `el.tagName` already matches.

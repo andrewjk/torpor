@@ -9,6 +9,12 @@ export default function setDynamicElement(el: HTMLElement, tag: string): HTMLEle
 		return el;
 	}
 
+	// The tag expression can re-run without changing the tag (it reads other
+	// state), and replacing the element would drop its state for nothing
+	if (el.localName === tag.toLowerCase() || el.localName === tag) {
+		return el;
+	}
+
 	// Replace the old element with the new element
 	let newElement = el.ownerDocument.createElement(tag);
 	for (const attr of el.attributes) {
