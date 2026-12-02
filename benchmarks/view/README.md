@@ -21,6 +21,9 @@ shape, driven through the same buttons (`#run`, `#runlots`, `#add`, `#update`,
 `#removefirst`, `#removeevery10`, `#displace3`) and per-row select/remove
 anchors.
 
+`select` takes about as long as `performance.now()`'s resolution, so each of
+its samples times 50 selects of different rows and divides.
+
 ## Reorder ops
 
 Most reorder ops sit far below `performance.now()`'s resolution (a rotate is
