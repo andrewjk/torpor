@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+<sub>2026-12-02</sub>
+
+- _(minor)_ Feat: add torp-check --emit, to ship .torp components with .js imports and declarations
+
 ## 1.0.21
 
 <sub>2026-11-30</sub>

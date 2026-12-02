@@ -1,5 +1,21 @@
 # @torpor/view
 
+## 1.5.0
+
+<sub>2026-12-02</sub>
+
+- _(minor)_ Feat: add <>…</> fragments, to put text in a control block without an element around it
+- _(minor)_ Feat: add $id(), for ids that match between the server render and hydration
+- _(minor)_ Feat: add spread attributes on elements and components, kept reactive and server-rendered
+- _(minor)_ Feat: add $rest(), to pass the props a component did not take on to a spread
+- _(minor)_ Feat: add a props type to Component, so torp-check checks components made at run time
+- _(minor)_
+  !Feat: put props, context and slots first in client components and slot renders, as on the server
+
+  BREAKING: A compiled client component is now called `(props, context, slots, parent, anchor)` and a slot render `($slot, context, parent, anchor)`; code that calls components or slot renders directly, or writes them by hand, must use the new order (`mount`, `hydrate` and `.torp` files are unchanged).
+
+- _(patch)_ Fix: report text in a control block as one error, not as unclosed elements around it
+
 ## 1.4.2
 
 <sub>2026-11-30</sub>

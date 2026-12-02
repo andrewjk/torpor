@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/prettier",
-	"version": "1.0.21",
+	"version": "1.0.22",
 	"description": "A Prettier plugin for Torpor files",
 	"type": "module",
 	"exports": {

@@ -1,5 +1,11 @@
 # @torpor/ui
 
+## 1.5.4
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: make visible optional on popups, which manage it themselves when it is not bound
+
 ## 1.5.3
 
 <sub>2026-11-30</sub>
