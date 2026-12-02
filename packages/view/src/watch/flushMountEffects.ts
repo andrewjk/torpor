@@ -22,13 +22,16 @@ import deactivateSources from "./deactivateSources";
  */
 export default function flushMountEffects(): void {
 	if (context.mountEffects.length === 0) return;
+	// Take the queue before running it: a callback that writes state can
+	// render new content, which flushes again, and must neither re-run the
+	// callbacks here nor have its own mount effects dropped
+	const effects = context.mountEffects.splice(0);
 	const activeRegion = context.activeRegion;
-	for (let effect of context.mountEffects) {
+	for (let effect of effects) {
 		context.activeRegion = effect.region;
 		$run(() => runMountCallback(effect.fn), undefined, { isMountEffect: true });
 	}
 	context.activeRegion = activeRegion;
-	context.mountEffects.length = 0;
 }
 
 function runMountCallback(fn: () => Cleanup | void): Cleanup | void {

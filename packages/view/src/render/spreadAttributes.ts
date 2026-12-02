@@ -1,3 +1,5 @@
+import type Cleanup from "../types/Cleanup";
+import $onmount from "../watch/$onmount";
 import buildClasses from "./buildClasses";
 import buildStyles from "./buildStyles";
 import setAttribute from "./setAttribute";
@@ -5,6 +7,8 @@ import setAttribute from "./setAttribute";
 interface SpreadState {
 	names: Set<string>;
 	listeners: Map<string, EventListener>;
+	/** The spread's latest `onmount`, run when the element mounts */
+	mount?: (el: Element) => Cleanup | void;
 }
 
 const spreadStates = new WeakMap<Element, SpreadState[]>();
@@ -14,7 +18,8 @@ const spreadStates = new WeakMap<Element, SpreadState[]>();
  * on an element, inside a `$run` (compiled as `t_spread`). Names that the
  * element sets explicitly are skipped, so explicit attributes win, and
  * attributes and listeners that a previous run set but this one doesn't are
- * removed.
+ * removed. An `onmount` function in the spread runs once the element mounts,
+ * like the attribute, unless the element sets its own.
  *
  * @param el The element
  * @param values The object being spread
@@ -35,14 +40,18 @@ export default function spreadAttributes(
 		states = [];
 		spreadStates.set(el, states);
 	}
+	const first = states[index] === undefined;
 	const state = (states[index] ??= { names: new Set(), listeners: new Map() });
+	state.mount = undefined;
 
 	const names = new Set<string>();
 	const listeners = new Map<string, EventListener>();
 	if (values != null) {
 		for (const [name, value] of Object.entries(values)) {
 			if (explicit.includes(name)) continue;
-			if (name.startsWith("on") && typeof value === "function") {
+			if (name === "onmount") {
+				if (typeof value === "function") state.mount = value;
+			} else if (name.startsWith("on") && typeof value === "function") {
 				const type = name.substring(2);
 				listeners.set(type, value);
 				const old = state.listeners.get(type);
@@ -69,6 +78,12 @@ export default function spreadAttributes(
 
 	state.names = names;
 	state.listeners = listeners;
+
+	// Like the attribute, `onmount` runs once, when the element mounts, with
+	// whichever function the spread holds by then
+	if (first && state.mount !== undefined) {
+		$onmount(() => state.mount?.(el));
+	}
 }
 
 function setSpreadAttribute(el: Element, name: string, value: any, scope?: string) {

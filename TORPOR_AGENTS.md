@@ -763,6 +763,13 @@ Per-element mount hook; receives the element. Can return a cleanup:
 <input onmount={(node) => (node.value = "hi")} />
 ```
 
+An `onmount` in a spread works the same way, so a component can hand one out
+with the attributes it gives an element. An explicit `onmount` wins:
+
+```torp
+<a href="/home" {...$slot.props}>Home</a> <!-- $slot.props.onmount runs on mount -->
+```
+
 ### `transition` / `transition-in` / `transition-out`
 
 Web Animation API transitions on element enter/leave (paired with `@if`).
