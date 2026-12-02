@@ -1,13 +1,31 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import formSubmit from "../src/nav/formSubmit";
+import navigate from "../src/nav/navigate";
+
+vi.mock("../src/nav/navigate", () => ({ default: vi.fn() }));
+const navigateMock = vi.mocked(navigate);
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
+beforeEach(() => {
+	// `reload()` navigates too
+	navigateMock.mockResolvedValue({ type: "rendered" });
+});
+
 afterEach(() => {
 	fetchMock.mockReset();
+	navigateMock.mockReset();
 });
+
+/** The response the server sends a client submit when its action redirected. */
+function redirectResponse(location: string): Response {
+	return new Response(null, {
+		status: 200,
+		headers: { "X-Torpor-Form-Redirect": "1", Location: location },
+	});
+}
 
 /**
  * Submits a form like the runtime does: a form without a submitter, posted
@@ -109,4 +127,55 @@ test("cancelling torpor:submit-failed does a native submit", async () => {
 		nativeSubmit.mockRestore();
 		consoleError.mockRestore();
 	}
+});
+
+test("the submit header isn't empty", async () => {
+	// Some servers and proxies drop empty headers, and then the server treats
+	// the submit as a no-javascript one
+	fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+	await submit().catch(() => {});
+
+	const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+	expect((options.headers as Record<string, string>)["X-Torpor-Form-Submit"]).toBe("1");
+});
+
+test("a redirect to a page on the site renders it in place, once", async () => {
+	const url = new URL("/posts/1", document.location.href).href;
+	fetchMock.mockResolvedValue(redirectResponse(url));
+	const before = window.history.length;
+
+	await submit();
+
+	// Rendered by the client navigation alone (no document load of the same
+	// url after it), with a history entry for the new page
+	expect(navigateMock).toHaveBeenCalledTimes(1);
+	expect(navigateMock.mock.calls[0][0].href).toBe(url);
+	expect(window.history.length).toBe(before + 1);
+	expect(document.location.href).toBe(url);
+});
+
+test("a redirect off the site leaves it with a document load", async () => {
+	fetchMock.mockResolvedValue(redirectResponse("https://checkout.example.com/pay"));
+	// jsdom doesn't implement document navigation, and reports the attempt
+	const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+	try {
+		await submit();
+
+		expect(navigateMock).not.toHaveBeenCalled();
+	} finally {
+		consoleError.mockRestore();
+	}
+});
+
+test("a redirect that a newer navigation supersedes does nothing", async () => {
+	fetchMock.mockResolvedValue(redirectResponse(new URL("/posts/2", document.location.href).href));
+	navigateMock.mockResolvedValue({ type: "superseded" });
+	const before = window.history.length;
+	const href = document.location.href;
+
+	await submit();
+
+	expect(window.history.length).toBe(before);
+	expect(document.location.href).toBe(href);
 });

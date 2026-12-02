@@ -1,5 +1,7 @@
 import $page from "../state/$page";
-import load from "./load";
+import navigate from "./navigate";
+import type { NavigationResult } from "./navigate";
+import handleNavigationFailure from "./navigationFailure";
 import reload from "./reload";
 
 /**
@@ -37,9 +39,11 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		credentials: "same-origin",
 		// Add a special header which tells the server that we want the raw
 		// error response (if applicable) rather than the reloaded page that you
-		// would get if submitting a page without javascript
+		// would get if submitting a page without javascript. Its value isn't
+		// read, but it mustn't be empty: some servers and proxies drop empty
+		// headers (e.g. Vite's dev server in front of workerd)
 		headers: {
-			"X-Torpor-Form-Submit": "",
+			"X-Torpor-Form-Submit": "1",
 		},
 	};
 	let response: Response;
@@ -73,10 +77,9 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		downloadLink.download = downloadFileName;
 		downloadLink.click();
 	} else if (response.status === 200 && response.headers.has("X-Torpor-Form-Redirect")) {
-		// TODO: Should do the correct type of redirect e.g. seeOther etc
-		const redirect = response.headers.get("Location")!;
-		await load(redirect);
-		window.location.href = redirect;
+		// The action redirected (e.g. `seeOther`), and the server passed the
+		// location on instead of a 3xx that fetch would follow
+		await redirectTo(new URL(response.headers.get("Location") ?? "", action));
 	} else if (
 		(response.status >= 200 && response.status <= 299) ||
 		(response.status >= 400 && response.status <= 499)
@@ -100,6 +103,39 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		} else {
 			window.location.reload();
 		}
+	}
+}
+
+/**
+ * Goes to the url a form action redirected to, rendering it in place like a
+ * link click when it's a page on this site, or with a document load otherwise
+ * (e.g. an off-site checkout or sign-in page).
+ */
+async function redirectTo(url: URL): Promise<void> {
+	if (url.origin !== document.location.origin) {
+		window.location.href = url.href;
+		return;
+	}
+
+	let result: NavigationResult;
+	try {
+		result = await navigate(url);
+	} catch (error) {
+		// `navigate` catches its own failures, but never let an unexpected
+		// throw swallow the fallback
+		console.error(error);
+		result = { type: "failed", error };
+	}
+	if (result.type === "rendered") {
+		// Save the scroll position of the outgoing page on the current history
+		// entry, so that going (or coming) back can restore it
+		window.history.replaceState({ scroll: window.scrollY }, "", document.location.href);
+		window.history.pushState({ scroll: 0 }, "", url);
+	} else if (result.type === "superseded") {
+		// A newer navigation won; it owns the history entry and the page
+		return;
+	} else if (handleNavigationFailure(url.href, result) === "document") {
+		window.location.href = url.href;
 	}
 }
 

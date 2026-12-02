@@ -218,7 +218,7 @@ test("a js form submit with a 5xx result gets the error page", async () => {
 	// url, so the client can show it without a reload
 	const req = new Request("http://localhost/save", {
 		method: "POST",
-		headers: { "X-Torpor-Form-Submit": "" },
+		headers: { "X-Torpor-Form-Submit": "1" },
 		body: new FormData(),
 	});
 	const res = await load(new ServerEvent(req), template);

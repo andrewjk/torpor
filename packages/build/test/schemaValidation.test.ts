@@ -188,7 +188,7 @@ function formEvent(path: string, title?: string): ServerEvent {
 		body: formData,
 		// Simulate a form submit from javascript, so the action's response is
 		// returned as-is rather than re-rendering the view
-		headers: { "X-Torpor-Form-Submit": "" },
+		headers: { "X-Torpor-Form-Submit": "1" },
 	});
 	return new ServerEvent(req);
 }
@@ -249,7 +249,7 @@ test("actions without a schema read the raw form record", async () => {
 	const req = new Request("http://localhost/plain/~server", {
 		method: "POST",
 		body: formData,
-		headers: { "X-Torpor-Form-Submit": "" },
+		headers: { "X-Torpor-Form-Submit": "1" },
 	});
 	const res = await runTest(site, "/plain/~server", new ServerEvent(req));
 

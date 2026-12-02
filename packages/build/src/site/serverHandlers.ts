@@ -1293,7 +1293,8 @@ async function runAction(
 				if (result.status >= 300 && result.status <= 399) {
 					const location = result.headers.get("Location") ?? "";
 					result = ok();
-					result.headers.set("X-Torpor-Form-Redirect", "");
+					// (Not empty, as some servers and proxies drop empty headers)
+					result.headers.set("X-Torpor-Form-Redirect", "1");
 					result.headers.set("Location", location);
 				}
 

@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import ok from "../src/response/ok";
+import seeOther from "../src/response/seeOther";
 import unprocessable from "../src/response/unprocessable";
 import ServerEvent from "../src/server/ServerEvent";
 import Router from "../src/site/Router";
@@ -165,4 +166,18 @@ test("a load during the action's re-render can still read the form data", async 
 	expect(html).toContain("email is invalid");
 	// The load saw the submitted values
 	expect(seen[0].form).toEqual({ title: ["hello", "world"] });
+});
+
+test("a client submit's redirect comes back as a 200 with a non-empty redirect header", async () => {
+	const load = makeLoad({
+		actions: { default: () => seeOther("/posts/1") },
+	} satisfies PageServerEndPoint);
+
+	const res = await load(post(), template);
+
+	// fetch would follow a 3xx, so the server passes the location on instead.
+	// The header has a value, as some servers and proxies drop empty headers
+	expect(res.status).toBe(200);
+	expect(res.headers.get("X-Torpor-Form-Redirect")).toBe("1");
+	expect(res.headers.get("Location")).toBe("/posts/1");
 });
