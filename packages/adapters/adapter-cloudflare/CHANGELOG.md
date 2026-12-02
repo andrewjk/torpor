@@ -1,5 +1,11 @@
 # @torpor/adapter-cloudflare
 
+## 1.0.40
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Updated dependency `@torpor/build` v1.12.7
+
 ## 1.0.39
 
 <sub>2026-12-02</sub>

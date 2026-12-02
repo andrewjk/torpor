@@ -1,5 +1,23 @@
 # @torpor/view
 
+## 1.7.0
+
+<sub>2026-12-02</sub>
+
+- _(minor)_ Feat: forward a component's slots to a child with `$slots={$slots}`
+- _(minor)_ Feat: run an `onmount` passed in a spread when the element mounts
+- _(minor)_ Feat: add `$raw` to keep an object from being wrapped by `$watch`
+- _(minor)_ Feat: add `<@portal to={target}>` to render content into another element
+- _(patch)_ Fix: clearing a hydrated block that starts with a nested component no longer removes its siblings
+- _(patch)_ Fix: declare `$slots` in components that read it without rendering a `<slot>`
+- _(patch)_ Fix: notify index reads on array mutation
+- _(patch)_ Fix: run each `onmount` callback once when an earlier one writes state that re-renders
+- _(patch)_ Fix: allow a trailing comma after a component's `$props` parameter
+- _(patch)_ Fix: give state bindings their own effects
+- _(patch)_ Fix: report imports of names Torpor imports itself, like `SlotRender`, at the import
+- _(patch)_ Fix: a mount or hydration that throws no longer leaves its mount callbacks or hydration state behind
+- _(patch)_ Fix: keep a dynamic element when its tag expression re-runs without changing the tag
+
 ## 1.6.0
 
 <sub>2026-12-02</sub>

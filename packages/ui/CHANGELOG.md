@@ -1,5 +1,11 @@
 # @torpor/ui
 
+## 1.5.7
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: update radio tab stops as radios register
+
 ## 1.5.6
 
 <sub>2026-12-02</sub>

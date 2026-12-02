@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/adapter-node",
-	"version": "1.1.24",
+	"version": "1.1.25",
 	"description": "A @torpor/build adapter for running on Node",
 	"type": "module",
 	"exports": {
