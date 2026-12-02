@@ -447,11 +447,31 @@ async function waitForServer(url, timeoutMs = 60_000) {
 	throw new Error(`server at ${url} did not start in ${timeoutMs}ms`);
 }
 
+// The servers this run started. `vp` is a shell shim that runs vite in a
+// child process, so each server is spawned in its own process group and
+// stopped by signalling the whole group: signalling the shim alone leaves vite
+// listening on the port, where the next run's `waitForServer` finds it.
+const children = [];
+
+async function portInUse(port) {
+	try {
+		await fetch(`http://localhost:${port}/`);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 async function startServers() {
-	const children = [];
 	for (const t of TARGETS) {
 		const f = FIXTURES[t.name];
 		if (!f) continue; // externally-provided target
+		if (await portInUse(f.port)) {
+			throw new Error(
+				`port ${f.port} (${t.name}) is already in use, probably by a server left over ` +
+					`from an earlier run: stop it (e.g. \`kill $(lsof -ti tcp:${f.port})\`) and rerun`,
+			);
+		}
 		const fixtureDir = path.join(HERE, 'fixtures', f.fixture);
 		const child = spawn(vpBin(), ['dev', '--port', String(f.port), '--strictPort'], {
 			cwd: fixtureDir,
@@ -463,22 +483,30 @@ async function startServers() {
 			// served module graph — see the README's methodology note).
 			env: { ...process.env, NODE_ENV: 'production' },
 			stdio: 'ignore',
+			detached: true,
 		});
 		children.push(child);
 		await waitForServer(t.url);
 		console.error(`  ${t.name} ready on :${f.port}`);
 	}
-	return children;
 }
 
-function stopServers(children) {
-	for (const child of children) {
+function stopServers() {
+	for (const child of children.splice(0)) {
 		try {
-			child.kill('SIGTERM');
+			process.kill(-child.pid, 'SIGTERM');
 		} catch {
 			// already gone
 		}
 	}
+}
+
+// Stop the servers on Ctrl-C too, not just when the run finishes or fails
+for (const signal of ['SIGINT', 'SIGTERM']) {
+	process.on(signal, () => {
+		stopServers();
+		process.exit(130);
+	});
 }
 
 // ── Measurement (same protocol as the torpor-bench harness) ─────────────────
@@ -717,9 +745,8 @@ function printReport(all, targetNames) {
 async function main() {
 	const targetNames = TARGETS.map((t) => t.name);
 	const versions = resolveVersions(targetNames);
-	const children = await startServers();
-
 	try {
+		await startServers();
 		console.log();
 		console.log(`Versions: ${versionLine(versions, targetNames)}`);
 
@@ -778,7 +805,7 @@ async function main() {
 			console.error(`BENCH_JSON written to ${process.env.BENCH_JSON}`);
 		}
 	} finally {
-		stopServers(children);
+		stopServers();
 	}
 }
 

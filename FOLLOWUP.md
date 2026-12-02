@@ -5,16 +5,6 @@ Each entry should describe what was seen, where, and any relevant context.
 
 ## Bugs
 
-### View bench leaves its fixture servers running
-
-`benchmarks/view/run.mjs` starts each fixture with `spawn(vpBin(), ['dev', …])`
-and stops them with `child.kill('SIGTERM')`, but the vite dev servers (node
-processes on ports 5475/5479/5480/5483/5491) keep listening after the run
-exits — the kill seems to reach only the `vp` wrapper. A later run then reuses
-or races those stale servers (a full run timed out waiting for vue's `#run`
-until they were killed). Spawn detached and kill the process group, or kill
-whatever holds each port.
-
 ### Loop-var resolution in @for bodies: open points
 
 The read-only loop-var bindings shipped (`appendForVarBindings` shadows, writes
