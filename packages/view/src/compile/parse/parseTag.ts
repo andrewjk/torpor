@@ -93,7 +93,11 @@ function parseTagAttributes(status: ParseStatus): Attribute[] {
 function parseAttribute(status: ParseStatus): Attribute {
 	let valueStart = status.i;
 	let valueEnd = status.i;
-	let name = consumeUntil("= \t\r\n/>", status);
+	// A spread or shortcut (`{...attrs}`, `{width}`) is read as a whole
+	// expression, which may have spaces in it, like `{...attrs(a, b)}`
+	let name = accept("{", status)
+		? `{${parseInlineScript(status)}}`
+		: consumeUntil("= \t\r\n/>", status);
 	let value: string | undefined = undefined;
 	let reactive = false;
 	let fullyReactive = false;

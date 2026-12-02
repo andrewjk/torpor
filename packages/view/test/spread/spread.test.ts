@@ -133,3 +133,25 @@ test("spread -- keeps the scoped class", async () => {
 	const empty = await server({ attrs: {} });
 	expect(empty.body).toMatch(/<p class="torp-\S+">/);
 });
+
+const callSource = `
+export default function Call($props: { attrs: (kind: string, size: number) => Record<string, any> }) {
+	@render {
+		<p {...$props.attrs("note", 2)}>Text</p>
+	}
+}
+`;
+
+test("spread -- an expression with spaces", async () => {
+	const attrs = (kind: string, size: number) => ({ "data-kind": kind, "data-size": size });
+	const container = document.createElement("div");
+	const component = await importComponent(import.meta.filename, callSource, "client");
+	mountComponent(container, component, { attrs });
+	const p = container.querySelector("p")!;
+	expect(p).toHaveAttribute("data-kind", "note");
+	expect(p).toHaveAttribute("data-size", "2");
+
+	const server = await importComponent(import.meta.filename, callSource, "server");
+	const { body } = await server({ attrs });
+	expect(body).toContain(`<p data-kind="note" data-size="2">`);
+});

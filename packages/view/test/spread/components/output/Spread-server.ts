@@ -1,8 +1,8 @@
 import t_spread from "../../../../src/ssr/spreadAttributes";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
 
-export default async function Scoped(
-	$props: { attrs: Record<string, any> },
+export default async function Call(
+	$props: { attrs: (kind: string, size: number) => Record<string, any> },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, ServerSlotRender>,
 ): Promise<{ body: string; head: string }> {
@@ -10,10 +10,7 @@ export default async function Scoped(
 	let t_head = "";
 
 	/* User interface */
-	t_body += `<p ${t_spread($props.attrs, [], "torp-yasxpv")}>Text</p>`;
-
-	/* Style */
-	t_head += "<style id='yasxpv'>p.torp-yasxpv { color: blue; } </style>";
+	t_body += `<p ${t_spread($props.attrs("note", 2), [])}>Text</p>`;
 
 	return { body: t_body, head: t_head };
 }

@@ -5,8 +5,8 @@ import t_root_el from "../../../../src/render/nodeRootElement";
 import t_spread from "../../../../src/render/spreadAttributes";
 import type SlotRender from "../../../../src/types/SlotRender";
 
-export default function Scoped(
-	$props: { attrs: Record<string, any> },
+export default function Call(
+	$props: { attrs: (kind: string, size: number) => Record<string, any> },
 	_$context?: Record<PropertyKey, any>,
 	_$slots?: Record<string, SlotRender>,
 	$parent?: ParentNode,
@@ -18,11 +18,11 @@ export default function Scoped(
 	/* User interface */
 	const t_fragment_els: Element[] = [];
 
-	const t_fragment_0 = t_fragment_el($parent.ownerDocument!, t_fragment_els, 0, `<p class="torp-yasxpv">Text</p>`);
+	const t_fragment_0 = t_fragment_el($parent.ownerDocument!, t_fragment_els, 0, `<p>Text</p>`);
 	const t_root_0 = t_root_el(t_fragment_0);
 	const t_p_1 = t_root_0 as HTMLElement;
 	$run(() => {
-		t_spread(t_p_1, $props.attrs, [], 0, "torp-yasxpv");
+		t_spread(t_p_1, $props.attrs("note", 2), [], 0);
 	});
 	t_add_element(t_p_1, $parent, $anchor);
 
