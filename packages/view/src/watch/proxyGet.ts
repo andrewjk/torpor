@@ -482,7 +482,8 @@ function atHandle(data: ProxyData, target: any, _key: PropertyKey): Function {
 
 function arrayHandle(data: ProxyData, target: any, key: PropertyKey): Function {
 	// Call the function on the target (so proxy properties don't get
-	// intercepted) and trigger effects that depend on `length`
+	// intercepted) and trigger effects that depend on `length`, the key set and
+	// the indexes whose values changed
 	return function (...args: any[]) {
 		// These can insert raw elements (`push(…)`, `unshift(…)`, `splice(…,
 		// …, item)`), so the array must be re-scanned before read methods hand
@@ -490,18 +491,73 @@ function arrayHandle(data: ProxyData, target: any, key: PropertyKey): Function {
 		if (key === "push" || key === "unshift" || key === "splice") {
 			data.elementsWrapped = false;
 		}
+		// Note the values of the indexes the method can change that effects
+		// read (e.g. `items[0]`, which `shift` changes), to notify the ones
+		// that change
+		const [start, end] = changedIndexes(key, args, target.length);
+		let readIndexes: [PropertyKey, any][] | undefined;
+		for (let i = start; i < end; i++) {
+			const indexKey = String(i);
+			const signal = data.signals.get(indexKey);
+			if (signal !== undefined && signal.firstTarget !== null) {
+				(readIndexes ??= []).push([indexKey, target[i]]);
+			}
+		}
 		const func = target[key];
 		const result = func.apply(target, args);
-		propagateSignal(data, "length");
-		// Structural mutations (push/pop/shift/unshift/splice) change the key
-		// set, so effects that enumerated the array (`Object.keys` etc.) must
-		// re-run too. sort/reverse keep the same keys, so they don't notify
-		// the key-set signal
-		if (key !== "sort" && key !== "reverse") {
-			propagateSignal(data, proxyKeysSymbol);
+		batchStart();
+		try {
+			propagateSignal(data, "length");
+			// Structural mutations (push/pop/shift/unshift/splice) change the
+			// key set, so effects that enumerated the array (`Object.keys` etc.)
+			// must re-run too. sort/reverse keep the same keys, so they don't
+			// notify the key-set signal
+			if (key !== "sort" && key !== "reverse") {
+				propagateSignal(data, proxyKeysSymbol);
+			}
+			if (readIndexes !== undefined) {
+				for (let [indexKey, value] of readIndexes) {
+					if (target[indexKey as any] !== value) {
+						propagateSignal(data, indexKey);
+					}
+				}
+			}
+		} finally {
+			batchEnd();
 		}
 		return result;
 	};
+}
+
+/**
+ * The range of indexes an array mutation method can change, from `start` up
+ * to (not including) `end`, so that only those are checked for changes.
+ */
+function changedIndexes(key: PropertyKey, args: any[], length: number): [number, number] {
+	switch (key) {
+		case "push":
+			return [length, length + args.length];
+		case "pop":
+			return [length - 1, length];
+		case "unshift":
+			return [0, length + args.length];
+		case "splice": {
+			const from = Number(args[0]) || 0;
+			const start = from < 0 ? Math.max(length + from, 0) : Math.min(from, length);
+			const deleted =
+				args.length < 2
+					? length - start
+					: Math.min(Math.max(Number(args[1]) || 0, 0), length - start);
+			const inserted = Math.max(args.length - 2, 0);
+			return [
+				start,
+				inserted === deleted ? start + deleted : length + Math.max(inserted - deleted, 0),
+			];
+		}
+		default:
+			// shift, sort and reverse can change every index
+			return [0, length];
+	}
 }
 
 // #region Date/Map/Set wrappers
