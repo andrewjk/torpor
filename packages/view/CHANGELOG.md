@@ -1,5 +1,13 @@
 # @torpor/view
 
+## 1.8.0
+
+<sub>2026-12-02</sub>
+
+- _(minor)_ Feat: add &{$state.value} binding shortcut
+- _(patch)_ Fix: @replace and @component no longer re-render content when their value has not changed
+- _(patch)_ Fix: reject unknown element bindings
+
 ## 1.7.0
 
 <sub>2026-12-02</sub>

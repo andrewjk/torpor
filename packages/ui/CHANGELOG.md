@@ -1,5 +1,11 @@
 # @torpor/ui
 
+## 1.5.9
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Fix: hold the submit while an async onsubmit runs
+
 ## 1.5.8
 
 <sub>2026-12-02</sub>

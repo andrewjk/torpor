@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.27
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Updated dependency `@torpor/language-server` v1.0.27
+
 ## 1.0.26
 
 <sub>2026-12-02</sub>
