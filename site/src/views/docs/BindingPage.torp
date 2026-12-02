@@ -109,7 +109,9 @@ function NameInput($props: { name?: string }) {
 			does for an ordinary attribute: <code>{"&{$state.name}"}</code> is the same as{" "}
 			<code>{"&name={$state.name}"}</code>, and <code>{"&{$state.value}"}</code> on an input
 			is the same as <code>{"&value={$state.value}"}</code>. A binding always needs a value,
-			so a bare <code>&name</code> is an error.
+			so a bare <code>&name</code> is an error, and so is a binding that an element doesn't
+			support (elements take <code>&value</code>, <code>&checked</code>, <code>&group</code>
+			and <code>&ref</code>).
 		</p>
 
 		<h2>Element binding</h2>

@@ -1,4 +1,5 @@
 import type ParseOptions from "../types/ParseOptions";
+import type ElementNode from "../types/nodes/ElementNode";
 import type TemplateNode from "../types/nodes/TemplateNode";
 import isElementNode from "../utils/isElementNode";
 import isParentNode from "../utils/isParentNode";
@@ -70,6 +71,32 @@ function classifyNode(
 				`Unknown component or element: ${tagName}. Import it or define it in this file.`,
 				node.span.start,
 				node.span.end,
+			);
+			return;
+		}
+	}
+
+	if (node.type === "element" || node.tagName === "@element") {
+		checkElementBindings(node, status);
+	}
+}
+
+/** The &-bindings that an element supports */
+const elementBindings = ["&value", "&checked", "&group", "&ref"];
+
+/**
+ * Reports &-bindings that an element doesn't support (e.g. `&name={...}`), which
+ * would otherwise bind nothing and be rendered as a literal attribute.
+ * Components accept any &-binding, as it binds the prop of the same name.
+ */
+function checkElementBindings(node: ElementNode, status: ParseStatus): void {
+	for (const attribute of node.attributes) {
+		if (attribute.name.startsWith("&") && !elementBindings.includes(attribute.name)) {
+			addError(
+				status,
+				`Unknown binding on <${node.tagName}>: ${attribute.name}. Elements support ${elementBindings.join(", ")}`,
+				attribute.span.start,
+				attribute.span.end,
 			);
 		}
 	}

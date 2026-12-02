@@ -752,14 +752,14 @@ the usual trade-off of delegation.
 
 Two-way bindings use a leading `&`:
 
-| Syntax                          | Purpose                                                                                                                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `&value={$state.name}`          | Two-way value binding on `input`/`select`/`textarea` (number inputs coerce, and a cleared one sets `undefined`, so type the state `number \| undefined`; text inputs map to string). |
-| `&checked={$state.isAvailable}` | Two-way checkbox checked state.                                                                                                                                                      |
-| `&group={$state.picked}`        | Radio group: selecting a radio writes its `value` into `$state.picked`.                                                                                                              |
-| `&ref={var}`                    | DOM reference: assigns the element node to `var` on mount (usable in `$onmount`, `@render` after mount, handlers).                                                                   |
-| `&name={$state.value}`          | Two-way component prop binding — the attribute name is the prop to bind (see `$bind` above).                                                                                         |
-| `&{$state.name}`                | Shortcut for `&name={$state.name}`: binds the attribute named by the value's last part, like `{$state.width}` does for attributes. A bare `&name` with no value is an error.         |
+| Syntax                          | Purpose                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `&value={$state.name}`          | Two-way value binding on `input`/`select`/`textarea` (number inputs coerce, and a cleared one sets `undefined`, so type the state `number \| undefined`; text inputs map to string).                                                                                                    |
+| `&checked={$state.isAvailable}` | Two-way checkbox checked state.                                                                                                                                                                                                                                                         |
+| `&group={$state.picked}`        | Radio group: selecting a radio writes its `value` into `$state.picked`.                                                                                                                                                                                                                 |
+| `&ref={var}`                    | DOM reference: assigns the element node to `var` on mount (usable in `$onmount`, `@render` after mount, handlers).                                                                                                                                                                      |
+| `&name={$state.value}`          | Two-way component prop binding — the attribute name is the prop to bind (see `$bind` above).                                                                                                                                                                                            |
+| `&{$state.name}`                | Shortcut for `&name={$state.name}`: binds the attribute named by the value's last part, like `{$state.width}` does for attributes. A bare `&name` with no value is an error, as is a binding an element doesn't support (elements only take `&value`, `&checked`, `&group` and `&ref`). |
 
 ```torp
 <input &value={$state.text} />

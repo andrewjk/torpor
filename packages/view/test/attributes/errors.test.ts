@@ -80,3 +80,47 @@ export default function Test() {
 	expect(output.ok).toBe(false);
 	expect(output.errors.map((error) => error.message)).toContain("A binding can't be a spread");
 });
+
+test("an element binding that the element doesn't support", () => {
+	const input = `
+export default function Test() {
+	let $state = $watch({ name: "" });
+
+	@render {
+		<input &name={$state.name} />
+		<input &{$state.name} />
+		<input &value={$state.name} &checked={$state.name} />
+		<my-widget &name={$state.name} />
+	}
+}
+`;
+	const output = trimParsed(parse(input));
+	expect(output.ok).toBe(false);
+	const message = (tag: string) =>
+		`Unknown binding on <${tag}>: &name. Elements support &value, &checked, &group, &ref`;
+	expect(output.errors.map((error) => error.message)).toEqual([
+		message("input"),
+		message("input"),
+		message("my-widget"),
+	]);
+});
+
+test("a component accepts any binding", () => {
+	const input = `
+export default function Test() {
+	let $state = $watch({ name: "" });
+
+	@render {
+		<Child &name={$state.name} &{$state.name} />
+	}
+}
+
+function Child() {
+	@render {
+		<input &value={$props.name} />
+	}
+}
+`;
+	const output = trimParsed(parse(input));
+	expect(output.errors).toEqual([]);
+});
