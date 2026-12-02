@@ -330,9 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **A trailing comma after the `$props` parameter breaks codegen.**
-  `function A(\n\t$props: {…},\n)` emits `$props: {…},\n\t,\n\t_$context…`,
-  which doesn't parse. oxfmt adds that comma whenever the props type wraps.
 - **A user's `SlotRender` import collides with the generated one.** The
   compiler always adds `import { type SlotRender } from "@torpor/view"` (and
   `buildType.ts` does the same), so a `.torp` that imports `SlotRender` itself,

@@ -234,7 +234,9 @@ function parseComponentStart(status: ParseStatus) {
 	});
 	status.script.push({ script: "/* @params */", span: { start, end } });
 
-	current.params = status.source.substring(start, end);
+	// Drop a trailing comma (formatters add one when the params wrap), as the
+	// compiler appends its own params after these
+	current.params = status.source.substring(start, end).replace(/,\s*$/, "");
 	if (current.params.trim().length === 0) {
 		current.params = undefined;
 	}
