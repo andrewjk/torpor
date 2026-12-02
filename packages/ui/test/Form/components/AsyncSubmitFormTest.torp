@@ -1,0 +1,11 @@
+import { Form } from "../../../src/Form/index";
+
+export default function AsyncSubmitFormTest($props: {
+	onsubmit: (e: SubmitEvent) => Promise<boolean | void>;
+}) {
+	@render {
+		<Form action="/delete" onsubmit={$props.onsubmit}>
+			<button>Delete</button>
+		</Form>
+	}
+}

@@ -121,13 +121,21 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 		// Dispatch the submit event for the user to handle
 		if ($props?.onsubmit) {
 			let userSubmit = $props.onsubmit(e);
+			// Whether the handler opted out by preventing the default itself.
+			// When the default was already prevented (async validation) we
+			// can't tell, so only its return value counts
+			let userPrevented = !prePrevented && e.defaultPrevented;
 			if (userSubmit instanceof Promise) {
+				// The browser's own submission would go ahead at the first
+				// `await`, before the handler has answered, so stop it now and
+				// send the form afterwards if the handler lets it through
+				if (!prePrevented) {
+					e.preventDefault();
+					prePrevented = true;
+				}
 				userSubmit = await userSubmit;
 			}
-			// When the default was already prevented (async validation) we
-			// can't use `defaultPrevented` to see if the handler opted out, so
-			// only its return value counts
-			proceed = userSubmit !== false && (prePrevented || !e.defaultPrevented);
+			proceed = userSubmit !== false && !userPrevented;
 		}
 
 		// If the user handled the submit, don't continue
