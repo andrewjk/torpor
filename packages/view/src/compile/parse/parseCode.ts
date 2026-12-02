@@ -531,6 +531,7 @@ function parseComponentEnd(status: ParseStatus) {
 	const usageRanges = codeRanges(usageSource);
 	current.props = getPropsUsage(usageSource, usageRanges);
 	current.contextProps = getContextUsage(usageSource, usageRanges);
+	current.usesSlots = getSlotsUsage(usageSource, usageRanges);
 
 	// If the top-level element is <html> and there is whitespace after it,
 	// delete the whitespace, as that's what browsers seem to do. It may be
@@ -545,6 +546,19 @@ function parseComponentEnd(status: ParseStatus) {
 	}
 
 	status.marker = status.i;
+}
+
+/**
+ * Whether the compiled output reads `$slots`, e.g. `$slots?.render` in a
+ * script or a control statement, so the param is declared even without a
+ * `<slot>` element. A following `:` is a (re)declaration or type annotation,
+ * and a following `<` is text in markup, neither of which count.
+ */
+function getSlotsUsage(source: string, ranges: [number, number][]): boolean {
+	for (let match of source.matchAll(/(?<![\w$])\$slots(?![\w$])(?!\s*:)(?!<)/g)) {
+		if (isInCode(ranges, match.index!)) return true;
+	}
+	return false;
 }
 
 /**

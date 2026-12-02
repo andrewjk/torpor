@@ -173,7 +173,7 @@ function buildServerTemplate(
 						? "$context"
 						: "_$context"
 				}?: Record<PropertyKey, any>`,
-				`${current.slotProps?.length ? "$slots" : "_$slots"}?: Record<string, ServerSlotRender>`,
+				`${current.slotProps?.length || current.usesSlots ? "$slots" : "_$slots"}?: Record<string, ServerSlotRender>`,
 			];
 			b.append(params.join(",\n") + ",");
 		} else if (chunk.script === ") /* @return_type */ {") {

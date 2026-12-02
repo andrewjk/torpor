@@ -218,7 +218,7 @@ function buildTemplate(
 						? "$context"
 						: "_$context"
 				}?: Record<PropertyKey, any>,
-				${current.slotProps?.length ? "$slots" : "_$slots"}?: Record<string, SlotRender>,
+				${current.slotProps?.length || current.usesSlots ? "$slots" : "_$slots"}?: Record<string, SlotRender>,
 				${current.markup ? "$parent" : "_$parent"}?: ParentNode,
 				${current.markup ? "$anchor" : "_$anchor"}?: Node | null,`);
 		} else if (chunk.script === ") /* @return_type */ {") {

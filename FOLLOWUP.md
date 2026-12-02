@@ -330,12 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **`$slots` is only declared beside a `<slot>`.** A component that reads
-  `$slots` in its script or in a markup expression, but has no `<slot>`
-  element, gets the parameter as `_$slots`, so `$slots` is undefined at
-  runtime (and `$slots?.x` silently reads a global, if any). Usage anywhere
-  should count. Workaround: a dead `@if ($slots?.__never) { <slot /> }` in
-  about 300 components (`false` broke TypeScript's narrowing).
 - **Slots can't be forwarded to a child in a template.** There's no way to say
   "render this child with my `$slots`" (Svelte passes snippets as props).
   Workarounds: `src/part/Part.ts` is a plain function that merges a `slots`

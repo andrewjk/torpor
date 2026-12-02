@@ -32,4 +32,6 @@ export default interface TemplateComponent {
 	contextProps?: string[];
 	/** $slot props that are used in the component's function */
 	slotProps?: string[];
+	/** Whether the component's script or markup expressions read `$slots` */
+	usesSlots?: boolean;
 }
