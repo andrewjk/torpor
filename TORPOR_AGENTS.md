@@ -432,6 +432,20 @@ $bind($state, $props, "name", "age");
 Returns the raw target object behind a proxy (or the value itself if not a
 proxy). Useful when passing a proxied object to code that must not be proxied.
 
+### `$raw(object)`
+
+Marks a plain object or array so `$watch` never proxies it, and returns it.
+Use it for objects a proxy would break, like a library's instances kept in
+state or passed in props: identity checks, internal maps and private state keep
+working. Replacing the property that holds it is still reactive; changes inside
+it are not. The object itself isn't changed (it's remembered in a `WeakSet`).
+Unlike `$unwrap`, which only gets the target out of a proxy, this stops it
+being wrapped again the next time it's read from watched state.
+
+```torp
+const $state = $watch({ editor: $raw(createEditor()) });
+```
+
 ### Dates, Maps, Sets and URLs
 
 `$watch` supports exact `Date`, `Map`, `Set`, `URL` and `URLSearchParams`

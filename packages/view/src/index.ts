@@ -62,6 +62,7 @@ import $rest from "./watch/$rest";
 import $refresh from "./watch/$refresh";
 import $run from "./watch/$run";
 import $stream from "./watch/$stream";
+import $raw from "./watch/$raw";
 import $unwrap from "./watch/$unwrap";
 import $watch from "./watch/$watch";
 
@@ -91,6 +92,7 @@ export {
 	$onmount,
 	$stream,
 	$unwrap,
+	$raw,
 	$peek,
 	$batch,
 	$id,

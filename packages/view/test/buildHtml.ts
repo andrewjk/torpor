@@ -55,6 +55,7 @@ export default async function buildHtml(
 	let code = `(function (t_fmt, t_fmt_raw, t_attr, t_attr_if, t_class, t_style) {
 const $watch = (obj: Record<PropertyKey, any>) => obj;
 const $unwrap = (obj: Record<PropertyKey, any>) => obj;
+const $raw = (obj: Record<PropertyKey, any>) => obj;
 const $run = (fn: Function) => null;
 const $onmount = (fn: Function) => null;
 ${

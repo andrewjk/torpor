@@ -135,8 +135,8 @@ export default function Component() {
 
 		<h2>Other functions</h2>
 		<p>
-			Occasionally, you may also need to use the <code>$unwrap</code>, <code>$peek</code>
-			or <code>$batch</code> functions, all of which are automatically imported into your
+			Occasionally, you may also need to use the <code>$unwrap</code>, <code>$raw</code>,
+			<code>$peek</code> or <code>$batch</code> functions, all of which are automatically imported into your
 			component if used.
 		</p>
 
@@ -144,6 +144,13 @@ export default function Component() {
 			The <code>$unwrap</code> function returns the underlying object from a state object
 			created with $watch. It may be handy when passing a state object to an external
 			function that doesn't like to deal with Proxy objects.
+		</p>
+
+		<p>
+			The <code>$raw</code> function marks an object so that $watch never wraps it, and
+			returns it. Use it for objects that break when proxied, like a library's instances
+			kept in state or passed in props. Replacing the object is still reactive, but changes
+			inside it are not.
 		</p>
 
 		<p>

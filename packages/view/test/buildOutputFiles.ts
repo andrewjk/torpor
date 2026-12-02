@@ -146,6 +146,7 @@ const importsMap: Record<string, string> = {
 	'import { t_run_await } from "@torpor/view";':
 		'import t_run_await from "../../../../src/render/runAwait";',
 	'import { $unwrap } from "@torpor/view";': 'import $unwrap from "../../../../src/watch/$unwrap";',
+	'import { $raw } from "@torpor/view";': 'import $raw from "../../../../src/watch/$raw";',
 	'import { $peek } from "@torpor/view";': 'import $peek from "../../../../src/watch/$peek";',
 	'import { t_spread } from "@torpor/view";':
 		'import t_spread from "../../../../src/render/spreadAttributes";',
@@ -232,6 +233,7 @@ const importsMap: Record<string, string> = {
 		'import $onmount from "../../../../src/ssr/$serverOnmount";',
 	'import { $unwrap } from "@torpor/view/ssr";':
 		'import $unwrap from "../../../../src/ssr/$serverUnwrap";',
+	'import { $raw } from "@torpor/view/ssr";': 'import $raw from "../../../../src/ssr/$serverRaw";',
 	'import { $peek } from "@torpor/view/ssr";':
 		'import $peek from "../../../../src/ssr/$serverPeek";',
 	'import { $batch } from "@torpor/view/ssr";':

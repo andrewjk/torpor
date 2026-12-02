@@ -1,3 +1,6 @@
+/** Objects marked with `$raw`, which are never proxied */
+export const rawObjects: WeakSet<object> = new WeakSet();
+
 /**
  * Whether `$watch`/`deepWrap` can proxy this value.
  *
@@ -6,7 +9,7 @@
  * instances, array/collection subclasses, RegExp, typed arrays, promises, DOM
  * nodes, weak collections, and any frozen/non-extensible object -- is treated
  * as an opaque value: it is returned unchanged, and only replacing the
- * property that holds it is reactive.
+ * property that holds it is reactive. So is anything marked with `$raw`.
  */
 export default function isWrappable(value: any): boolean {
 	if (value === null || typeof value !== "object") return false;
@@ -24,5 +27,8 @@ export default function isWrappable(value: any): boolean {
 	}
 	// Plain objects/arrays only: subclasses can have their own methods or
 	// private state, which a proxy would break
-	return proto === Object.prototype || proto === null || proto === Array.prototype;
+	return (
+		(proto === Object.prototype || proto === null || proto === Array.prototype) &&
+		!rawObjects.has(value)
+	);
 }

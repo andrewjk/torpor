@@ -29,6 +29,7 @@ const importsMap: Record<string, string> = {
 	fromServer: 'import { fromServer } from "${folder}";',
 	fromWebSocket: 'import { fromWebSocket } from "${folder}";',
 	$unwrap: 'import { $unwrap } from "${folder}";',
+	$raw: 'import { $raw } from "${folder}";',
 	$peek: 'import { $peek } from "${folder}";',
 	$rest: 'import { $rest } from "${folder}";',
 	$id: 'import { $id } from "${folder}";',
@@ -175,6 +176,7 @@ function buildTemplate(
 	if (/\bfromServer\b/.test(scriptCode)) imports.add("fromServer");
 	if (/\bfromWebSocket\b/.test(scriptCode)) imports.add("fromWebSocket");
 	if (/\$unwrap\b/.test(scriptCode)) imports.add("$unwrap");
+	if (/\$raw\b/.test(scriptCode)) imports.add("$raw");
 	if (/\$peek\b/.test(scriptCode)) imports.add("$peek");
 	if (/\$rest\b/.test(scriptCode)) imports.add("$rest");
 	if (/\$id\b/.test(scriptCode)) imports.add("$id");

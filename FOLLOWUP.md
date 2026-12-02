@@ -330,16 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **`$watch` deep-wraps plain objects passed as props.** Library objects that
-  are plain objects (UI SDK's core handles and parts) break when proxied:
-  identity checks and internal maps stop working. Workaround: `opaque()` in
-  `src/use-primitive.ts` gives them a class prototype, which `isWrappable`
-  skips. A non-extensible object is skipped too, but that also stops the
-  library adding properties. A `$raw(obj)` could add the object to a
-  module-level `WeakSet` that `isWrappable` checks after its prototype test.
-  That leaves the object untouched (unlike Vue's `markRaw`, which sets a
-  `__v_skip` property) and costs one lookup per plain object. Since the
-  prototype trick already works, this is a nicety, not a gap.
 - **A throwing mount may leave later mounts broken (suspected).** In the smoke
   test, one component that threw during mount (a `Part` without props) made
   every later mount in the same file fail, as if the render state (active

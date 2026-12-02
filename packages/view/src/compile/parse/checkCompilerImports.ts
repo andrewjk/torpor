@@ -16,6 +16,7 @@ const COMPILER_VALUES = new Set([
 	"$onmount",
 	"$peek",
 	"$pending",
+	"$raw",
 	"$refresh",
 	"$rest",
 	"$run",

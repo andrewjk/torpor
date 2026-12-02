@@ -24,6 +24,7 @@ import $rest from "./watch/$rest";
 import $refresh from "./ssr/$serverRefresh";
 import $run from "./ssr/$serverRun";
 import $stream from "./ssr/$serverStream";
+import $raw from "./ssr/$serverRaw";
 import $unwrap from "./ssr/$serverUnwrap";
 import $watch from "./ssr/$serverWatch";
 import runServerAwait from "./ssr/runServerAwait";
@@ -45,6 +46,7 @@ export {
 	$onmount,
 	$stream,
 	$unwrap,
+	$raw,
 	$peek,
 	$batch,
 	$async,
