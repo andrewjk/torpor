@@ -323,3 +323,59 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
+
+### Enhancements found porting UI SDK to Torpor
+
+Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
+workarounds for the gaps below. Each workaround is in that repo, so it shows
+what fixing the gap would remove. They're meant to be done together.
+
+- **`$slots` is only declared beside a `<slot>`.** A component that reads
+  `$slots` in its script or in a markup expression, but has no `<slot>`
+  element, gets the parameter as `_$slots`, so `$slots` is undefined at
+  runtime (and `$slots?.x` silently reads a global, if any). Usage anywhere
+  should count. Workaround: a dead `@if ($slots?.__never) { <slot /> }` in
+  about 300 components (`false` broke TypeScript's narrowing).
+- **Slots can't be forwarded to a child in a template.** There's no way to say
+  "render this child with my `$slots`" (Svelte passes snippets as props).
+  Workarounds: `src/part/Part.ts` is a plain function that merges a `slots`
+  prop into the slots it calls `PartView` with, and `src/forward-slots.ts`
+  wraps a component the same way. Something like `<Child {...$slots}>` or a
+  `slots={…}` prop the compiler understands would remove both.
+- **Components held in local consts or props aren't tags.** Only imported
+  names are recognized, so `const Week = forwardSlots(CalendarWeek)` or
+  `$props.Segment` need `<@component self={…}>`. Capitalized local bindings
+  could be treated as components.
+- **`onmount` isn't applied from spreads.** `t_spread` excludes `onmount`, so
+  a `render` fill can't receive an attach function through `{...$slot.props}`;
+  it has to be passed separately (`onmount={$slot.attach}`). Svelte's
+  `{@attach}` travels in spreads.
+- **Text directly in a control block is an error.** `@if (x) { Some text }`
+  needs `<>Some text</>`. Allowing bare text (as a text node) would match how
+  it reads.
+- **A trailing comma after the `$props` parameter breaks codegen.**
+  `function A(\n\t$props: {…},\n)` emits `$props: {…},\n\t,\n\t_$context…`,
+  which doesn't parse. oxfmt adds that comma whenever the props type wraps.
+- **A user's `SlotRender` import collides with the generated one.** The
+  compiler adds `import { type SlotRender } from "@torpor/view"`, so a `.torp`
+  that imports `SlotRender` itself gets a duplicate identifier (worked around
+  with `SlotRender as Fill`). The generated import could use an alias.
+- **`$watch` deep-wraps plain objects passed as props.** Library instances
+  that are plain objects (UI SDK's core handles and parts) break when proxied:
+  private fields, identity checks and internal maps stop working. Workaround:
+  `opaque()` in `src/use-primitive.ts` gives them a class prototype so
+  `isWrappable` skips them. A `$raw(obj)` / mark-raw API would say this
+  directly.
+- **A throwing mount may leave later mounts broken (suspected).** In the smoke
+  test, one component that threw during mount (a `Part` without props) made
+  every later mount in the same file fail, as if the render state (active
+  region, hydration cursor) wasn't reset after the error. Not reduced to a
+  repro yet.
+- **No built-in portal.** UI SDK moves popups into a container itself
+  (`portalTo` in `src/popup.ts`: a placeholder comment, then moving the
+  element back before its region clears). An optional `<@portal to={el}>`
+  that cooperates with region clearing would make this safe for any library.
+- **`setDynamicElement` replaces the element even when the tag is
+  unchanged.** If its `$run` re-runs with the same tag, the element is
+  recreated and its children moved, which is wasted work and drops state on
+  the old element. It could return early when `el.tagName` already matches.
