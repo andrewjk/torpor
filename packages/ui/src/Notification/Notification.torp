@@ -9,7 +9,7 @@ interface NotificationProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** Whether the notification is visible */
-	visible: Bindable<boolean | undefined>;
+	visible?: Bindable<boolean | undefined>;
 	/** The duration, in milliseconds, to keep the notification visible */
 	duration?: number;
 	/** Raised when the notification has closed, either after the duration has elapsed, or when the user has pressed the close button */

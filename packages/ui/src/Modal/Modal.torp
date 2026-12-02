@@ -12,7 +12,7 @@ interface ModalProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** Whether the modal is visible  */
-	visible: Bindable<boolean | undefined>;
+	visible?: Bindable<boolean | undefined>;
 	/** Raised when the modal has opened */
 	onopen?: () => void;
 	/** Raised when the modal has closed */

@@ -13,7 +13,7 @@ interface DrawerProps {
 	/** Whether the drawer is modal. If true, an overlay should be supplied to obscure outside content, and only the drawer content will be visible to screen readers  */
 	modal?: boolean;
 	/** Whether the drawer is visible  */
-	visible: Bindable<boolean | undefined>;
+	visible?: Bindable<boolean | undefined>;
 	/** Which side of the window to show the drawer from */
 	position?: "left" | "right" | "top" | "bottom";
 	/** Raised when the drawer has opened */

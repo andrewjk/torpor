@@ -19,7 +19,7 @@ interface CommandPaletteProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** Whether the palette is visible */
-	visible: Bindable<boolean | undefined>;
+	visible?: Bindable<boolean | undefined>;
 	/** The commands that the user can choose from */
 	commands: Command[];
 	/** Text to display in the input when it is empty */

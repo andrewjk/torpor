@@ -12,7 +12,7 @@ interface ContextualProps {
 	/** Whether the contextual is modal */
 	modal?: boolean;
 	/** Whether the contextual is visible */
-	visible: Bindable<boolean | undefined>;
+	visible?: Bindable<boolean | undefined>;
 	/** The element to anchor this contextual to, as an alternative to supplying a ContextualTrigger */
 	anchor?: HTMLElement;
 	/** The position to display this contextual at */

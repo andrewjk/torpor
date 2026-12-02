@@ -9,7 +9,7 @@ interface NavMenuPopoutProps {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/** Whether the popout is visible */
-	visible: Bindable<boolean | undefined>;
+	visible?: Bindable<boolean | undefined>;
 	/** Raised when the popout has opened */
 	onopen?: () => void;
 	/** Raised when the popout has closed */
