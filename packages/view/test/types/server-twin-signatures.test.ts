@@ -30,6 +30,7 @@ export type _Pending = Assert<Equal<typeof client.$pending, typeof server.$pendi
 export type _Refresh = Assert<Equal<typeof client.$refresh, typeof server.$refresh>>;
 export type _Id = Assert<Equal<typeof client.$id, typeof server.$id>>;
 export type _Rest = Assert<Equal<typeof client.$rest, typeof server.$rest>>;
+export type _IsServer = Assert<Equal<typeof client.isServer, typeof server.isServer>>;
 
 test("server primitives mirror the client signatures", () => {
 	// The `_X` aliases above are the actual check (compile-time). Keep a small
@@ -37,4 +38,6 @@ test("server primitives mirror the client signatures", () => {
 	expect(typeof server.$watch).toBe("function");
 	expect(typeof server.$run).toBe("function");
 	expect(typeof server.$refresh).toBe("function");
+	expect(client.isServer).toBe(false);
+	expect(server.isServer).toBe(true);
 });

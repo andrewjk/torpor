@@ -74,6 +74,13 @@ export {
 	AUTO_CLOSEABLE,
 };
 
+/**
+ * Whether this is the server runtime: `true` here, `false` from the client
+ * `@torpor/view`. For shared `.ts` helpers that need to know where they're
+ * running.
+ */
+export const isServer: boolean = true;
+
 // Client-only exports, stubbed so client-compiled code (or shared helpers that
 // import the main entry) resolves in a server bundle and fails loudly if
 // actually invoked

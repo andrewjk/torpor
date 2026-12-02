@@ -219,6 +219,20 @@ comment at the start of the component's HTML, which hydration reads back and
 removes. A component mounted on the client counts its own (`t-c0`, …). Two
 separate server renders on one page would count from the same start.
 
+### `isServer`
+
+`true` in the server runtime and `false` on the client, for shared `.ts`
+helpers that need to know where they're running. The server build resolves
+`@torpor/view` to its server runtime (`@torpor/view/ssr`), so a helper that
+imports it gets the right value, even in a server render with DOM globals
+(jsdom, happy-dom), where `typeof document` would say otherwise:
+
+```ts
+import { isServer } from "@torpor/view";
+
+const attrs = () => (isServer ? serverAttrs() : undefined);
+```
+
 ### `$cache(fn)`
 
 Memoizes a computed inside a getter. Only valid inside a getter (the compiler

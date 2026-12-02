@@ -71,6 +71,13 @@ export { mount, hydrate, unmount, fillLayoutSlot, clearLayoutSlot };
 // For host frameworks (e.g. @torpor/build's base path)
 export { setUrlRewriter };
 
+/**
+ * Whether this is the server runtime: `false` here, `true` from
+ * `@torpor/view/ssr`, which the server build resolves `@torpor/view` to. For
+ * shared `.ts` helpers that need to know where they're running.
+ */
+export const isServer: boolean = false;
+
 // Functions for the user that can be called from components
 export {
 	$watch,
