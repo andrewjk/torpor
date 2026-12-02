@@ -20,13 +20,28 @@ export function findConfigFile(folder: string): string {
  * correctly. Kept separate from the app's dev server: the config is loaded
  * before that server exists.
  */
-export function createConfigVite(): Promise<ViteDevServer> {
-	return createViteServer({
-		server: { middlewareMode: true },
-		appType: "custom",
-		resolve: { tsconfigPaths: true },
-		optimizeDeps: { noDiscovery: true },
-	});
+export async function createConfigVite(): Promise<ViteDevServer> {
+	// Creating a Vite dev server sets `process.env.NODE_ENV` to "development"
+	// when it isn't set. A `tb --build` that follows in the same process would
+	// inherit it, so its client and server builds would resolve dependencies'
+	// `development` export conditions and keep their development branches.
+	// Put back what was there, so each later Vite server or build picks its own
+	// default (or uses the user's own NODE_ENV).
+	const nodeEnv = process.env.NODE_ENV;
+	try {
+		return await createViteServer({
+			server: { middlewareMode: true },
+			appType: "custom",
+			resolve: { tsconfigPaths: true },
+			optimizeDeps: { noDiscovery: true },
+		});
+	} finally {
+		if (nodeEnv === undefined) {
+			delete process.env.NODE_ENV;
+		} else {
+			process.env.NODE_ENV = nodeEnv;
+		}
+	}
 }
 
 /**
