@@ -882,6 +882,20 @@ function List() {
 }
 ```
 
+**Forwarding slots** to a child with `$slots={…}`. The component reads its own
+slots as `$slots` (also in its script, like `$slots?.header`), and passes them
+on. Fills written inside the child's tag win over forwarded ones:
+
+```torp
+function Card() {
+	@render {
+		<Panel $slots={$slots}>
+			<fill name="footer">The card's own footer</fill>
+		</Panel>
+	}
+}
+```
+
 ### `self` recursion
 
 A component can render itself; `@if` guards termination:

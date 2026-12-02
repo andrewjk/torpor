@@ -330,16 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **Slots can't be forwarded to a child in a template.** There's no way to say
-  "render this child with my `$slots`" (Svelte passes snippets as props).
-  Workarounds: `src/part/Part.ts` is a plain function that merges a `slots`
-  prop into the slots it calls `PartView` with, and `src/forward-slots.ts`
-  wraps a component the same way. Something like `<Child {...$slots}>` or a
-  `slots={…}` prop the compiler understands would remove both.
-- **Components held in local consts or props aren't tags.** Only imported
-  names are recognized, so `const Week = forwardSlots(CalendarWeek)` or
-  `$props.Segment` need `<@component self={…}>`. Capitalized local bindings
-  could be treated as components.
 - **`onmount` isn't applied from spreads.** `t_spread` excludes `onmount`, so
   a `render` fill can't receive an attach function through `{...$slot.props}`;
   it has to be passed separately (`onmount={$slot.attach}`). Svelte's

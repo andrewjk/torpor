@@ -131,5 +131,26 @@ export default function App() {
 }
 `}
 		/>
+
+		<h2>Forwarding slots</h2>
+		<p>
+			A component reads the slots it was given as <code>$slots</code>, in its script or its
+			markup, and can pass them on to a child with <code>$slots=&#123;$slots&#125;</code>.
+			Fills written inside the child's tag win over forwarded ones:
+		</p>
+		<CodePreview
+			code={`
+// Card.torp
+import Panel from "./Panel.torp"
+
+export default function Card() {
+	@render {
+		<Panel $slots={$slots}>
+			<fill name="footer">The card's own footer</fill>
+		</Panel>
+	}
+}
+`}
+		/>
 	}
 }

@@ -28,8 +28,13 @@ export default function buildComponentNode(
 
 	// TODO: map params to props
 
+	// A `$slots={…}` attribute forwards slots (e.g. the component's own
+	// `$slots`) to the child, under any fills written inside its tag
+	const forwardAttribute = node.attributes.find((a) => a.name === "$slots" && a.value != null);
+	const attributes = node.attributes.filter((a) => a.name !== "$slots");
+
 	// Props
-	const componentHasProps = node.attributes.length || root;
+	const componentHasProps = attributes.length || root;
 	// A component used with no attributes still gets a props object, as its
 	// `$props` type says it always has one
 	const propsName = componentHasProps ? nextVarName("props", status) : "{}";
@@ -58,7 +63,7 @@ export default function buildComponentNode(
 		let spreadIndex = 0;
 		const spreads: typeof props = [];
 
-		for (let { name, value, reactive, fullyReactive, span } of node.attributes) {
+		for (let { name, value, reactive, fullyReactive, span } of attributes) {
 			if (value != null && isSpreadAttribute(name)) {
 				// Spreads go first in the props object, so that explicit props
 				// win, and a run keeps the spread's keys up to date
@@ -195,10 +200,21 @@ export default function buildComponentNode(
 	}
 
 	// Slots
-	const componentHasSlots = node.children.length;
+	const componentHasSlots = node.children.length || forwardAttribute;
 	const slotsName = componentHasSlots ? nextVarName("slots", status) : "undefined";
 	if (componentHasSlots) {
-		b.append(`const ${slotsName}: Record<string, SlotRender> = {};`);
+		if (forwardAttribute) {
+			addMappedText(
+				`const ${slotsName}: Record<string, SlotRender> = { ...(`,
+				forwardAttribute.value!,
+				") };",
+				forwardAttribute.span,
+				status,
+				b,
+			);
+		} else {
+			b.append(`const ${slotsName}: Record<string, SlotRender> = {};`);
+		}
 		for (let slot of node.children) {
 			if (isSpecialNode(slot) && (slot.tagName === "fill" || slot.tagName === "filldef")) {
 				const nameAttribute = slot.attributes.find((a) => a.name === "name");
