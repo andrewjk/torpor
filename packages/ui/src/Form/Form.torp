@@ -23,7 +23,10 @@ interface FormProps<Data = Record<string, any>> {
 	 * inputs. This will be automatically set unless overridden
 	 */
 	enctype?: string;
-	/** The schema validator to use for this form */
+	/**
+	 * The schema validator to use for this form. It replaces the browser's own
+	 * validation (`required`, `type="email"` etc.), which applies without one
+	 */
 	schema?: StandardSchemaV1;
 	onsubmit?: (e: SubmitEvent) => boolean | void | Promise<boolean | void>;
 }
@@ -170,7 +173,7 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 			method={$props?.method ?? "POST"}
 			enctype={$props?.enctype ?? ($state.hasFile ? "multipart/form-data" : undefined)}
 			onsubmit={handleSubmit}
-			onmount={(e) => e.novalidate = true }
+			novalidate={$props?.schema ? true : undefined}
 		>
 			<slot />
 		</form>

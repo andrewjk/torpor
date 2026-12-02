@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { mount } from "@torpor/view";
 import { expect, test } from "vite-plus/test";
 import AsyncFormTest from "./components/AsyncFormTest.torp";
+import FormComponent from "../../src/Form/Form.torp";
 import Form from "./components/FormTest.torp";
 
 test("Form", async () => {
@@ -69,4 +70,19 @@ test("Invalid async submit is prevented synchronously", async () => {
 	// The async validation resolves and shows the field error
 	await Promise.resolve();
 	expect(queryByText(container, "Name is required!")).not.toBeNull();
+});
+
+test("A form without a schema keeps the browser's own validation", () => {
+	const container = document.createElement("div");
+	mount(container, FormComponent, {});
+
+	// Nothing else validates it, so `required`, `type="email"` etc. must work
+	expect(container.querySelector("form")).not.toHaveAttribute("novalidate");
+});
+
+test("A form with a schema replaces the browser's own validation", () => {
+	const container = document.createElement("div");
+	mount(container, Form);
+
+	expect(container.querySelector("form")).toHaveAttribute("novalidate");
 });
