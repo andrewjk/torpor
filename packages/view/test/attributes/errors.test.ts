@@ -48,3 +48,35 @@ export default function Test() {
 	expect(output.errors.length).toBe(1);
 	expect(output.errors[0].message).toBe("Unclosed non-void element: a");
 });
+
+test("a binding without a value", () => {
+	const input = `
+export default function Test() {
+	@render {
+		<Child &value />
+		<input &value>
+	}
+}
+`;
+	const output = trimParsed(parse(input));
+	expect(output.ok).toBe(false);
+	expect(
+		output.errors.map((error) => error.message).filter((message) => message.includes("binding")),
+	).toEqual([
+		"A binding needs a value e.g. `&value={$state.value}` or `&{$state.value}`",
+		"A binding needs a value e.g. `&value={$state.value}` or `&{$state.value}`",
+	]);
+});
+
+test("a binding shortcut can't be a spread", () => {
+	const input = `
+export default function Test() {
+	@render {
+		<Child &{...rest} />
+	}
+}
+`;
+	const output = trimParsed(parse(input));
+	expect(output.ok).toBe(false);
+	expect(output.errors.map((error) => error.message)).toContain("A binding can't be a spread");
+});

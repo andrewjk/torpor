@@ -759,6 +759,7 @@ Two-way bindings use a leading `&`:
 | `&group={$state.picked}`        | Radio group: selecting a radio writes its `value` into `$state.picked`.                                                                                                              |
 | `&ref={var}`                    | DOM reference: assigns the element node to `var` on mount (usable in `$onmount`, `@render` after mount, handlers).                                                                   |
 | `&name={$state.value}`          | Two-way component prop binding — the attribute name is the prop to bind (see `$bind` above).                                                                                         |
+| `&{$state.name}`                | Shortcut for `&name={$state.name}`: binds the attribute named by the value's last part, like `{$state.width}` does for attributes. A bare `&name` with no value is an error.         |
 
 ```torp
 <input &value={$state.text} />
@@ -767,6 +768,7 @@ Two-way bindings use a leading `&`:
 <select &value={$state.selected}>...</select>
 <input &ref={inputElement} />
 <BindText &name={$state.name} />
+<BindText &{$state.name} />
 ```
 
 ### `onmount`

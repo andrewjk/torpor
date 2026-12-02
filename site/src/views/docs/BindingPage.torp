@@ -103,6 +103,14 @@ function NameInput($props: { name?: string }) {
 			When $state.name is changed inside the component, the new value is written back
 			to the parent's $state.name, and vice versa.
 		</p>
+		<p>
+			When the bound value's name matches the attribute, there's a shortcut that names
+			the attribute after the last part of the value, the same as <code>{"{$state.width}"}</code>
+			does for an ordinary attribute: <code>{"&{$state.name}"}</code> is the same as{" "}
+			<code>{"&name={$state.name}"}</code>, and <code>{"&{$state.value}"}</code> on an input
+			is the same as <code>{"&value={$state.value}"}</code>. A binding always needs a value,
+			so a bare <code>&name</code> is an error.
+		</p>
 
 		<h2>Element binding</h2>
 		<p>

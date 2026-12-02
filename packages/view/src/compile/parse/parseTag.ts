@@ -93,6 +93,13 @@ function parseTagAttributes(status: ParseStatus): Attribute[] {
 function parseAttribute(status: ParseStatus): Attribute {
 	let valueStart = status.i;
 	let valueEnd = status.i;
+	// A binding shortcut (`&{$state.value}`) binds the property named by the
+	// expression's last part, like `&value={$state.value}`
+	let bindShortcut = accept("&{", status, false);
+	if (bindShortcut) {
+		accept("&", status);
+		valueStart = valueEnd = status.i;
+	}
 	// A spread or shortcut (`{...attrs}`, `{width}`) is read as a whole
 	// expression, which may have spaces in it, like `{...attrs(a, b)}`
 	let name = accept("{", status)
@@ -141,6 +148,21 @@ function parseAttribute(status: ParseStatus): Attribute {
 			name = name.substring(0, name.length - 1);
 		}
 		reactive = fullyReactive = true;
+	}
+
+	if (bindShortcut) {
+		if (name.startsWith("...")) {
+			addError(status, `A binding can't be a spread`, valueStart, valueEnd);
+		}
+		name = "&" + name;
+	} else if (name.startsWith("&") && value == null) {
+		// A bare `&value` would otherwise be rendered as a literal attribute
+		addError(
+			status,
+			`A binding needs a value e.g. \`${name}={$state.${name.substring(1)}}\` or \`&{$state.${name.substring(1)}}\``,
+			valueStart,
+			status.i,
+		);
 	}
 
 	if (value != null && reactive && value.startsWith("...") && name !== value) {

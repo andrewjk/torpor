@@ -323,3 +323,12 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
+
+### An unknown element binding is rendered as an attribute
+
+On an element, only `&value`, `&checked`, `&group` and `&ref` bind
+anything (see `buildElementNode`); any other `&name={expr}` (e.g.
+`<input &name={$props.name}>`, or `<input &{$props.name}>` with the new
+shortcut) compiles to `t_attribute(el, "&name", expr)`, so it silently binds
+nothing and puts an `&name` attribute on the element. The compiler (and
+`tb --check`) should reject it, listing the bindings the element supports.
