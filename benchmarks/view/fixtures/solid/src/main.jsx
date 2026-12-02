@@ -26,10 +26,14 @@ const random = (max) => (Math.random() * max) | 0;
 function buildData(count) {
 	const data = new Array(count);
 	for (let i = 0; i < count; i++) {
-		data[i] = {
-			id: nextId++,
-			label: `${A[random(A.length)]} ${C[random(C.length)]} ${N[random(N.length)]}`,
-		};
+		// Each row's label is a signal, as in the js-framework-benchmark Solid
+		// fixture: <For> keys rows by object identity, so `update` must change
+		// labels in place rather than replace row objects (which would rebuild
+		// those rows instead of updating their text).
+		const [label, setLabel] = createSignal(
+			`${A[random(A.length)]} ${C[random(C.length)]} ${N[random(N.length)]}`,
+		);
+		data[i] = { id: nextId++, label, setLabel };
 	}
 	return data;
 }
@@ -45,15 +49,13 @@ function commit(update, nextSelected = selected()) {
 const run = () => commit(buildData(1000), 0);
 const runLots = () => commit(buildData(10000), 0);
 const add = () => commit((data) => data.concat(buildData(1000)));
-const update = () =>
-	commit((data) => {
-		const out = data.slice();
-		for (let i = 0; i < out.length; i += 10) {
-			const row = out[i];
-			out[i] = { id: row.id, label: row.label + ' !!!' };
-		}
-		return out;
-	});
+const update = () => {
+	const data = rows();
+	for (let i = 0; i < data.length; i += 10) {
+		const row = data[i];
+		row.setLabel(row.label() + ' !!!');
+	}
+};
 const clear = () => commit([], 0);
 const swapRows = () =>
 	commit((data) => {
@@ -126,7 +128,7 @@ const Row = (props) => (
 	<tr class={props.selected ? 'danger' : ''}>
 		<td class="col-md-1">{props.item.id}</td>
 		<td class="col-md-4">
-			<a onClick={() => select(props.item.id)}>{props.item.label}</a>
+			<a onClick={() => select(props.item.id)}>{props.item.label()}</a>
 		</td>
 		<td class="col-md-1">
 			<a onClick={() => remove(props.item.id)}>
