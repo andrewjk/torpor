@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.24
+
+<sub>2026-12-02</sub>
+
+- _(patch)_ Updated dependency `@torpor/view` v1.6.0
+
 ## 1.0.23
 
 <sub>2026-12-02</sub>

@@ -1,5 +1,11 @@
 # @torpor/view
 
+## 1.6.0
+
+<sub>2026-12-02</sub>
+
+- _(minor)_ Feat: add isServer, true in the server runtime and false on the client
+
 ## 1.5.1
 
 <sub>2026-12-02</sub>
