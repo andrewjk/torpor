@@ -278,6 +278,9 @@ export default function buildComponentNode(
 	const renderParams = `${propsName}, $context, ${slotsName}, ${compParentName}, ${compAnchorName}`;
 
 	let componentName = node.tagName;
+	if (componentName === "t_portal") {
+		status.imports.add("t_portal");
+	}
 	if (componentName === "@component") {
 		let selfAttribute = node.attributes.find((a) => a.name === "self");
 		if (selfAttribute && selfAttribute.value && selfAttribute.fullyReactive) {

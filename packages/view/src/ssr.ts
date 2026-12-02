@@ -25,6 +25,7 @@ import $refresh from "./ssr/$serverRefresh";
 import $run from "./ssr/$serverRun";
 import $stream from "./ssr/$serverStream";
 import $raw from "./ssr/$serverRaw";
+import t_portal from "./ssr/serverPortal";
 import $unwrap from "./ssr/$serverUnwrap";
 import $watch from "./ssr/$serverWatch";
 import runServerAwait from "./ssr/runServerAwait";
@@ -58,6 +59,7 @@ export {
 	idsEnd as t_ids_end,
 	serverFlush as t_server_flush,
 	runServerAwait as t_await_server,
+	t_portal,
 	renderContext as t_render_context,
 	fromElement,
 	fromServer,

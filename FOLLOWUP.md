@@ -330,10 +330,6 @@ Porting `@ui-sdk/svelte` (~/Source/ui-sdk-torpor, 395 components) needed
 workarounds for the gaps below. Each workaround is in that repo, so it shows
 what fixing the gap would remove. They're meant to be done together.
 
-- **No built-in portal.** UI SDK moves popups into a container itself
-  (`portalTo` in `src/popup.ts`: a placeholder comment, then moving the
-  element back before its region clears). An optional `<@portal to={el}>`
-  that cooperates with region clearing would make this safe for any library.
 - **`setDynamicElement` replaces the element even when the tag is
   unchanged.** If its `$run` re-runs with the same tag, the element is
   recreated and its children moved, which is wasted work and drops state on

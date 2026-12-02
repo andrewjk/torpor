@@ -185,6 +185,8 @@ const importsMap: Record<string, string> = {
 		'import t_class from "../../../../src/render/buildClasses";',
 	'import { t_style } from "@torpor/view";':
 		'import t_style from "../../../../src/render/buildStyles";',
+	'import { t_portal } from "@torpor/view";':
+		'import t_portal from "../../../../src/render/portal";',
 	'import { t_dynamic } from "@torpor/view";':
 		'import t_dynamic from "../../../../src/render/setDynamicElement";',
 	'import { t_fmt } from "@torpor/view";': 'import t_fmt from "../../../../src/render/formatText";',
@@ -234,6 +236,8 @@ const importsMap: Record<string, string> = {
 	'import { $unwrap } from "@torpor/view/ssr";':
 		'import $unwrap from "../../../../src/ssr/$serverUnwrap";',
 	'import { $raw } from "@torpor/view/ssr";': 'import $raw from "../../../../src/ssr/$serverRaw";',
+	'import { t_portal } from "@torpor/view/ssr";':
+		'import t_portal from "../../../../src/ssr/serverPortal";',
 	'import { $peek } from "@torpor/view/ssr";':
 		'import $peek from "../../../../src/ssr/$serverPeek";',
 	'import { $batch } from "@torpor/view/ssr";':

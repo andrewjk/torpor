@@ -120,6 +120,12 @@ export default function parseElement(status: ParseStatus): ElementNode {
 			current.slotProps.push(element.attributes.find((a) => a.name === "name")?.name ?? "default");
 		} else if (element.tagName === "fill" || element.tagName === "filldef") {
 			element.hasSlotProps = usesSlot(element.children);
+		} else if (element.tagName === "@portal") {
+			// A portal is a call to the runtime's portal component, with its
+			// content as the default fill
+			element.type = "component";
+			element.tagName = "t_portal";
+			slottifyChildNodes(element);
 		} else if (element.tagName === "@component") {
 			const selfAttribute = element.attributes.find((a) => a.name === "self");
 			if (selfAttribute && selfAttribute.value && selfAttribute.fullyReactive) {

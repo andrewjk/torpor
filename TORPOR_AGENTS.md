@@ -934,15 +934,22 @@ function Self($props: { level: number }) {
 
 ### Special elements
 
-| Tag                        | Purpose                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `<@element self={expr}>`   | Renders `expr` as the tag name; children/slots preserved. Reacts to tag changes.  |
-| `<@component self={expr}>` | Renders `expr` (a component function) as the component; children become its slot. |
+| Tag                        | Purpose                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `<@element self={expr}>`   | Renders `expr` as the tag name; children/slots preserved. Reacts to tag changes.         |
+| `<@component self={expr}>` | Renders `expr` (a component function) as the component; children become its slot.        |
+| `<@portal to={target}>`    | Renders its children into `target` (an element or selector; `document.body` by default). |
 
 ```torp
 <@element self={$props.tag}>Hello!</@element>
 <@component self={components[$props.self]}>Hello!</@component>
+<@portal to="#overlays"><div class="dialog">Hello!</div></@portal>
 ```
+
+A portal's content stays part of the component: it's reactive, gets the
+component's `$context`, and is removed when the portal's region is cleared.
+`to` is read when the portal mounts. The server renders nothing for a portal,
+so its content appears once the page has hydrated.
 
 ---
 

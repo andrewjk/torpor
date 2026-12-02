@@ -49,7 +49,7 @@ export default function parseTag(status: ParseStatus): ElementNode {
 		selfClosed = true;
 	}
 
-	let special = ["slot", "fill", "filldef", "@component", "@element"].includes(tagName);
+	let special = ["slot", "fill", "filldef", "@component", "@element", "@portal"].includes(tagName);
 
 	return {
 		type: special ? "special" : "element",

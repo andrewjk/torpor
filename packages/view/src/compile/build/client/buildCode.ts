@@ -76,6 +76,7 @@ const importsMap: Record<string, string> = {
 	ListItem: 'import { type ListItem } from "${folder}";',
 	ListItemSpec: 'import { type ListItemSpec } from "${folder}";',
 	SlotRender: 'import { type SlotRender } from "${folder}";',
+	t_portal: 'import { t_portal } from "${folder}";',
 	// devContext lives in the /dev subpath
 	devContext: 'import { devContext } from "${folder}/dev";',
 	t_push_dev_bound: 'import { t_push_dev_bound } from "${folder}/dev";',

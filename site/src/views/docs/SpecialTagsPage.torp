@@ -20,6 +20,16 @@ export default function SpecialTagsPage() {
 			&lt;@element self=&lbrace;...&rbrace;> inserts a dynamic element.
 		</p>
 
+		<h2>&lt;@portal&gt;</h2>
+		<p>
+			&lt;@portal to=&lbrace;...&rbrace;> renders its content into another element, like a
+			dialog or a popup rendered into the body. <code>to</code> takes an element or a
+			selector, and is <code>document.body</code> when it's left out. The content stays part
+			of the component: it's reactive, gets the component's context, and is removed with
+			it. The server renders nothing for a portal, so its content appears once the page has
+			hydrated.
+		</p>
+
 		<h2>TODO: &lt;:@trim&gt;</h2>
 		<p>
 			&lt;@trim> trims whitespace around the tag.

@@ -25,6 +25,7 @@ const importsMap: Record<string, string> = {
 	fromWebSocket: 'import { fromWebSocket } from "${folder}";',
 	$unwrap: 'import { $unwrap } from "${folder}";',
 	$raw: 'import { $raw } from "${folder}";',
+	t_portal: 'import { t_portal } from "${folder}";',
 	$peek: 'import { $peek } from "${folder}";',
 	$rest: 'import { $rest } from "${folder}";',
 	$batch: 'import { $batch } from "${folder}";',
