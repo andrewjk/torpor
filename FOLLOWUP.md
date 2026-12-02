@@ -323,3 +323,19 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
+
+## Features
+
+### No way to tell the server from the client
+
+Shared `.ts` helpers in a component library sometimes need to know whether
+they're running on the server, e.g. ui-sdk-torpor's adapter only spreads a
+part's attributes on the server (on the client the core's `applyAttrs` writes
+them, since a spread would replace the whole `style` its other channels write
+to). `typeof document` is wrong in a DOM-shimmed SSR environment (jsdom,
+happy-dom), and `import.meta.env.SSR` only exists under Vite. The adapter
+falls back to `"t_render_context" in view` on a namespace import of
+`@torpor/view`, which relies on an internal export name. A public flag (e.g.
+an `isServer` export that's `true` from `ssr.ts` and `false` from `index.ts`)
+would cover it, since the unplugin already resolves `@torpor/view` to the
+server runtime on the server.
