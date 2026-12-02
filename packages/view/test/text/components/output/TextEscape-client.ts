@@ -27,6 +27,8 @@ export default function TextEscape(
 	const t_text_2 = t_child(t_p_1);
 	$run(() => {
 		t_text_1.textContent = t_fmt($props.code);
+	});
+	$run(() => {
 		t_text_2.textContent = t_fmt("<b>bold</b>");
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

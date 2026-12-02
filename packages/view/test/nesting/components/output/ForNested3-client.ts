@@ -74,6 +74,9 @@ export default function ForNested3(
 					$run(() => {
 						const cell = t_item_2.data;
 						t_td_1.className = t_class({ active: cell === $props.highlight });
+					}, undefined, { forVarMask: 2 });
+					$run(() => {
+						const cell = t_item_2.data;
 						t_text_1.textContent = ` ${t_fmt(cell)} `;
 					}, undefined, { forVarMask: 2 });
 					t_add_element(t_td_1, t_tr_1, t_before_2);

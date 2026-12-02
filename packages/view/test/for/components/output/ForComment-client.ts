@@ -61,10 +61,16 @@ export default function ForComment(
 				$state.selected = item;
 			});
 			$run(() => {
-				const index = t_item_1.data.index;
 				const item = t_item_1.data.item;
 				t_attribute(t_button_1, "data-testid", item);
+			}, undefined, { forVarMask: 2 });
+			$run(() => {
+				const item = t_item_1.data.item;
 				t_attribute(t_button_1, "data-selected", $state.selected === item ? "" : undefined);
+			}, undefined, { forVarMask: 2 });
+			$run(() => {
+				const index = t_item_1.data.index;
+				const item = t_item_1.data.item;
 				t_text_1.textContent = ` ${t_fmt(index)}: ${t_fmt(item)} `;
 			}, undefined, { forVarMask: 3 });
 			t_add_element(t_li_1, t_ul_1, t_before_1);

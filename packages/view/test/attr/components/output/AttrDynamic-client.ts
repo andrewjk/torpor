@@ -23,7 +23,11 @@ export default function AttrDynamic(
 	const t_div_1 = t_root_0 as HTMLDivElement;
 	$run(() => {
 		t_attribute(t_div_1, "id", $props.id);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "title", $props.title);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "data-value", $props.dataValue);
 	});
 	t_add_element(t_div_1, $parent, $anchor);

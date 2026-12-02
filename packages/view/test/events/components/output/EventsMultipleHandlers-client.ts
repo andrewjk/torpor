@@ -45,6 +45,8 @@ export default function EventsMultiple(
 	t_event(t_button_2, "dblclick", handleDblClick);
 	$run(() => {
 		t_text_1.textContent = `Count: ${t_fmt($state.count)}`;
+	});
+	$run(() => {
 		t_text_2.textContent = `Last: ${t_fmt($state.lastAction)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

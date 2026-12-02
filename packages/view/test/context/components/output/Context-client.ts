@@ -67,7 +67,11 @@ function ChildA(
 	const t_text_3 = t_child(t_p_1);
 	$run(() => {
 		t_text_1.textContent = `Parent: ${t_fmt($context["ParentContext"])}`;
+	});
+	$run(() => {
 		t_text_2.textContent = `Child a: ${t_fmt($context["ChildAContext"])}`;
+	});
+	$run(() => {
 		t_text_3.textContent = `Child b: ${t_fmt($context["ChildBContext"] ?? "???")}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

@@ -103,7 +103,11 @@ export default function Class(
 
 	$run(() => {
 		t_a_1.className = t_class({ hello: true, red: $props.red, green: $props.green, blue: $props.blue }, "torp-16s1yph");
+	});
+	$run(() => {
 		t_div_1.className = t_class({ hello: true, red: $props.red, green: $props.green, blue: $props.blue }, "torp-16s1yph");
+	});
+	$run(() => {
 		t_div_2.className = t_class({ foo: true, bar: false, baz: 5, qux: null }, "torp-16s1yph");
 		t_div_3.className = t_class([ "foo", false, true && "baz", undefined ], "torp-16s1yph");
 		t_div_4.className = t_class([ "foo", 0, { bar: true }, "", [1 && "baz", ["qux"]] ], "torp-16s1yph");

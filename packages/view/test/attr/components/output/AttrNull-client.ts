@@ -23,7 +23,11 @@ export default function AttrNull(
 	const t_div_1 = t_root_0 as HTMLDivElement;
 	$run(() => {
 		t_attribute(t_div_1, "title", $props.title);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "aria-label", $props.label);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "data-count", $props.count);
 	});
 	t_add_element(t_div_1, $parent, $anchor);

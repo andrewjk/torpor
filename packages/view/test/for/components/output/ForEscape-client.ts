@@ -71,12 +71,21 @@ export default function ForEscape(
 			$run(() => {
 				const i = t_item_1.data;
 				t_text_1.textContent = t_fmt($state.things[i]);
+			}, undefined, { forVarMask: 1 });
+			$run(() => {
+				const i = t_item_1.data;
 				t_attribute(t_div_1, "data-testid", `input1-${i}`);
 				t_attribute(t_div_1, "name", i);
 				t_attribute(t_div_2, "data-testid", `input2-${i}`);
 				t_attribute(t_div_2, "name", `${i}`);
 				t_attribute(t_div_3, "data-testid", `input3-${i}`);
+			}, undefined, { forVarMask: 1 });
+			$run(() => {
+				const i = t_item_1.data;
 				t_attribute(t_div_3, "name", $state.things[i]);
+			}, undefined, { forVarMask: 1 });
+			$run(() => {
+				const i = t_item_1.data;
 				t_attribute(t_input_1, "name", `${i}`);
 			}, undefined, { forVarMask: 1 });
 			t_add_fragment(t_fragment_1, t_section_1, t_before_1, t_input_1, t_root_1);

@@ -24,6 +24,8 @@ export default function AttributeValueSyntax(
 	const t_div_1 = t_root_0 as HTMLDivElement;
 	$run(() => {
 		t_attribute(t_div_1, "title", `hello ${$props.name}`);
+	});
+	$run(() => {
 		t_div_1.className = t_class($props.name);
 	});
 	t_add_element(t_div_1, $parent, $anchor);

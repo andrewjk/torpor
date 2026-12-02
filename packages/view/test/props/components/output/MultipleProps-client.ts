@@ -99,7 +99,11 @@ function Card(
 
 	$run(() => {
 		t_text_1.textContent = t_fmt($props.title);
+	});
+	$run(() => {
 		t_text_2.textContent = t_fmt($props.subtitle);
+	});
+	$run(() => {
 		t_text_3.textContent = `Count: ${t_fmt($props.count)}`;
 	});
 	t_add_element(t_div_1, $parent, $anchor);

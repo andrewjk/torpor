@@ -25,6 +25,8 @@ export default function ClassString(
 	const t_p_2 = t_skip(t_p_1, 2, 1) as HTMLElement;
 	$run(() => {
 		t_p_1.className = t_class("box " + $props.size + " " + $props.color);
+	});
+	$run(() => {
 		t_p_2.className = t_class(["tag", $props.size, $props.color].join(" "));
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_2, t_root_0);

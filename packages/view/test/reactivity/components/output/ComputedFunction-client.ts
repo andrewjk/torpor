@@ -28,7 +28,11 @@ export default function ComputedGetter(
 	const t_text_3 = t_child(t_p_1);
 	$run(() => {
 		t_text_1.textContent = `Count: ${t_fmt($props.count)}`;
+	});
+	$run(() => {
 		t_text_2.textContent = `Doubled: ${t_fmt($props.count * 2)}`;
+	});
+	$run(() => {
 		t_text_3.textContent = `Quadrupled: ${t_fmt($props.count * 4)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

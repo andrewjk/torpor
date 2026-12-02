@@ -28,7 +28,11 @@ export default function TextInterpolation(
 	const t_text_3 = t_child(t_p_1);
 	$run(() => {
 		t_text_1.textContent = `Hello, ${t_fmt($props.name)}!`;
+	});
+	$run(() => {
 		t_text_2.textContent = `Count: ${t_fmt($props.count)}`;
+	});
+	$run(() => {
 		t_text_3.textContent = `Active: ${t_fmt($props.active)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

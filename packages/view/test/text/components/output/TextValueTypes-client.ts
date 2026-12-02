@@ -33,12 +33,26 @@ export default function TextValues(
 	const t_text_8 = t_child(t_p_1);
 	$run(() => {
 		t_text_1.textContent = t_fmt($props.str);
+	});
+	$run(() => {
 		t_text_2.textContent = t_fmt($props.num);
+	});
+	$run(() => {
 		t_text_3.textContent = t_fmt($props.bool);
+	});
+	$run(() => {
 		t_text_4.textContent = t_fmt($props.nullVal);
+	});
+	$run(() => {
 		t_text_5.textContent = t_fmt($props.undefVal);
+	});
+	$run(() => {
 		t_text_6.textContent = t_fmt($props.zero);
+	});
+	$run(() => {
 		t_text_7.textContent = t_fmt($props.negNum);
+	});
+	$run(() => {
 		t_text_8.textContent = t_fmt($props.nan);
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

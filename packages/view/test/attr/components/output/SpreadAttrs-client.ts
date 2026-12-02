@@ -23,6 +23,8 @@ export default function SpreadAttrs(
 	const t_div_1 = t_root_0 as HTMLDivElement;
 	$run(() => {
 		t_attribute(t_div_1, "aria-expanded", $props.collapsed ? "false" : "true");
+	});
+	$run(() => {
 		t_attribute(t_div_1, "data-state", $props.collapsed ? "collapsed" : "expanded");
 	});
 	t_add_element(t_div_1, $parent, $anchor);

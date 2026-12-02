@@ -76,8 +76,14 @@ export default function ReactiveNewProp(
 	const t_text_5 = t_child(t_p_1);
 	$run(() => {
 		t_text_2.textContent = `Count: ${t_fmt($props.items.length)}`;
+	});
+	$run(() => {
 		t_text_3.textContent = `First: ${t_fmt($props.items[0])}`;
+	});
+	$run(() => {
 		t_text_4.textContent = `Last: ${t_fmt($props.items[$props.items.length - 1])}`;
+	});
+	$run(() => {
 		t_text_5.textContent = `New: ${t_fmt($props.newItem)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

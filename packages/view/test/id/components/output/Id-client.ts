@@ -30,6 +30,8 @@ export default function Leaf(
 	const t_text_1 = t_child(t_span_1);
 	$run(() => {
 		t_attribute(t_span_1, "id", id);
+	});
+	$run(() => {
 		t_text_1.textContent = t_fmt($props.name);
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_span_1, t_root_0);

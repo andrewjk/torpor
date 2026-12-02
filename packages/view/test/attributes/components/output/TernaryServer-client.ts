@@ -23,7 +23,11 @@ export default function TernaryServer(
 	const t_button_1 = t_root_0 as HTMLButtonElement;
 	$run(() => {
 		t_attribute(t_button_1, "tabindex", $props.on ? 0 : -1);
+	});
+	$run(() => {
 		t_attribute(t_button_1, "aria-checked", $props.on ? "true" : "false");
+	});
+	$run(() => {
 		t_attribute(t_button_1, "data-state", $props.on ? "active" : "inactive");
 	});
 	t_add_element(t_button_1, $parent, $anchor);

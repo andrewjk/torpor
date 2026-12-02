@@ -25,6 +25,8 @@ export default function StyleClear(
 	const t_div_2 = t_skip(t_div_1, 2, 1) as HTMLDivElement;
 	$run(() => {
 		t_div_1.style.cssText = t_style({ display: $props.hidden ? "none" : undefined });
+	});
+	$run(() => {
 		t_div_2.style.cssText = t_style(`color: ${$props.color}`);
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_div_2, t_root_0);

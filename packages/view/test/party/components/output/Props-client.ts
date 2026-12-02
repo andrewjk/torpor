@@ -70,8 +70,14 @@ function UserProfile(
 	const t_text_4 = t_child(t_p_1);
 	$run(() => {
 		t_text_1.textContent = `My name is ${t_fmt($props.name)}!`;
+	});
+	$run(() => {
 		t_text_2.textContent = `My age is ${t_fmt($props.age)}!`;
+	});
+	$run(() => {
 		t_text_3.textContent = `My favourite colors are ${t_fmt($props.favoriteColors.join(", "))}!`;
+	});
+	$run(() => {
 		t_text_4.textContent = `I am ${t_fmt($props.isAvailable ? "available" : "not available")}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

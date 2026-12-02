@@ -23,8 +23,14 @@ export default function Attributes(
 	const t_div_1 = t_root_0 as HTMLDivElement;
 	$run(() => {
 		t_attribute(t_div_1, "thing", $props.thing);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "data-thing", $props.dataThing);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "caption", `this attribute is for ${$props.description}`);
+	});
+	$run(() => {
 		t_attribute(t_div_1, "attr", $props.attr);
 	});
 	t_add_element(t_div_1, $parent, $anchor);

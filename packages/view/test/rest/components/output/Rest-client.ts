@@ -66,6 +66,8 @@ function Link(
 	const t_a_1 = t_root_0 as HTMLAnchorElement;
 	$run(() => {
 		t_spread(t_a_1, rest, ["class"], 0);
+	});
+	$run(() => {
 		t_a_1.className = t_class($props.tone);
 	});
 	t_add_element(t_a_1, $parent, $anchor);

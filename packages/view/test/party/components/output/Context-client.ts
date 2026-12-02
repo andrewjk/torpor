@@ -72,6 +72,8 @@ function UserProfileContext(
 	t_event(t_button_1, "click", () => ($context.user.username = "Jane"));
 	$run(() => {
 		t_text_1.textContent = `Username: ${t_fmt($context.user.username)}`;
+	});
+	$run(() => {
 		t_text_2.textContent = `Email: ${t_fmt($context.user.email)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_button_1, t_root_0);

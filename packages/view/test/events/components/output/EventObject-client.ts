@@ -38,7 +38,11 @@ export default function EventObject(
 	});
 	$run(() => {
 		t_text_1.textContent = `Type: ${t_fmt($state.type)}`;
+	});
+	$run(() => {
 		t_text_2.textContent = `Target: ${t_fmt($state.target)}`;
+	});
+	$run(() => {
 		t_text_3.textContent = `Current: ${t_fmt($state.currentTarget)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);

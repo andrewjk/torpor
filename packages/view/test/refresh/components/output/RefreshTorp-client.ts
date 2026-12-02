@@ -45,6 +45,8 @@ export default function SelfDisablingRefresh(
 	t_event(t_button_1, "click", () => $refresh(() => $state.users));
 	$run(() => {
 		t_text_1.textContent = `Users: ${t_fmt($state.users)}`;
+	});
+	$run(() => {
 		t_attribute(t_button_1, "disabled", $pending(() => $state.users));
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_button_1, t_root_0);

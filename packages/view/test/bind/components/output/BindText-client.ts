@@ -41,6 +41,8 @@ export default function BindText(
 	t_event(t_select_1, "change", (e) => $state.selected = e.target.value);
 	$run(() => {
 		t_text_1.textContent = `Hello, ${t_fmt($state.name)}`;
+	});
+	$run(() => {
 		t_text_2.textContent = `You have selected, ${t_fmt($state.selected)}`;
 	});
 	t_add_fragment(t_fragment_0, $parent, $anchor, t_p_1, t_root_0);
