@@ -323,3 +323,13 @@ side-effect import, a `$watch` option, or a lean default plus a
 default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
+
+### Site examples omit required props of `@torpor/ui` components
+
+`pnpm check` in `site` reports 8 errors once `@torpor/ui` is rebuilt (a stale
+`packages/ui/dist` hid them): examples like `site/src/views/ui/drawer/ExampleBasic.torp`
+render `<Drawer>`, `<Popover>`, `<Contextual>`, `<NavMenuPopout>` and
+`<ToolBarPopout>` with no props, but their props types require `visible`
+(`Bindable<boolean | undefined>`, required since `2bfaa204`). Either the
+examples should pass `&visible`, or `visible` should be optional where the
+component manages it itself.
