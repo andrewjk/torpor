@@ -1,5 +1,11 @@
 # @torpor/view
 
+## 1.8.1
+
+<sub>2026-12-07</sub>
+
+- _(patch)_ Fix: a reused layout keeps updating after the client navigates away from a page
+
 ## 1.8.0
 
 <sub>2026-12-02</sub>
