@@ -17,7 +17,21 @@ export default function clearLayoutSlot(region: Region): void {
 	// cleared region's depth for `fillLayoutSlot` to reuse
 	const parent = region.startNode?.parentNode;
 	if (parent) {
-		rememberSlotRefillDepth(parent, region.depth);
+		// Also record where the slot sits in the region chain: the layout's
+		// effects can re-run before the refill (its data is updated in
+		// between), which leaves `previousRegion` on whatever region rendered
+		// last. The region after the slot's subtree and the region the slot is
+		// nested in locate it instead. (Found before clearing, which unlinks
+		// the region.)
+		let next = region.nextRegion;
+		while (next !== null && next.depth > region.depth) {
+			next = next.nextRegion;
+		}
+		let owner = region.previousRegion;
+		while (owner !== null && owner.depth >= region.depth) {
+			owner = owner.previousRegion;
+		}
+		rememberSlotRefillDepth(parent, region.depth, next, owner);
 	}
 	clearRegion(region);
 }

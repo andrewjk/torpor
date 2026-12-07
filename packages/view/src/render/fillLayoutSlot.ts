@@ -3,26 +3,64 @@ import { setDevSlotDepth } from "../dev/titleWarning";
 import type Component from "../types/Component";
 import type Region from "../types/Region";
 import type SlotRender from "../types/SlotRender";
+import context from "./context";
 import newRegion from "./newRegion";
 import popRegion from "./popRegion";
 import pushRegion from "./pushRegion";
 
-// The depth of a layout-slot region that `clearLayoutSlot` removed, keyed by
-// the DOM node the slot renders into, for the fill that replaces it. A refill
-// runs outside any component render, where `context.activeRegion` is stale, so
-// the depth can't be derived from it; reusing the cleared region's depth keeps
-// the replacement ranked exactly where it was.
-const refillDepths = new WeakMap<ParentNode, number>();
+// Where a layout-slot region that `clearLayoutSlot` removed was, keyed by the
+// DOM node the slot renders into, for the fill that replaces it. A refill runs
+// outside any component render, where `context.activeRegion` and
+// `context.previousRegion` are stale, so neither the depth nor the place in the
+// region chain can be derived from them; reusing the cleared region's keeps the
+// replacement ranked and linked exactly where it was.
+interface RefillPlace {
+	/** The cleared region's depth */
+	depth: number;
+	/** The region that followed the cleared one's subtree, if any */
+	next: Region | null;
+	/** The nearest region the cleared one was nested in */
+	owner: Region | null;
+}
+const refillPlaces = new WeakMap<ParentNode, RefillPlace>();
 
 /**
- * Records the depth of a cleared layout-slot region for the fill that replaces
+ * Records the place of a cleared layout-slot region for the fill that replaces
  * it (see `clearLayoutSlot`).
  *
  * @param parent The node the slot renders into
  * @param depth The cleared region's depth
+ * @param next The region that followed the cleared one's subtree
+ * @param owner The nearest region the cleared one was nested in
  */
-export function rememberSlotRefillDepth(parent: ParentNode, depth: number): void {
-	refillDepths.set(parent, depth);
+export function rememberSlotRefillDepth(
+	parent: ParentNode,
+	depth: number,
+	next: Region | null = null,
+	owner: Region | null = null,
+): void {
+	refillPlaces.set(parent, { depth, next, owner });
+}
+
+/**
+ * Returns the region a refilled slot region should be linked after: just
+ * before the region that followed the cleared slot, or, when nothing did (or
+ * that region has since been released), after the last region nested in the
+ * slot's owner. Anything else the layout rendered in between (a control block
+ * before the slot that re-ran while the slot was empty) stays ahead of the
+ * slot, so clearing the slot later doesn't take it along.
+ */
+function refillPrevious(place: RefillPlace): Region | null {
+	if (place.next !== null && place.next.depth !== -2 && place.next.previousRegion !== null) {
+		return place.next.previousRegion;
+	}
+	const owner = place.owner;
+	if (owner === null || owner.depth === -2) return null;
+	let last = owner;
+	while (last.nextRegion !== null && last.nextRegion.depth > owner.depth) {
+		last = last.nextRegion;
+	}
+	return last;
 }
 
 /**
@@ -49,6 +87,13 @@ export default function fillLayoutSlot(
 	$context?: Record<PropertyKey, any>,
 ): Region {
 	const region = newRegion(devContext.enabled ? "Layout slot" : undefined);
+	const place = refillPlaces.get(parent);
+	if (place !== undefined) {
+		const previous = refillPrevious(place);
+		if (previous !== null) {
+			context.previousRegion = previous;
+		}
+	}
 	const oldRegion = pushRegion(region, true);
 
 	// Rank the region as a child of the region the slot is rendered into:
@@ -61,11 +106,10 @@ export default function fillLayoutSlot(
 	//
 	// An imperative refill (after `clearLayoutSlot`) runs outside any render,
 	// where `activeRegion` is stale; it reuses the cleared region's depth
-	// instead (see `refillDepths`).
-	const refillDepth = refillDepths.get(parent);
-	if (refillDepth !== undefined) {
-		region.depth = refillDepth;
-		refillDepths.delete(parent);
+	// instead (see `refillPlaces`).
+	if (place !== undefined) {
+		region.depth = place.depth;
+		refillPlaces.delete(parent);
 	}
 
 	// In dev, note which layout slot is rendering, so that a page's title over
