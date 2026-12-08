@@ -1,4 +1,4 @@
-import $watch from "./$watch";
+import { watch } from "./$watch";
 import isWrappable from "./isWrappable";
 import { proxyDataSymbol } from "./symbols";
 
@@ -59,7 +59,7 @@ export default function deepWrap(value: any): any {
 	if (cached !== undefined) {
 		return cached;
 	}
-	const proxy = $watch(value);
+	const proxy = watch(value);
 	proxyCache.set(value, proxy);
 	wrappedProxies.add(proxy);
 	return proxy;

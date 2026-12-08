@@ -14,7 +14,7 @@ import pushRegion from "./pushRegion";
 // `context.previousRegion` are stale, so neither the depth nor the place in the
 // region chain can be derived from them; reusing the cleared region's keeps the
 // replacement ranked and linked exactly where it was.
-interface RefillPlace {
+export interface RefillPlace {
 	/** The cleared region's depth */
 	depth: number;
 	/** The region that followed the cleared one's subtree, if any */
@@ -43,6 +43,23 @@ export function rememberSlotRefillDepth(
 }
 
 /**
+ * Finds where a region sits in the region chain, for re-rendering something
+ * in its place after it is cleared: its depth, the region after its subtree
+ * and the region it is nested in. (Call before clearing, which unlinks it.)
+ */
+export function findRegionPlace(region: Region): RefillPlace {
+	let next = region.nextRegion;
+	while (next !== null && next.depth > region.depth) {
+		next = next.nextRegion;
+	}
+	let owner = region.previousRegion;
+	while (owner !== null && owner.depth >= region.depth) {
+		owner = owner.previousRegion;
+	}
+	return { depth: region.depth, next, owner };
+}
+
+/**
  * Returns the region a refilled slot region should be linked after: just
  * before the region that followed the cleared slot, or, when nothing did (or
  * that region has since been released), after the last region nested in the
@@ -50,7 +67,7 @@ export function rememberSlotRefillDepth(
  * before the slot that re-ran while the slot was empty) stays ahead of the
  * slot, so clearing the slot later doesn't take it along.
  */
-function refillPrevious(place: RefillPlace): Region | null {
+export function regionPlacePrevious(place: RefillPlace): Region | null {
 	if (place.next !== null && place.next.depth !== -2 && place.next.previousRegion !== null) {
 		return place.next.previousRegion;
 	}
@@ -87,9 +104,10 @@ export default function fillLayoutSlot(
 	$context?: Record<PropertyKey, any>,
 ): Region {
 	const region = newRegion(devContext.enabled ? "Layout slot" : undefined);
+	region.layoutSlot = true;
 	const place = refillPlaces.get(parent);
 	if (place !== undefined) {
-		const previous = refillPrevious(place);
+		const previous = regionPlacePrevious(place);
 		if (previous !== null) {
 			context.previousRegion = previous;
 		}

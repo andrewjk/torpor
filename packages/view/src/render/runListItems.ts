@@ -27,7 +27,7 @@ import type ListItem from "../types/ListItem";
 import type ListItemSpec from "../types/ListItemSpec";
 import type Region from "../types/Region";
 import type WatchOptions from "../types/WatchOptions";
-import $watch from "../watch/$watch";
+import { watch } from "../watch/$watch";
 import clearRegion from "./clearRegion";
 import context from "./context";
 import getSequence from "./getSequence";
@@ -35,7 +35,7 @@ import moveRegion from "./moveRegion";
 import newListItem from "./newListItem";
 
 // Hoisted options object — `$watch` only reads `options?.shallow`, so a single
-// shared constant can serve every per-item `$watch(data, { shallow: true })`
+// shared constant can serve every per-item `watch(data, { shallow: true })`
 // call in the mount path below. Removes one object allocation per mounted
 // list item (i.e. one per row in `run`/`add`/`runlots`).
 const SHALLOW_WATCH_OPTIONS: WatchOptions = { shallow: true };
@@ -61,7 +61,7 @@ function mountSpec(
 	item.depth = region.depth + 1;
 	context.activeRegion = item;
 	if (noWatch !== true) {
-		item.data = $watch(item.data, SHALLOW_WATCH_OPTIONS);
+		item.data = watch(item.data, SHALLOW_WATCH_OPTIONS);
 	}
 	// While hydrating, a row only has server markup to adopt while the
 	// hydration cursor is before the list's trailing anchor. Once the cursor

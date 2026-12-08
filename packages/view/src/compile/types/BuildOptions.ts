@@ -22,6 +22,12 @@ export default interface BuildOptions {
 	 */
 	dev?: boolean;
 	/**
+	 * Whether to build a client component that can be hot-reloaded with its
+	 * state kept (see `t_hmr_wrap`). Marks where each component's own script
+	 * ends, so that only the state it creates is carried over
+	 */
+	hmr?: boolean;
+	/**
 	 * If true, fragments will be built with calls to createElement etc. If
 	 * false, fragments will be built with innerHTML. Using createElement is a
 	 * bit slower, but may be useful in the future for rendering to different

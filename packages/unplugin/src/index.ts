@@ -28,149 +28,162 @@ const missing = new Set<string>();
  */
 const warnedTransforms = new Set<string>();
 
-export const unpluginFactory: UnpluginFactory<Options | undefined> = (options) => ({
-	name: "unplugin-torpor",
-	enforce: "pre",
-	vite: {
-		config(config) {
-			// `resolveId` below rewrites the client `@torpor/view` entry to the
-			// server runtime for shared `.ts`/`.js` helpers shipped by torpor
-			// packages (e.g. @torpor/ui's createItemGroup). That rewrite only
-			// runs for modules Vite resolves; an SSR-externalized `@torpor/view`
-			// bypasses the plugin pipeline and the helper keeps the client
-			// primitives, throwing "$cache must be used in a getter". Inline the
-			// runtime so the rewrite can run. (Torpor's own site doesn't need
-			// this only because it links @torpor/view as a workspace package,
-			// which Vite inlines for SSR already.)
-			const ssr = (config.ssr ??= {});
-			const noExternal = ssr.noExternal;
-			if (noExternal === undefined) {
-				ssr.noExternal = ["@torpor/view"];
-			} else if (noExternal !== true) {
-				ssr.noExternal = [
-					...(Array.isArray(noExternal) ? noExternal : [noExternal]),
-					"@torpor/view",
-				];
-			}
-		},
-	},
-	resolveId(id, importer, resolveOptions) {
-		// On the server, resolve the main `@torpor/view` entry to the server
-		// runtime, so shared `.ts`/`.js` helpers (e.g. @torpor/ui's compiled
-		// modules) use `$serverCache`/`$serverWatch`/`$serverRun` instead of
-		// the client primitives. The `.torp` compiler already emits
-		// `@torpor/view/ssr` directly; this covers plain modules it doesn't
-		// touch. Only the exact specifier is rewritten (`/ssr`, `/dev` etc.
-		// are left alone).
-		//
-		// `ssr` and `this.resolve` are Vite's (unplugin calls this hook with
-		// Vite's plugin context, but doesn't type them)
-		if (id === "@torpor/view" && (resolveOptions as { ssr?: boolean } | undefined)?.ssr) {
-			return (
-				this as unknown as {
-					resolve(
-						source: string,
-						importer?: string,
-						options?: Record<string, unknown>,
-					): Promise<{ id: string } | null>;
+export const unpluginFactory: UnpluginFactory<Options | undefined> = (options) => {
+	// Whether Vite's dev server is running with HMR (set in configResolved)
+	let viteHmr = false;
+	return {
+		name: "unplugin-torpor",
+		enforce: "pre",
+		vite: {
+			configResolved(config) {
+				// (Not under Vitest, which serves modules too, but without HMR)
+				viteHmr =
+					config.command === "serve" && config.mode !== "test" && config.server.hmr !== false;
+			},
+			config(config) {
+				// `resolveId` below rewrites the client `@torpor/view` entry to the
+				// server runtime for shared `.ts`/`.js` helpers shipped by torpor
+				// packages (e.g. @torpor/ui's createItemGroup). That rewrite only
+				// runs for modules Vite resolves; an SSR-externalized `@torpor/view`
+				// bypasses the plugin pipeline and the helper keeps the client
+				// primitives, throwing "$cache must be used in a getter". Inline the
+				// runtime so the rewrite can run. (Torpor's own site doesn't need
+				// this only because it links @torpor/view as a workspace package,
+				// which Vite inlines for SSR already.)
+				const ssr = (config.ssr ??= {});
+				const noExternal = ssr.noExternal;
+				if (noExternal === undefined) {
+					ssr.noExternal = ["@torpor/view"];
+				} else if (noExternal !== true) {
+					ssr.noExternal = [
+						...(Array.isArray(noExternal) ? noExternal : [noExternal]),
+						"@torpor/view",
+					];
 				}
-			).resolve("@torpor/view/ssr", importer, {
-				skipSelf: true,
-				...resolveOptions,
-			});
-		}
-		if (styles.has(id)) {
-			return id;
-		}
-		// A request for a scoped style we haven't compiled this session: recover
-		// its CSS from the source file instead of letting Vite 404 it
-		if (SCOPED_CSS_RE.test(id) && rebuildStyle(id, options)) {
-			return id;
-		}
-		return undefined;
-	},
-	load(id) {
-		if (styles.has(id)) {
-			return styles.get(id);
-		}
-		if (SCOPED_CSS_RE.test(id) && rebuildStyle(id, options)) {
-			return styles.get(id);
-		}
-		return undefined;
-	},
-	transformInclude(id) {
-		// Check for *.torp files (with or without a query)
-		if (/\.torp([?#]|$)/.test(id)) {
-			return true;
-		}
-		// Also plain-JS modules that are imported with a `?client` query --
-		// re-export barrels from torpor packages (e.g. the `index.js` files
-		// that `@torpor/ui/*` resolves to), which need to pass the query on
-		// to the `.torp` files they re-export
-		const query = getQuery(id);
-		if (query?.has("client")) {
-			return /\.(js|mjs|cjs|ts|mts|cts|jsx|tsx)$/.test(cleanId(id));
-		}
-		return false;
-	},
-	// @ts-ignore
-	transform(code, id, viteOptions) {
-		// Copy the factory options instead of mutating them, so that the
-		// per-request dev/server overrides below don't stick around and
-		// surprise the next request
-		let transformOptions: Options = { ...options };
+			},
+		},
+		resolveId(id, importer, resolveOptions) {
+			// On the server, resolve the main `@torpor/view` entry to the server
+			// runtime, so shared `.ts`/`.js` helpers (e.g. @torpor/ui's compiled
+			// modules) use `$serverCache`/`$serverWatch`/`$serverRun` instead of
+			// the client primitives. The `.torp` compiler already emits
+			// `@torpor/view/ssr` directly; this covers plain modules it doesn't
+			// touch. Only the exact specifier is rewritten (`/ssr`, `/dev` etc.
+			// are left alone).
+			//
+			// `ssr` and `this.resolve` are Vite's (unplugin calls this hook with
+			// Vite's plugin context, but doesn't type them)
+			if (id === "@torpor/view" && (resolveOptions as { ssr?: boolean } | undefined)?.ssr) {
+				return (
+					this as unknown as {
+						resolve(
+							source: string,
+							importer?: string,
+							options?: Record<string, unknown>,
+						): Promise<{ id: string } | null>;
+					}
+				).resolve("@torpor/view/ssr", importer, {
+					skipSelf: true,
+					...resolveOptions,
+				});
+			}
+			if (styles.has(id)) {
+				return id;
+			}
+			// A request for a scoped style we haven't compiled this session: recover
+			// its CSS from the source file instead of letting Vite 404 it
+			if (SCOPED_CSS_RE.test(id) && rebuildStyle(id, options)) {
+				return id;
+			}
+			return undefined;
+		},
+		load(id) {
+			if (styles.has(id)) {
+				return styles.get(id);
+			}
+			if (SCOPED_CSS_RE.test(id) && rebuildStyle(id, options)) {
+				return styles.get(id);
+			}
+			return undefined;
+		},
+		transformInclude(id) {
+			// Check for *.torp files (with or without a query)
+			if (/\.torp([?#]|$)/.test(id)) {
+				return true;
+			}
+			// Also plain-JS modules that are imported with a `?client` query --
+			// re-export barrels from torpor packages (e.g. the `index.js` files
+			// that `@torpor/ui/*` resolves to), which need to pass the query on
+			// to the `.torp` files they re-export
+			const query = getQuery(id);
+			if (query?.has("client")) {
+				return /\.(js|mjs|cjs|ts|mts|cts|jsx|tsx)$/.test(cleanId(id));
+			}
+			return false;
+		},
+		// Vite passes its transform options (`ssr`) as a third argument, which
+		// unplugin doesn't type
+		transform(code: string, id: string, ...rest: any[]) {
+			const viteOptions = rest[0];
+			// Copy the factory options instead of mutating them, so that the
+			// per-request dev/server overrides below don't stick around and
+			// surprise the next request
+			let transformOptions: Options = { ...options };
 
-		// We may be in dev mode
-		if (viteOptions && viteOptions.dev !== undefined) {
-			transformOptions.dev = viteOptions.dev;
-		}
-
-		// An explicit `?client` query on the import overrides everything else
-		// -- e.g. importing `Component.torp?client` in a test run compiles the
-		// component for the client, so that it can be mounted, while other
-		// components stay SSR-compiled
-		const override = getOverride(getQuery(id));
-		if (override === "client") {
-			transformOptions.server = false;
-		} else {
-			// Vite can override user server options
-			if (viteOptions && viteOptions.ssr !== undefined) {
-				transformOptions.server = viteOptions.ssr;
+			// We may be in dev mode
+			if (viteOptions && viteOptions.dev !== undefined) {
+				transformOptions.dev = viteOptions.dev;
 			}
 
-			// But when testing we always generate for the server
-			if (transformOptions.test) {
-				transformOptions.server = true;
-			}
-		}
+			// An explicit `?client` query on the import overrides everything else
+			// -- e.g. importing `Component.torp?client` in a test run compiles the
+			// component for the client, so that it can be mounted, while other
+			// components stay SSR-compiled
+			const override = getOverride(getQuery(id));
+			if (override === "client") {
+				transformOptions.server = false;
+			} else {
+				// Vite can override user server options
+				if (viteOptions && viteOptions.ssr !== undefined) {
+					transformOptions.server = viteOptions.ssr;
+				}
 
-		// A plain-JS module with an override query (a re-export barrel from a
-		// torpor package) doesn't get compiled as a component; it only needs
-		// the query passed on to the `.torp` files it imports
-		if (!/\.torp([?#]|$)/.test(id)) {
-			if (!transformOptions.test || !override) {
-				return undefined;
+				// But when testing we always generate for the server
+				if (transformOptions.test) {
+					transformOptions.server = true;
+				}
 			}
-			const rewritten = propagateOverride(code, override, path.dirname(cleanId(id)));
-			return rewritten === code ? undefined : { code: rewritten, map: null };
-		}
 
-		// Try to parse the code
-		let parsed = parse(code);
-		if (parsed.ok && parsed.template) {
-			// Transform for server or client
-			return transform(parsed.template, id, transformOptions, override);
-		} else {
-			// Show an error component
-			let name = id
-				.split(/[\\/]/)
-				.at(-1)
-				.replace(/\.torp.*$/, "")!;
-			let errorMessages = parsed.errors.map(
-				(e) => `${e.startLine + 1},${e.startChar}: ${e.message}`,
-			);
-			console.log(`\nERRORS: ${id}\n======\n${errorMessages.join("\n")}`);
-			let errorCode = `
+			// A plain-JS module with an override query (a re-export barrel from a
+			// torpor package) doesn't get compiled as a component; it only needs
+			// the query passed on to the `.torp` files it imports
+			if (!/\.torp([?#]|$)/.test(id)) {
+				if (!transformOptions.test || !override) {
+					return undefined;
+				}
+				const rewritten = propagateOverride(code, override, path.dirname(cleanId(id)));
+				return rewritten === code ? undefined : { code: rewritten, map: null };
+			}
+
+			// Try to parse the code
+			let parsed = parse(code);
+			if (parsed.ok && parsed.template) {
+				// Transform for server or client, with hot reloading for the
+				// client under Vite's dev server
+				const hmr =
+					viteHmr && options?.hmr !== false && !transformOptions.server && !transformOptions.test;
+				return transform(parsed.template, id, transformOptions, override, hmr);
+			} else {
+				// Show an error component
+				let name = id
+					.split(/[\\/]/)
+					.at(-1)!
+					.replace(/\.torp.*$/, "");
+				let errorMessages = parsed.errors.map(
+					(e) => `${e.startLine + 1},${e.startChar}: ${e.message}`,
+				);
+				console.log(`\nERRORS: ${id}\n======\n${errorMessages.join("\n")}`);
+				let errorCode = `
 export default function Error() {
 	@render {
 		<div style="background-color: #222; color: #f44"; font-size: 15px; line-height: 1.5;">
@@ -183,15 +196,16 @@ export default function Error() {
 		</div>
 	}
 }`;
-			let errorParsed = parse(errorCode);
-			if (errorParsed.ok && errorParsed.template) {
-				return transform(errorParsed.template, id, transformOptions, override);
+				let errorParsed = parse(errorCode);
+				if (errorParsed.ok && errorParsed.template) {
+					return transform(errorParsed.template, id, transformOptions, override);
+				}
+				// This should never be reached, but just in case...
+				throw new Error(`Parse failed for ${id}, ${errorMessages.join("\n")}`);
 			}
-			// This should never be reached, but just in case...
-			throw new Error(`Parse failed for ${id}, ${errorMessages.join("\n")}`);
-		}
-	},
-});
+		},
+	};
+};
 
 /**
  * Gets the query string of a module id (e.g. `client` for `Foo.torp?client`)
@@ -339,8 +353,16 @@ function torpFilesUnder(folder: string): string[] {
 	return files;
 }
 
-function transform(template: Template, id: string, options?: Options, override?: "client") {
-	const built = build(template, options);
+function transform(
+	template: Template,
+	id: string,
+	options?: Options,
+	override?: "client",
+	hmr = false,
+) {
+	// Hot reloading needs every component to have a name to rebind
+	hmr &&= template.components.every((c) => !!c.name);
+	const built = build(template, { ...options, hmr });
 	let transformed = built.code;
 
 	// Non-fatal diagnostics (e.g. a plain `let` initialized from $props read
@@ -380,10 +402,59 @@ function transform(template: Template, id: string, options?: Options, override?:
 		}
 	}
 
+	if (hmr) {
+		transformed += hmrCode(template, cleanId(id), transformed);
+	}
+
 	//printTransformed(transformed);
 
 	// TODO: Compile typescript only if script lang="ts" or config.lang="ts"
 	return transformWithOxc(transformed, id.replace(/\.torp.*$/, ".ts"));
+}
+
+/**
+ * Builds the code that makes a compiled component module hot-reloadable under
+ * Vite's dev server: each component is rebound to a stable wrapper (see
+ * `t_hmr_wrap` in @torpor/view), so that the modules that import it render the
+ * new code, and the module accepts its own updates by re-rendering the
+ * components' instances in place, keeping their state. If that fails, or the
+ * module exports anything besides its components (which importers would keep
+ * the old values of), the page reloads as before.
+ */
+function hmrCode(template: Template, id: string, code: string): string {
+	const names = template.components.map((c) => c.name!);
+	const ids = names.map((name) => `${id}#${name}`);
+
+	let result = `
+import { t_hmr_wrap as __t_hmr_wrap, t_hmr_apply as __t_hmr_apply } from "@torpor/view";
+${names.map((name, i) => `${name} = __t_hmr_wrap(${JSON.stringify(ids[i])}, ${name});`).join("\n")}
+`;
+
+	if (!hasOtherExports(code, names)) {
+		result += `if (import.meta.hot) {
+	import.meta.hot.accept((mod) => {
+		if (!mod || !__t_hmr_apply(${JSON.stringify(ids)})) import.meta.hot.invalidate();
+	});
+}
+`;
+	}
+
+	return result;
+}
+
+/**
+ * Whether compiled component code exports values other than its components
+ * (types are fine: they're erased)
+ */
+function hasOtherExports(code: string, names: string[]): boolean {
+	for (const match of code.matchAll(/^export\s+(.*)$/gm)) {
+		const rest = match[1];
+		if (/^(type|interface|declare)\b/.test(rest)) continue;
+		const fn = /^(?:default\s+)?function\s+([\w$]+)/.exec(rest);
+		if (fn !== null && names.includes(fn[1])) continue;
+		return true;
+	}
+	return false;
 }
 
 /**

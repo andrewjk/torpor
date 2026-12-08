@@ -1,7 +1,7 @@
 import type Region from "../types/Region";
 import clearRegion from "./clearRegion";
 import context from "./context";
-import { rememberSlotRefillDepth } from "./fillLayoutSlot";
+import { findRegionPlace, rememberSlotRefillDepth } from "./fillLayoutSlot";
 
 /**
  * Clears a region that was created by `fillLayoutSlot`: tears down the
@@ -23,15 +23,8 @@ export default function clearLayoutSlot(region: Region): void {
 		// last. The region after the slot's subtree and the region the slot is
 		// nested in locate it instead. (Found before clearing, which unlinks
 		// the region.)
-		let next = region.nextRegion;
-		while (next !== null && next.depth > region.depth) {
-			next = next.nextRegion;
-		}
-		let owner = region.previousRegion;
-		while (owner !== null && owner.depth >= region.depth) {
-			owner = owner.previousRegion;
-		}
-		rememberSlotRefillDepth(parent, region.depth, next, owner);
+		const place = findRegionPlace(region);
+		rememberSlotRefillDepth(parent, place.depth, place.next, place.owner);
 	}
 	clearRegion(region);
 }

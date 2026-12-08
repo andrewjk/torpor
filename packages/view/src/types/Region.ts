@@ -47,4 +47,10 @@ export default interface Region {
 	 * index.
 	 */
 	recreate?: boolean;
+
+	/**
+	 * Set by `fillLayoutSlot` on the regions it renders pages and nested
+	 * layouts into, which the layout engine holds on to (see `t_hmr_apply`)
+	 */
+	layoutSlot?: boolean;
 }

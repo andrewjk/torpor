@@ -60,31 +60,24 @@ Gaps make more sense against what's there. In brief:
 
 Compared with Svelte 5, Solid, Vue 3 and React 19.
 
-| Feature                                 | Torpor | Svelte 5                  | Solid               | Vue 3                        | React 19           |
-| --------------------------------------- | ------ | ------------------------- | ------------------- | ---------------------------- | ------------------ |
-| Fine-grained reactivity                 | Yes    | Yes (runes)               | Yes (signals)       | Yes (refs/proxies)           | No (re-render)     |
-| SSR + hydration                         | Yes    | Yes                       | Yes                 | Yes                          | Yes                |
-| Streaming HTML with out-of-order chunks | No     | No (SvelteKit: data only) | Yes                 | Partly (Suspense)            | Yes                |
-| Server-only components (no client JS)   | No     | No                        | Partly (islands)    | No                           | Yes (RSC)          |
-| State-preserving HMR                    | No     | Yes                       | Yes                 | Yes                          | Yes (Fast Refresh) |
-| Browser devtools                        | Partly | Yes (community)           | Yes                 | Yes (official)               | Yes (official)     |
-| Custom elements output                  | No     | Yes                       | Yes (solid-element) | Yes                          | Yes (consumes)     |
-| List reorder animation (FLIP)           | No     | Yes (`animate:`)          | Via libraries       | Yes (`TransitionGroup`)      | Via libraries      |
-| Keep-alive (cache unmounted subtrees)   | No     | No                        | No                  | Yes (`KeepAlive`)            | Yes (`Activity`)   |
-| Custom renderers (non-DOM targets)      | No     | No                        | Yes (universal)     | Yes (`createRenderer`)       | Yes (reconcilers)  |
-| Lazy components / code splitting helper | Partly | Via `{#await import()}`   | Yes (`lazy`)        | Yes (`defineAsyncComponent`) | Yes (`lazy`)       |
-| Error boundaries                        | Yes    | Yes                       | Yes                 | Yes                          | Yes                |
-| Async boundaries                        | Yes    | Yes                       | Yes (Suspense)      | Yes (Suspense)               | Yes (Suspense)     |
-| Component testing library               | No     | Yes                       | Yes                 | Yes                          | Yes                |
+| Feature                                 | Torpor | Svelte 5                  | Solid               | Vue 3                        | React 19          |
+| --------------------------------------- | ------ | ------------------------- | ------------------- | ---------------------------- | ----------------- |
+| Fine-grained reactivity                 | Yes    | Yes (runes)               | Yes (signals)       | Yes (refs/proxies)           | No (re-render)    |
+| SSR + hydration                         | Yes    | Yes                       | Yes                 | Yes                          | Yes               |
+| Streaming HTML with out-of-order chunks | No     | No (SvelteKit: data only) | Yes                 | Partly (Suspense)            | Yes               |
+| Server-only components (no client JS)   | No     | No                        | Partly (islands)    | No                           | Yes (RSC)         |
+| Browser devtools                        | Partly | Yes (community)           | Yes                 | Yes (official)               | Yes (official)    |
+| Custom elements output                  | No     | Yes                       | Yes (solid-element) | Yes                          | Yes (consumes)    |
+| List reorder animation (FLIP)           | No     | Yes (`animate:`)          | Via libraries       | Yes (`TransitionGroup`)      | Via libraries     |
+| Keep-alive (cache unmounted subtrees)   | No     | No                        | No                  | Yes (`KeepAlive`)            | Yes (`Activity`)  |
+| Custom renderers (non-DOM targets)      | No     | No                        | Yes (universal)     | Yes (`createRenderer`)       | Yes (reconcilers) |
+| Lazy components / code splitting helper | Partly | Via `{#await import()}`   | Yes (`lazy`)        | Yes (`defineAsyncComponent`) | Yes (`lazy`)      |
+| Error boundaries                        | Yes    | Yes                       | Yes                 | Yes                          | Yes               |
+| Async boundaries                        | Yes    | Yes                       | Yes (Suspense)      | Yes (Suspense)               | Yes (Suspense)    |
+| Component testing library               | No     | Yes                       | Yes                 | Yes                          | Yes               |
 
 ### High
 
-- **State-preserving HMR.** Editing a `.torp` file reloads the page. The
-  bundler plugin has no `import.meta.hot` handling, so state, open dialogs and
-  form input are lost on every save. Every framework above swaps the changed
-  component in place. Torpor's regions and compiled component functions
-  should make this doable: re-run the changed component's function into its
-  own region, keeping `$watch` state where its shape is unchanged.
 - **A testing library.** Torpor's own tests compile components through
   internal helpers (`importComponent`, `mountComponent`), and
   `@torpor/build/test`'s `runTest` only runs a route on the server. Apps need
@@ -393,13 +386,12 @@ Ordered by value for the work, with the earlier items small.
    refreshes (Part 3). Bigger, but the most-compared feature.
 3. Route groups and optional segments (contained in the router).
 4. A testing library for components.
-5. State-preserving HMR.
-6. A static adapter, then Vercel/Netlify, or a documented fetch-handler
+5. A static adapter, then Vercel/Netlify, or a documented fetch-handler
    wrapper.
-7. An image component.
-8. Typed search params and loader caching, from TanStack.
-9. Devtools: move `dev-tools/` into `packages/`, then add props/state
+6. An image component.
+7. Typed search params and loader caching, from TanStack.
+8. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-10. Islands / hydrate-on-visible, from Astro, and Markdown pages.
-11. Streaming HTML for server `@await`.
-12. CSP nonces, i18n routing and custom elements as demand appears.
+9. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+10. Streaming HTML for server `@await`.
+11. CSP nonces, i18n routing and custom elements as demand appears.

@@ -2,6 +2,7 @@ import t_animate from "./render/addAnimation";
 import t_event from "./render/addEvent";
 import t_add_element from "./render/addElement";
 import t_add_fragment from "./render/addFragment";
+import { t_hmr_apply, t_hmr_script_end, t_hmr_wrap } from "./render/hmr";
 import t_portal from "./render/portal";
 import t_apply_props from "./render/applyProps";
 import t_spread from "./render/spreadAttributes";
@@ -108,6 +109,9 @@ export {
 	t_event,
 	t_add_element,
 	t_add_fragment,
+	t_hmr_apply,
+	t_hmr_script_end,
+	t_hmr_wrap,
 	t_portal,
 	t_apply_props,
 	t_spread,

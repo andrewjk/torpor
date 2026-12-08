@@ -41,6 +41,21 @@ sections into scoped CSS. Packages that ship `.torp` files (like
   below)
 - `preserveWhitespace`: keep whitespace-only text nodes in templates, which
   are trimmed by default
+- `hmr`: under Vite's dev server, swap edited components in place and keep
+  the state their scripts created with `$watch` (default `true`; see below)
+
+## Hot reloading
+
+Under Vite's dev server, editing a `.torp` file re-renders the components in
+it where they are on the page, without reloading it. Each component's `$watch`
+state is carried over to the new version, matched by the order of its
+`$watch` calls: data values are kept for keys the old and new state share,
+while getters, methods and new keys come from the new code (so editing an
+initial value doesn't show until the page is reloaded).
+
+Components inside the edited one are created afresh, so their state is reset.
+Editing a layout, or a file that exports anything besides its components,
+reloads the page.
 
 ## Testing
 

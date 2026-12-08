@@ -29,4 +29,10 @@ export default interface Options {
 	 * false (whitespace is trimmed Svelte 5-style). See BuildOptions.
 	 */
 	preserveWhitespace?: boolean;
+	/**
+	 * Whether to hot-reload edited components in place, keeping their state,
+	 * when running under Vite's dev server. Defaults to true; set to false to
+	 * reload the page on every edit instead.
+	 */
+	hmr?: boolean;
 }
