@@ -140,7 +140,7 @@ Start and Astro.
 | Image optimization                   | Yes    | Yes (enhanced-img)     | Yes           | Yes           | No           | No             | No             | Yes           |
 | Font optimization                    | No     | No                     | Yes           | Yes           | No           | No             | No             | Yes           |
 | i18n routing                         | Yes    | No                     | Yes           | Yes (module)  | No           | No             | No             | Yes           |
-| Content collections / Markdown pages | No     | Via mdsvex             | Via MDX       | Yes (Content) | Via MDX      | Via MDX        | No             | Yes           |
+| Content collections / Markdown pages | Partly | Via mdsvex             | Via MDX       | Yes (Content) | Via MDX      | Via MDX        | No             | Yes           |
 | Incremental regeneration (ISR)       | No     | Yes (Vercel)           | Yes           | Yes           | Partly       | No             | Partly         | Partly        |
 | WebSockets / realtime                | No     | No (experimental)      | No            | Yes (Nitro)   | Yes (Nitro)  | No             | Partly         | No            |
 | CSP nonces / hashes                  | No     | Yes                    | Yes           | Yes (module)  | No           | No             | No             | Yes           |
@@ -173,10 +173,14 @@ Start and Astro.
   and per-locale prerendering. Missing next to Astro: fallbacks (showing the
   default locale's page for a missing translation), per-locale domains and
   translated slugs. Message formatting is left to a library (Paraglide).
-- **Content and Markdown.** No way to write pages in Markdown, and no typed
-  content collections. Astro's content layer (schemas, loaders,
-  `getCollection`) is the best design here. Even `+page.md` support would
-  help docs sites, Torpor's own included.
+- **Content and Markdown.** Markdown already works: the docs site's blog
+  reads `.md` files with a `?raw` glob import, renders them with a parser
+  (allmark) in a load function, and shows them with `@html`, in about 100
+  lines. What's missing is components inside Markdown (it's plain HTML, so
+  a page's scoped styles don't reach it either), typed content collections
+  (each site writes its own frontmatter checks; Astro's content layer, with
+  schemas, loaders and `getCollection`, is the design to copy), and
+  `.md` files as routes without a load and a component.
 - **CSP.** No nonces or hashes for the inline scripts that hydration and
   deferred data emit. That blocks sites with a strict Content Security
   Policy. SvelteKit's `csp` config (auto nonces or hashes) is the model.
@@ -344,7 +348,7 @@ Ordered by value for the work, with the earlier items small.
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-4. Pages that don't hydrate apart from their `lazy` islands, from Astro, and
-   Markdown pages.
+4. Pages that don't hydrate apart from their `lazy` islands, from Astro.
 5. Streaming HTML for server `@await`.
-6. CSP nonces, and i18n fallbacks and domains, as demand appears.
+6. CSP nonces, i18n fallbacks and domains, and components in Markdown or
+   typed content collections, as demand appears.
