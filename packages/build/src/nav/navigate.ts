@@ -196,7 +196,7 @@ async function renderNavigation(
 		// so the address bar keeps the url the user asked for: a transient
 		// failure can be refreshed, and a typo can be seen and fixed
 		const errorPath = findErrorRoute(client.router, path);
-		const errorRoute = errorPath && client.router.match(errorPath, query);
+		const errorRoute = errorPath && client.router.matchPath(errorPath, query);
 		if (!errorRoute) {
 			// Leave the current page alone; the caller falls back to a full
 			// page load, and the server renders the error page (or passes the
@@ -263,7 +263,7 @@ async function renderNavigation(
 		// the address bar keeps the url the user asked for: a transient
 		// failure (a random db hiccup, say) can be retried with a refresh
 		const errorPath = findErrorRoute(client.router, path);
-		const errorRoute = errorPath && client.router.match(errorPath, query);
+		const errorRoute = errorPath && client.router.matchPath(errorPath, query);
 		if (!errorRoute) {
 			// No error page -- the caller falls back to a full page load,
 			// where the server passes the error response through

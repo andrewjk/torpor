@@ -78,6 +78,36 @@ export default {
 			values are passed to load functions and actions as strings via
 			<code>event.params</code>.
 		</p>
+		<p>
+			Double square brackets make a segment optional: <code>[[lang]]/about</code>
+			matches both <code>/about</code> and <code>/en/about</code>, and
+			<code>event.params.lang</code> is <code>undefined</code> when it's left out. If a
+			route without the segment also exists, such as <code>about/+page.ts</code>, that
+			one is used for <code>/about</code>.
+		</p>
+
+		<h2>Route groups</h2>
+		<p>
+			A folder name in parentheses groups routes without adding to the URL. Use groups
+			to give sections of a site their own layouts, error pages or hooks while keeping
+			their URLs at the top level:
+		</p>
+		<CodePreview
+			code={`
+routes/
+	_layout.ts                  → wraps every page
+	(marketing)/_layout.ts      → wraps the marketing pages
+	(marketing)/about/+page.ts  → /about
+	(app)/_layout.ts            → wraps the app pages
+	(app)/_hook.server.ts       → checks the user is signed in
+	(app)/dashboard/+page.ts    → /dashboard
+`}
+		/>
+		<p>
+			Two pages can't be served at the same URL, such as
+			<code>(a)/about/+page.ts</code> and <code>(b)/about/+page.ts</code>; the build
+			reports it as an error.
+		</p>
 
 		<h2>Type-safe URLs</h2>
 		<p>
@@ -90,6 +120,9 @@ import { route } from "@torpor/build/nav";
 
 route("/posts/[id]", { id: 5 }); // "/posts/5"
 route("/posts/[id]"); // compile error: missing 'id'
+route("/[[lang]]/about"); // "/about"
+route("/[[lang]]/about", { lang: "en" }); // "/en/about"
+route("/(marketing)/about"); // "/about"
 `}
 		/>
 
@@ -115,5 +148,11 @@ site.addRoute("/api/time", {
 });
 `}
 		/>
+		<p>
+			Code routes can use optional segments and route groups too, e.g.
+			<code>site.addRoute("/(admin)", &lbrace; layout &rbrace;)</code> with
+			<code>site.addRoute("/(admin)/users", &lbrace; page &rbrace;)</code>, or
+			<code>site.addRoute("/[[lang]]/about", &lbrace; page &rbrace;)</code>.
+		</p>
 	}
 }

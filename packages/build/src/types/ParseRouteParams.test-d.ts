@@ -23,6 +23,11 @@ export type T04 = Expect<
 export type T05 = Expect<Equals<ParseRouteParams<"/files/[...path]">, { path: string }>>;
 export type T06 = Expect<Equals<ParseRouteParams<"/api/posts/[id]/~server">, { id: string }>>;
 export type T07 = Expect<IsNever<keyof ParseRouteParams<"/about">>>;
+export type TG1 = Expect<Equals<ParseRouteParams<"/(marketing)/about">, unknown>>;
+export type TG2 = Expect<Mutual<ParseRouteParams<"/[[lang]]/about">, { lang?: string }>>;
+export type TG3 = Expect<
+	Mutual<ParseRouteParams<"/(shop)/[[lang]]/posts/[id]">, { lang?: string; id: string }>
+>;
 
 export const postParams: ParseRouteParams<"/posts/[id]"> = { id: "5" };
 export const paramValue: string = postParams.id;
@@ -107,6 +112,16 @@ void route("/posts/[id]", { nope: "1" });
 void route("/posts/[id]", { id: "5", extra: "x" });
 // @ts-expect-error 'id' is required
 void route("/posts/[id]", {});
+
+// Route groups are left out; optional params may be left out
+export const groupRoute: string = route("/(shop)/cart");
+export const optionalRoute: string = route("/[[lang]]/about");
+export const optionalRouteWith: string = route("/[[lang]]/about", { lang: "en" });
+export const mixedRoute: string = route("/[[lang]]/posts/[id]", { id: "5" });
+// @ts-expect-error 'id' is required alongside an optional param
+void route("/[[lang]]/posts/[id]", { lang: "en" });
+// @ts-expect-error 'nope' is not a param of /[[lang]]/about
+void route("/[[lang]]/about", { nope: "1" });
 
 // Non-literal paths fall back to a loose optional params object
 export const looseRoute: string = route("/posts/[id]" as string, { id: "5" });

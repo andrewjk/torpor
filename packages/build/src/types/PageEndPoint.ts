@@ -25,7 +25,9 @@ export default interface PageEndPoint<
 				? [params?: Record<string, string>]
 				: keyof ParseRouteParams<Route> extends never
 					? []
-					: [params: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
+					: {} extends ParseRouteParams<Route>
+						? [params?: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
+						: [params: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
 			: [params?: Record<string, string>]
 	) => string;
 	/**

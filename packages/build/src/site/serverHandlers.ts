@@ -565,7 +565,7 @@ async function renderErrorPage(
 	}
 	// Matched (rather than picked off `router.routes`) so that the error
 	// route's layouts, server endpoint and hooks get loaded
-	const errorRoute = router.match(errorPath, new URLSearchParams());
+	const errorRoute = router.matchPath(errorPath, new URLSearchParams());
 	if (!errorRoute) {
 		return undefined;
 	}

@@ -2,7 +2,9 @@
  * Extracts the params object from a route path string.
  *
  * Dynamic segments (`[id]`) and splat segments (`[...path]`) become string
- * properties; static segments are ignored. For example:
+ * properties, and optional segments (`[[lang]]`) become optional string
+ * properties; static segments and route groups (`(name)`) are ignored. For
+ * example:
  *
  * ```ts
  * type Params = ParseRouteParams<"/posts/[id]/comments/[commentId]">;
@@ -15,11 +17,13 @@ type ParseSegments<Route extends string, Params> = Route extends `${infer Head}/
 	? ParseSegments<Rest, ParseSegment<Head, Params>>
 	: ParseSegment<Route, Params>;
 
-type ParseSegment<Segment extends string, Params> = Segment extends `[...${infer Name}]`
-	? Params & { [Key in Name]: string }
-	: Segment extends `[${infer Name}]`
+type ParseSegment<Segment extends string, Params> = Segment extends `[[${infer Name}]]`
+	? Params & { [Key in Name]?: string }
+	: Segment extends `[...${infer Name}]`
 		? Params & { [Key in Name]: string }
-		: Params;
+		: Segment extends `[${infer Name}]`
+			? Params & { [Key in Name]: string }
+			: Params;
 
 /**
  * Resolves the params for a route annotation: the parsed params for a literal
@@ -56,7 +60,9 @@ export type RouteArgs<Route extends string> = string extends Route
 	? [params?: Record<string, string>]
 	: keyof ParseRouteParams<Route> extends never
 		? []
-		: [params: ParseRouteParams<Route>];
+		: {} extends ParseRouteParams<Route>
+			? [params?: ParseRouteParams<Route>]
+			: [params: ParseRouteParams<Route>];
 
 /**
  * RouteArgs for an optional route annotation, defaulting to a single optional

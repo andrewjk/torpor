@@ -7,9 +7,11 @@ import {
 	HOOK_SERVER_ROUTE,
 	LAYOUT_ROUTE,
 	LAYOUT_SERVER_ROUTE,
+	PAGE_ROUTE,
 	PAGE_SERVER_ROUTE,
 	SERVER_ROUTE,
 } from "../types/RouteType";
+import { urlPatterns } from "../utils/routeSegments";
 import tsconfigAliases, { type AliasEntry } from "../utils/tsconfigAliases";
 import type Site from "./Site";
 
@@ -48,6 +50,8 @@ const TYPE_NAME_RE = new RegExp(`^(?:${ENDPOINT_TYPES.join("|")})\\b`);
  *   `PageForm` / param inference
  * - Routes with dynamic params but no route annotation are flagged, because
  *   their params are loosely typed
+ * - Pages (or `+server` endpoints) that are served at the same url, e.g. in
+ *   two route groups, are flagged, because only one of them can be reached
  *
  * Only `.ts` route files are checked; annotations are matched by the standard
  * type names (renamed imports are not detected). Best-effort, source-level —
@@ -57,6 +61,38 @@ export function checkRoutes(site: Site): RouteCheckIssue[] {
 	const issues: RouteCheckIssue[] = [];
 	for (const route of site.routes) {
 		issues.push(...checkRoute(site, route));
+	}
+	issues.push(...checkRouteConflicts(site.routes));
+	return issues;
+}
+
+/**
+ * Finds pages (and `+server` endpoints) that are served at the same url:
+ * route groups don't add to the url and optional params can be left out, so
+ * e.g. `/(shop)/about`, `/(info)/about` and `/[[lang]]/about` all serve
+ * `/about`. Only the first of them would ever be reached.
+ */
+export function checkRouteConflicts(routes: Route[]): RouteCheckIssue[] {
+	const issues: RouteCheckIssue[] = [];
+	const seen = new Map<string, Route>();
+	for (const route of routes) {
+		if (route.type !== PAGE_ROUTE && route.type !== SERVER_ROUTE) continue;
+		for (const pattern of urlPatterns(route.path)) {
+			// Param names don't matter: `/[id]` and `/[slug]` serve the same urls
+			const key = `${route.type}:${pattern.replace(/\[(\.\.\.)?[^\]]+\]/g, "[$1]")}`;
+			const first = seen.get(key);
+			if (!first) {
+				seen.set(key, route);
+			} else if (first !== route) {
+				issues.push({
+					file: route.file ?? first.file ?? route.path,
+					line: 1,
+					severity: "error",
+					message: `The routes "${first.path}" and "${route.path}" are both served at "${pattern}", so only one of them can be reached.`,
+				});
+				break;
+			}
+		}
 	}
 	return issues;
 }

@@ -147,7 +147,8 @@ export default async function loadData(
 /** The path of a layout with its `[param]` segments substituted. */
 function resolveLayoutPath(path: string, params: Record<string, string>): string {
 	for (let key in params) {
-		path = path.replace(`[${key}]`, params[key]);
+		if (params[key] === undefined) continue;
+		path = path.replace(`[[${key}]]`, params[key]).replace(`[${key}]`, params[key]);
 	}
 	return path;
 }

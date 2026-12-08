@@ -57,7 +57,7 @@ export default function pageSizes(
 	const result: PageSize[] = [];
 	for (const route of router.routes) {
 		if (route.handler.type !== PAGE_ROUTE) continue;
-		const handler = router.match(route.path, new URLSearchParams())?.handler;
+		const handler = router.matchPath(route.path, new URLSearchParams())?.handler;
 		const files = new Set(preloads.entry);
 		for (const layout of handler?.path === route.path ? (handler.layouts ?? []) : []) {
 			for (const file of preloads.routes[layout.path] ?? []) files.add(file);

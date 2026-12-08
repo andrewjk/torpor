@@ -1,9 +1,13 @@
+import { urlPatterns } from "./routeSegments";
+
 /**
  * A simple trie router for path patterns.
  *
  * Pattern segments:
  * - `posts` — static segment
  * - `[id]` — matches one non-empty path segment, captured as `params.id`
+ * - `[[lang]]` — an optional param: matches one path segment, or none
+ * - `(group)` — a route group, which doesn't match anything (it's skipped)
  * - `[...path]` — matches the rest of the path (at least one segment),
  *   captured as `params.path`
  * - `*` — matches the rest of the path (possibly nothing), not captured
@@ -21,6 +25,12 @@ export default class PathTrie<T> {
 	 * pattern wins, matching the previous regex-scanning router.
 	 */
 	insert(pattern: string, value: T): void {
+		for (const expanded of urlPatterns(pattern)) {
+			this.#insertPattern(expanded, value);
+		}
+	}
+
+	#insertPattern(pattern: string, value: T): void {
 		let node = this.#root;
 		const segments = splitPath(pattern);
 		for (let i = 0; i < segments.length; i++) {
@@ -42,8 +52,16 @@ export default class PathTrie<T> {
 				};
 				node = node.rest.child;
 			} else if (segment.startsWith("[") && segment.endsWith("]")) {
-				node.param ??= { name: segment.slice(1, -1), child: new TrieNode() };
-				node = node.param.child;
+				// Params with different names at the same level get their own
+				// branches, so that each route captures its own param names
+				const name = segment.slice(1, -1);
+				node.params ??= [];
+				let param = node.params.find((p) => p.name === name);
+				if (!param) {
+					param = { name, child: new TrieNode() };
+					node.params.push(param);
+				}
+				node = param.child;
 			} else if (segment.includes("*")) {
 				node.glob ??= { regex: globToRegex(segment), child: new TrieNode() };
 				node = node.glob.child;
@@ -107,18 +125,20 @@ export default class PathTrie<T> {
 			if (match) return match;
 		}
 
-		if (node.param && segment !== "") {
-			const match = this.#matchNode(
-				node.param.child,
-				segments,
-				i + 1,
-				{
-					...params,
-					[node.param.name]: segment,
-				},
-				trailingSlash,
-			);
-			if (match) return match;
+		if (node.params && segment !== "") {
+			for (const param of node.params) {
+				const match = this.#matchNode(
+					param.child,
+					segments,
+					i + 1,
+					{
+						...params,
+						[param.name]: segment,
+					},
+					trailingSlash,
+				);
+				if (match) return match;
+			}
 		}
 
 		if (node.glob?.regex.test(segment)) {
@@ -154,7 +174,7 @@ export interface PathMatch<T> {
 class TrieNode<T> {
 	value: T | undefined = undefined;
 	static: Map<string, TrieNode<T>> | undefined;
-	param: { name: string; child: TrieNode<T> } | undefined;
+	params: { name: string; child: TrieNode<T> }[] | undefined;
 	glob: { regex: RegExp; child: TrieNode<T> } | undefined;
 	rest: { name: string | undefined; allowEmpty: boolean; child: TrieNode<T> } | undefined;
 }

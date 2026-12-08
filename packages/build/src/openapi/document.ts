@@ -1,4 +1,5 @@
 import type { StandardSchemaV1 } from "../types/StandardSchema";
+import { urlPatterns } from "../utils/routeSegments";
 import type {
 	JsonSchema,
 	OpenApiOperation,
@@ -45,9 +46,13 @@ export default function buildOpenApiDocument(
 
 	const paths: Record<string, Record<string, unknown>> = {};
 	for (const entry of entries) {
-		const pathItem = buildPathItem(entry, options);
-		if (pathItem) {
-			paths[openApiPath(entry.path)] = pathItem;
+		// Route groups are left out, and a route with optional params is
+		// listed at each of its paths
+		for (const urlPath of urlPatterns(entry.path)) {
+			const pathItem = buildPathItem({ ...entry, path: urlPath }, options);
+			if (pathItem) {
+				paths[openApiPath(urlPath)] = pathItem;
+			}
 		}
 	}
 

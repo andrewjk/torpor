@@ -17,8 +17,9 @@ npm run dev
 ## Features
 
 - **Routing:** file-based (`site.addRouteFolder`) or in code
-  (`site.addRoute`), with `[id]` and `[...rest]` segments, layouts, error
-  pages and type-safe URLs with `route()`
+  (`site.addRoute`), with `[id]`, `[...rest]` and optional `[[lang]]`
+  segments, route groups, layouts, error pages and type-safe URLs with
+  `route()`
 - **Data:** load functions on the server (`+page.server.ts`) and the client
   (`+page.ts`), for pages and layouts. Promise values are streamed to the
   page after it's sent
@@ -80,8 +81,15 @@ routes/
 	+page.ts                → /
 	about/+page.ts          → /about
 	posts/[id]/+page.ts     → /posts/123
+	[[lang]]/help/+page.ts  → /help or /en/help
+	(app)/admin/+page.ts    → /admin
 	api/posts/+server.ts    → /api/posts
 ```
+
+`[[lang]]` is an optional segment: its param is `undefined` when it's left
+out. A folder in parentheses, like `(app)`, is a route group: it doesn't add to
+the URL, but its layouts, error page and hooks apply to the routes in it. Code
+routes can use both, e.g. `site.addRoute("/(app)/admin", { page })`.
 
 - `+page.ts`: the page's component, plus an optional client load
 - `+page.server.ts`: a server-only load and form actions

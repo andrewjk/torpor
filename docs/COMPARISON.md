@@ -130,7 +130,7 @@ Start and Astro.
 | File-based routing                   | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes (opt-in)   | Yes            | Yes           |
 | Typed route paths                    | Yes    | Partly                 | Yes           | Yes           | No           | Yes            | Yes            | No            |
 | Typed, validated search params       | No     | No                     | No            | No            | No           | No             | Yes            | No            |
-| Route groups / optional segments     | No     | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
+| Route groups / optional segments     | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
 | Navigation lifecycle hooks           | Yes    | Yes                    | Partly        | Yes           | Partly       | Yes            | Yes            | Yes           |
 | Pending navigation state             | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
 | Loader data caching (staleTime etc.) | No     | No                     | Yes           | Yes           | Yes          | No             | Yes            | n/a           |
@@ -157,11 +157,6 @@ Start and Astro.
   Nitro. Either write the common ones, or emit a standard fetch handler and
   document wrapping it. A static adapter on top of prerendering is the
   cheapest win.
-- **Route groups and optional segments.** Folders like `(marketing)` that
-  share a layout without adding to the url, and `[[lang]]` optional
-  segments, aren't supported. Every file-routing framework here has them.
-  Without groups, giving two sections different layouts means splitting the
-  url space.
 - **Image handling.** There is nothing for responsive images: no `srcset`
   generation, format conversion, size hints or lazy loading by default.
   Astro's `<Image>`, Next's `next/image` and SvelteKit's `enhanced:img` set
@@ -358,13 +353,12 @@ Ordered by value for the work, with the earlier items small.
 
 1. Server functions: queries, forms and commands with single-flight
    refreshes (Part 3). Bigger, but the most-compared feature.
-2. Route groups and optional segments (contained in the router).
-3. A static adapter, then Vercel/Netlify, or a documented fetch-handler
+2. A static adapter, then Vercel/Netlify, or a documented fetch-handler
    wrapper.
-4. An image component.
-5. Typed search params and loader caching, from TanStack.
-6. Devtools: move `dev-tools/` into `packages/`, then add props/state
+3. An image component.
+4. Typed search params and loader caching, from TanStack.
+5. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-7. Islands / hydrate-on-visible, from Astro, and Markdown pages.
-8. Streaming HTML for server `@await`.
-9. CSP nonces and i18n routing as demand appears.
+6. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+7. Streaming HTML for server `@await`.
+8. CSP nonces and i18n routing as demand appears.

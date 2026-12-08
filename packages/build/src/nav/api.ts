@@ -118,7 +118,9 @@ export default function makeApi<
 		? [params?: Record<string, string>]
 		: keyof ParseRouteParams<Route> extends never
 			? []
-			: [params: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
+			: {} extends ParseRouteParams<Route>
+				? [params?: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
+				: [params: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
 ): ApiMethods<Endpoint> {
 	const url = route(path as string, ...(args as [params?: Record<string, string>]));
 	const api: Record<string, (arg?: unknown, init?: RequestInit) => Promise<unknown>> = {};

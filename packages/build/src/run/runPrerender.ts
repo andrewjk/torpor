@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import ServerEvent from "../server/ServerEvent";
 import { sitemapXml } from "../discovery/sitemap";
 import prepareTemplate from "./prepareTemplate";
+import { stripGroups } from "../utils/routeSegments";
 import type Site from "../site/Site";
 import { ERROR_ROUTE, PAGE_ROUTE, PAGE_SERVER_ROUTE, LAYOUT_ROUTE } from "../types/RouteType";
 
@@ -66,11 +67,16 @@ export async function resolvePrerenderPaths(
 					? undefined
 					: Boolean(serverFlag)
 				: Boolean(pageFlag);
+		// Route groups don't add to the url
+		const urlPath = stripGroups(route.path);
 		const resolved =
-			ownFlag ?? (await nearestLayoutFlag(routes, route)) ?? siteResolve(route.path, siteFlag);
+			ownFlag ?? (await nearestLayoutFlag(routes, route)) ?? siteResolve(urlPath, siteFlag);
 		if (!resolved) continue;
 
-		if (/\[[^\]]+\]/.test(route.path)) {
+		// A route whose only params are optional (`[[lang]]`) prerenders
+		// without them when no params entries are declared
+		const required = urlPath.replace(/\[\[[^\]]+\]\]/g, "");
+		if (/\[[^\]]+\]/.test(required) || (entries?.length && required !== urlPath)) {
 			if (!entries?.length) {
 				throw new Error(
 					`The route "${route.path}" is marked for prerendering, but it has dynamic ` +
@@ -79,10 +85,10 @@ export async function resolvePrerenderPaths(
 				);
 			}
 			for (const entry of entries) {
-				result.push({ path: expandPath(route.path, entry), params: toStringParams(entry) });
+				result.push({ path: expandPath(urlPath, entry), params: toStringParams(entry) });
 			}
 		} else {
-			result.push({ path: route.path || "/", params: undefined });
+			result.push({ path: expandPath(urlPath, {}) || "/", params: undefined });
 		}
 	}
 
@@ -318,13 +324,22 @@ function toStringParams(entry: Record<string, unknown>): Record<string, string> 
  * from a params entry.
  */
 export function expandPath(routePath: string, entry: Record<string, unknown>): string {
-	return routePath.replace(/\[([^\]]+)\]/g, (_match, name: string) => {
-		const key = name.replace(/^\.\.\./, "");
-		if (!(key in entry)) {
-			throw new Error(`Missing param "${key}" for the route "${routePath}" (prerendering)`);
-		}
-		return String(entry[key]);
-	});
+	const expanded = stripGroups(routePath)
+		// Optional params are filled in, or left out with their slash
+		.replace(/\/\[\[([^\]]+)\]\]/g, (_match, name: string) => {
+			const value = entry[name];
+			return value === undefined || value === null || value === ""
+				? ""
+				: `/${String(value as string | number)}`;
+		})
+		.replace(/\[([^\]]+)\]/g, (_match, name: string) => {
+			const key = name.replace(/^\.\.\./, "");
+			if (!(key in entry)) {
+				throw new Error(`Missing param "${key}" for the route "${routePath}" (prerendering)`);
+			}
+			return String(entry[key]);
+		});
+	return expanded || "/";
 }
 
 function isRedirect(response: Response): boolean {

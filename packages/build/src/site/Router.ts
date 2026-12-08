@@ -12,6 +12,8 @@ export default class Router {
 	// introspection (layouts/hooks lookup, client nav, tests); the trie is
 	// what `match` walks.
 	#trie = new PathTrie<Route>();
+	// Routes by their path (id), which keeps route groups and optional params
+	#byPath = new Map<string, Route>();
 
 	constructor() {}
 
@@ -37,6 +39,9 @@ export default class Router {
 		});
 		this.routes.push(route);
 		this.#trie.insert(path, route);
+		if (!this.#byPath.has(path)) {
+			this.#byPath.set(path, route);
+		}
 		this.#sortRoutes();
 		return this;
 	}
@@ -65,6 +70,21 @@ export default class Router {
 				params: found.params,
 				query,
 			};
+		}
+	}
+
+	/**
+	 * Finds a route by its path (id) rather than by url, e.g.
+	 * `/(admin)/_error`. Route groups don't add to the url, so a route in a
+	 * group can't always be told apart by matching a url.
+	 */
+	matchPath(path: string, query: URLSearchParams): RouteMatch | undefined {
+		const route = this.#byPath.get(path);
+		if (route) {
+			if (!route.handler.loaded) {
+				this.#loadHandler(route.handler, route.path);
+			}
+			return { handler: route.handler, params: undefined, query };
 		}
 	}
 
