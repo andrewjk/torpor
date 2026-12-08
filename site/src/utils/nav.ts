@@ -29,6 +29,7 @@ export const DOC_LINKS: ReadonlyArray<SidebarLink> = [
 	{ label: "Errors", href: "/docs/errors" },
 	{ label: "Styles", href: "/docs/styles" },
 	{ label: "Special Tags", href: "/docs/special-tags" },
+	{ label: "Custom Elements", href: "/docs/custom-elements" },
 	{ label: "Comparisons", href: "/docs/comparisons" },
 ];
 

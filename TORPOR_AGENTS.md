@@ -999,6 +999,26 @@ was given.
 
 Clears the root region and removes children.
 
+### `defineCustomElement(name, Component, options?)`
+
+Registers a component as a custom element (web component) for non-Torpor
+pages; returns the class. Client only (a no-op in SSR):
+
+```ts
+defineCustomElement("my-counter", Counter, {
+	props: { label: String, maxCount: Number, open: Boolean, data: Object }, // or ["label"]
+	events: ["change"], // gives the component `onchange`, which dispatches CustomEvent("change", { detail })
+	shadow: false, // default: light DOM, scoped styles work; true → shadow root
+	styles: css, // shadow only: page CSS (incl. scoped styles) doesn't reach it
+	context: {}, // root $context
+});
+```
+
+Attributes are kebab-case (`max-count` → `maxCount`); props can also be set as
+properties. Children fill slots by their `slot` attribute (the rest go to the
+default slot), read on first connect; with `shadow` they become native
+`<slot>`s. Removing the element unmounts it (moving it doesn't).
+
 ### Components made at run time
 
 A compiled component is a function that takes its props, context and slots,

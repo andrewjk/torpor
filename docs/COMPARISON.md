@@ -67,7 +67,7 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
 | Streaming HTML with out-of-order chunks | No     | No (SvelteKit: data only) | Yes                 | Partly (Suspense)            | Yes               |
 | Server-only components (no client JS)   | No     | No                        | Partly (islands)    | No                           | Yes (RSC)         |
 | Browser devtools                        | Partly | Yes (community)           | Yes                 | Yes (official)               | Yes (official)    |
-| Custom elements output                  | No     | Yes                       | Yes (solid-element) | Yes                          | Yes (consumes)    |
+| Custom elements output                  | Yes    | Yes                       | Yes (solid-element) | Yes                          | Yes (consumes)    |
 | List reorder animation (FLIP)           | Yes    | Yes (`animate:`)          | Via libraries       | Yes (`TransitionGroup`)      | Via libraries     |
 | Keep-alive (cache unmounted subtrees)   | No     | No                        | No                  | Yes (`KeepAlive`)            | Yes (`Activity`)  |
 | Custom renderers (non-DOM targets)      | No     | No                        | Yes (universal)     | Yes (`createRenderer`)       | Yes (reconcilers) |
@@ -104,9 +104,6 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
   the `with` (fallback) markup first, then send each boundary's content as it
   resolves. Torpor's sentinel-based server `@await` already renders each
   boundary separately, so streaming it out of order may be a moderate step.
-- **Custom elements.** There's no way to compile a component to a web
-  component. It's a cheap way to let non-Torpor pages use Torpor components,
-  and it would suit `@torpor/ui`.
 - **Lazy components.** Code splitting works with `@await import(...)` and
   `<@component>`, but there's no helper that also preloads on intent, handles
   errors, and works with SSR. Solid's `lazy` and Vue's `defineAsyncComponent`
@@ -382,4 +379,4 @@ Ordered by value for the work, with the earlier items small.
    inspection and effect tracing.
 8. Islands / hydrate-on-visible, from Astro, and Markdown pages.
 9. Streaming HTML for server `@await`.
-10. CSP nonces, i18n routing and custom elements as demand appears.
+10. CSP nonces and i18n routing as demand appears.

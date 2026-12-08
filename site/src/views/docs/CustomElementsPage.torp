@@ -1,0 +1,89 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function CustomElementsPage() {
+	@head {
+		<title>Custom Elements | Torpor</title>
+	}
+
+	@render {
+		<h1>Custom Elements</h1>
+		<p>
+			A component can be registered as a custom element (a web component) with
+			<code>defineCustomElement</code>, so that pages which don't use Torpor can use it with a
+			plain tag:
+		</p>
+		<CodePreview
+			code={`
+import { defineCustomElement } from "@torpor/view";
+import Counter from "./Counter.torp";
+
+defineCustomElement("my-counter", Counter, {
+	props: { label: String, maxCount: Number, disabled: Boolean },
+	events: ["change"],
+});
+`}
+		/>
+		<CodePreview
+			code={`
+<my-counter label="Clicks" max-count="10">
+	<span slot="icon">★</span>
+	Click to count
+</my-counter>
+`}
+		/>
+		<h2>Props</h2>
+		<p>
+			Props are read from attributes, in kebab-case (<code>max-count</code> sets
+			<code>maxCount</code>), and can be set as properties
+			(<code>el.maxCount = 10</code>), which can also take objects and functions. Each prop
+			says how its attribute is converted: <code>String</code>, <code>Number</code>,
+			<code>Boolean</code> (true when the attribute is there, unless it's
+			<code>"false"</code>), <code>Object</code> or <code>Array</code> (parsed as JSON), or
+			a function that takes the attribute's text. A list of names passes them all as
+			strings.
+		</p>
+		<h2>Events</h2>
+		<p>
+			For each name in <code>events</code>, the component gets an <code>on</code> prop
+			(<code>onchange</code> for <code>change</code>) that dispatches a bubbling
+			<code>CustomEvent</code> from the element. Its <code>detail</code> is the first
+			argument the prop is called with:
+		</p>
+		<CodePreview
+			code={`
+document.querySelector("my-counter").addEventListener("change", (e) => {
+	console.log(e.detail);
+});
+`}
+		/>
+		<h2>Slots</h2>
+		<p>
+			The element's children fill the component's slots: those with a <code>slot</code>
+			attribute fill the slot with that name, and the rest fill the default slot. They are
+			read when the element is first added to the page.
+		</p>
+		<h2>Shadow DOM</h2>
+		<p>
+			By default the component renders into the element itself, so its scoped styles, and
+			those of the components it uses, apply as usual. With <code>shadow</code>, it
+			renders into a shadow root instead, and slots become native
+			<code>&lt;slot&gt;</code> elements. Page styles don't reach a shadow root, including
+			the component's own, so pass its CSS with <code>styles</code>:
+		</p>
+		<CodePreview
+			code={`
+import css from "./counter.css?inline";
+
+defineCustomElement("my-counter", Counter, {
+	props: ["label"],
+	shadow: true,
+	styles: css,
+});
+`}
+		/>
+		<p>
+			A custom element renders in the browser only: on the server,
+			<code>defineCustomElement</code> does nothing and the tag is sent as it is.
+		</p>
+	}
+}

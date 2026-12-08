@@ -279,3 +279,27 @@ Components are compiled by [@torpor/unplugin](../unplugin), for the client or
 for the server. A server component renders to HTML (`{ body, head }`), and
 `hydrate` takes over that HTML on the client, with the same arguments as
 `mount`. `unmount` removes a mounted component and its effects.
+
+## Custom elements
+
+`defineCustomElement` registers a component as a custom element, so that pages which
+don't use Torpor can use it with a plain tag:
+
+```ts
+import { defineCustomElement } from "@torpor/view";
+import Counter from "./Counter.torp";
+
+defineCustomElement("my-counter", Counter, {
+	props: { label: String, maxCount: Number },
+	events: ["change"],
+});
+```
+
+```html
+<my-counter label="Clicks" max-count="10">Click to count</my-counter>
+```
+
+Props come from attributes (in kebab-case) or properties, each event name gives
+the component an `on<name>` prop that dispatches a `CustomEvent`, and children
+fill the slots (by their `slot` attribute). It renders into the element itself
+unless `shadow` is set, in which case pass its CSS with `styles`.

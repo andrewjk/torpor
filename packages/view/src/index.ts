@@ -16,6 +16,7 @@ import t_fmt from "./render/formatText";
 import t_first_inside from "./render/firstInsideNode";
 import t_fragment from "./render/getFragment";
 import t_fragment_el from "./render/getElementFragment";
+import defineCustomElement from "./render/defineCustomElement";
 import hydrate from "./render/hydrate";
 import mount from "./render/mount";
 import unmount from "./render/unmount";
@@ -48,6 +49,8 @@ import type Animation from "./types/Animation";
 import type Bindable from "./types/Bindable";
 import type ClassValue from "./types/ClassValue";
 import type Component from "./types/Component";
+import type CustomElementOptions from "./types/CustomElementOptions";
+import type CustomElementPropType from "./types/CustomElementPropType";
 import type ListItem from "./types/ListItem";
 import type ListItemSpec from "./types/ListItemSpec";
 import type SlotRender from "./types/SlotRender";
@@ -71,6 +74,9 @@ import $watch from "./watch/$watch";
 
 // Mount and hydrate
 export { mount, hydrate, unmount, fillLayoutSlot, clearLayoutSlot };
+
+// Custom elements
+export { defineCustomElement };
 
 // For host frameworks (e.g. @torpor/build's base path)
 export { setUrlRewriter };
@@ -149,6 +155,8 @@ export {
 
 export type {
 	Component,
+	CustomElementOptions,
+	CustomElementPropType,
 	SlotRender,
 	ListItem,
 	ListItemSpec,
