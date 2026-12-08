@@ -53,6 +53,7 @@ import type Component from "./types/Component";
 import type CustomElementOptions from "./types/CustomElementOptions";
 import type CustomElementPropType from "./types/CustomElementPropType";
 import type LazyComponent from "./types/LazyComponent";
+import type LazyOptions from "./types/LazyOptions";
 import type ListItem from "./types/ListItem";
 import type ListItemSpec from "./types/ListItemSpec";
 import type SlotRender from "./types/SlotRender";
@@ -163,6 +164,7 @@ export type {
 	CustomElementOptions,
 	CustomElementPropType,
 	LazyComponent,
+	LazyOptions,
 	SlotRender,
 	ListItem,
 	ListItemSpec,

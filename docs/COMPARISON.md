@@ -136,7 +136,7 @@ Start and Astro.
 | Loader data caching (staleTime etc.) | Partly | No                     | Yes           | Yes           | Yes          | No             | Yes            | n/a           |
 | Server functions (RPC), see Part 3   | Partly | Yes (remote functions) | Yes (actions) | Partly        | Yes          | Partly         | Yes            | Yes (actions) |
 | Form actions, progressive            | Yes    | Yes                    | Yes           | No            | Yes          | Yes            | Partly         | Yes           |
-| Islands / partial hydration          | No     | No                     | Partly        | Partly        | No           | No             | No             | Yes           |
+| Islands / partial hydration          | Partly | No                     | Partly        | Partly        | No           | No             | No             | Yes           |
 | Image optimization                   | Yes    | Yes (enhanced-img)     | Yes           | Yes           | No           | No             | No             | Yes           |
 | Font optimization                    | No     | No                     | Yes           | Yes           | No           | No             | No             | Yes           |
 | i18n routing                         | No     | No                     | Yes           | Yes (module)  | No           | No             | No             | Yes           |
@@ -158,14 +158,16 @@ Start and Astro.
 
 ### Medium
 
-- **Islands and partial hydration.** Every page hydrates in full. Astro
-  hydrates only marked components (`client:load`, `client:visible`,
-  `client:idle`) and sends no JS for the rest. Its server islands also defer
-  slow, personalised parts. For content-heavy sites built with Torpor (docs,
-  blogs, marketing pages) this matters more than most features here. Torpor's
-  region-based hydration may make "hydrate this subtree when visible"
-  feasible without a separate islands architecture: `lazy` already skips a
-  block whose code isn't loaded at hydration and hydrates it later.
+- **Islands and partial hydration.** A `lazy` component can wait to load its
+  code and hydrate until it's visible or the browser is idle
+  (`lazy(loader, { hydrate: "visible" })`), like Astro's `client:visible`
+  and `client:idle`. But the rest of the page still hydrates in full, and its
+  code is still sent: Astro sends no JS for components that aren't marked.
+  Its server islands also defer slow, personalised parts. For content-heavy
+  sites built with Torpor (docs, blogs, marketing pages), the next step
+  would be pages (or layouts) that don't hydrate at all, apart from their
+  `lazy` islands. `hydrate: "media"` and hydrating on interaction (with the
+  event replayed) are also missing.
 - **i18n.** No locale routing, negotiation or message formatting. The build
   README lists it under "Maybe". Astro's i18n routing (prefix strategies,
   fallbacks) is a small, clear model to copy. Message formatting can stay a
@@ -318,7 +320,8 @@ most to teach.
 ### From Astro
 
 - **Islands with hydration directives.** `client:load`, `client:idle`,
-  `client:visible` and `client:media` on any component. See above.
+  `client:visible` and `client:media` on any component. Torpor has `idle`
+  and `visible` for `lazy` components; see above.
 - **Server islands.** `server:defer` renders the static page from cache and
   fills personalised parts with a later request.
 - **Content collections.** Schema-validated content from files or any
@@ -340,6 +343,7 @@ Ordered by value for the work, with the earlier items small.
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-4. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+4. Pages that don't hydrate apart from their `lazy` islands, from Astro, and
+   Markdown pages.
 5. Streaming HTML for server `@await`.
 6. CSP nonces and i18n routing as demand appears.

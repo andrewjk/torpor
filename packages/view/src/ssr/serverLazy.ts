@@ -1,3 +1,4 @@
+import type LazyOptions from "../types/LazyOptions";
 import type ServerComponent from "../types/ServerComponent";
 import type ServerSlotRender from "../types/ServerSlotRender";
 import { SERVER_ASYNC_TIMEOUT } from "./$serverAsync";
@@ -21,7 +22,9 @@ type LazyServerComponent<P> = ServerComponent<P> & {
  * Its head includes a `<!--t-lazy:...-->` comment with the component's
  * source path (from @torpor/unplugin's server build), which @torpor/build
  * replaces with links that preload the component's client chunk, so it's
- * usually loaded by the time the page hydrates.
+ * usually loaded by the time the page hydrates. A component that hydrates
+ * later (`hydrate: "idle"` or `"visible"`) isn't preloaded: its code is
+ * only loaded when it's needed.
  *
  * Inside an `@await`, loading it counts as a server read (like a
  * `source: "server"` `$async`), so the boundary renders its content rather
@@ -30,7 +33,9 @@ type LazyServerComponent<P> = ServerComponent<P> & {
  */
 export default function lazy<P = any>(
 	loader: () => Promise<{ default: ServerComponent<P> } | ServerComponent<P>>,
+	options?: LazyOptions,
 ): LazyServerComponent<P> {
+	const preload = (options?.hydrate ?? "load") === "load";
 	let loading: Promise<ServerComponent<P>> | null = null;
 
 	function load(): Promise<ServerComponent<P>> {
@@ -82,7 +87,7 @@ export default function lazy<P = any>(
 		const source: string | undefined = (render as any)[SOURCE];
 		return {
 			body: `<![><!^0><![>${result.body}<!]><!><!]><!>`,
-			head: (source !== undefined ? `<!--t-lazy:${source}-->` : "") + result.head,
+			head: (preload && source !== undefined ? `<!--t-lazy:${source}-->` : "") + result.head,
 		};
 	} as LazyServerComponent<P>;
 

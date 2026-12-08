@@ -1001,7 +1001,7 @@ was given.
 
 Clears the root region and removes children.
 
-### `lazy(loader)` — code-split components
+### `lazy(loader, options?)` — code-split components
 
 Makes a component that imports its code on first render (module level, not
 inside a component; import it from `@torpor/view`, it isn't auto-imported):
@@ -1029,6 +1029,12 @@ const Chart = lazy(() => import("./Chart.torp")); // or a loader returning the c
   `modulepreload`/stylesheet links for the lazy chunks a page rendered (the
   server `lazy` reports `<!--t-lazy:src/X.torp-->` in its head; unplugin
   tags server components with their root-relative source path).
+- `lazy(loader, { hydrate: "idle" | "visible" })` defers hydration (default
+  `"load"`): during hydration each instance leaves its server HTML as is (not
+  interactive) until the browser is idle (`requestIdleCallback`) or one of
+  its elements is in view (`IntersectionObserver`), then loads and hydrates.
+  The server doesn't emit `t-lazy` for these, so their chunk isn't
+  preloaded. Client renders (mount, navigation) don't wait.
 
 ### `defineCustomElement(name, Component, options?)`
 

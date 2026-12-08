@@ -1,5 +1,6 @@
 import type Component from "../types/Component";
 import type LazyComponent from "../types/LazyComponent";
+import type LazyOptions from "../types/LazyOptions";
 import type SlotRender from "../types/SlotRender";
 import $async from "../watch/$async";
 import $watch from "../watch/$watch";
@@ -32,12 +33,23 @@ import runControlBranch from "./runControlBranch";
  * hasn't loaded when the page hydrates, the server's HTML stays as it is
  * until it has, and is hydrated then.
  *
+ * Hydration can wait longer, until the browser is idle or the component is
+ * scrolled into view, so that the page's interactive parts aren't held up by
+ * the ones further down (each instance waits for itself):
+ *
+ * ```ts
+ * const Comments = lazy(() => import("./Comments.torp"), { hydrate: "visible" });
+ * ```
+ *
  * @param loader A function that imports the component's module (whose
  *   default export is the component) or returns the component
+ * @param options When to hydrate the component's server HTML
  */
 export default function lazy<P = any>(
 	loader: () => Promise<{ default: Component<P> } | Component<P>>,
+	options?: LazyOptions,
 ): LazyComponent<P> {
+	const when = options?.hydrate ?? "load";
 	let loaded: Component<P> | null = null;
 	let loading: Promise<Component<P>> | null = null;
 
@@ -97,6 +109,9 @@ export default function lazy<P = any>(
 
 		const region = newRegion();
 		let index = -1;
+		// Whether this instance's hydration trigger has fired
+		const instance = $watch({ ready: when === "load" });
+		let waiting = false;
 		let serverFirst: ChildNode | null = null;
 		let serverError: { error: unknown } | null = null;
 		runControl(region, anchor, (before) => {
@@ -111,19 +126,32 @@ export default function lazy<P = any>(
 			}
 
 			let render: Component<P> | null = loaded;
-			if (render === null) {
-				if (context.hydrationNode !== null) {
-					// Leave the server's HTML in place until the component has
-					// loaded, and hydrate it then, rather than suspending (which
-					// would replace it with the `with` branch)
-					serverFirst = context.hydrationNode;
-					void status.version;
-					load().catch((error: unknown) => {
-						serverError = { error };
-						status.version++;
-					});
-					return;
+			if (
+				(context.hydrationNode !== null || serverFirst !== null) &&
+				(render === null || !instance.ready)
+			) {
+				// Leave the server's HTML in place until the component has
+				// loaded (and its hydration trigger has fired), and hydrate it
+				// then, rather than suspending (which would replace it with the
+				// `with` branch)
+				if (context.hydrationNode !== null) serverFirst = context.hydrationNode;
+				void status.version;
+				void instance.ready;
+				if (!waiting) {
+					waiting = true;
+					const start = () => {
+						instance.ready = true;
+						load().catch((error: unknown) => {
+							serverError = { error };
+							status.version++;
+						});
+					};
+					if (when === "load") start();
+					else waitToHydrate(when, serverFirst!, anchor, start);
 				}
+				return;
+			}
+			if (render === null) {
 				try {
 					render = state.component ?? null;
 				} catch (error) {
@@ -168,4 +196,41 @@ export default function lazy<P = any>(
 	component.preload = load;
 
 	return component;
+}
+
+/**
+ * Calls `start` when the browser is idle, or when any of the server's
+ * elements for a component (from `first` up to the `end` marker) scrolls into
+ * view. A component with no elements to watch starts straight away.
+ */
+function waitToHydrate(
+	when: "idle" | "visible",
+	first: ChildNode,
+	end: Node,
+	start: () => void,
+): void {
+	if (when === "idle") {
+		if (typeof requestIdleCallback === "function") {
+			requestIdleCallback(start);
+		} else {
+			setTimeout(start, 200);
+		}
+		return;
+	}
+
+	const elements: Element[] = [];
+	for (let node: ChildNode | null = first; node !== null && node !== end; node = node.nextSibling) {
+		if (node.nodeType === 1) elements.push(node as Element);
+	}
+	if (elements.length === 0 || typeof IntersectionObserver !== "function") {
+		start();
+		return;
+	}
+	const observer = new IntersectionObserver((entries) => {
+		if (entries.some((entry) => entry.isIntersecting)) {
+			observer.disconnect();
+			start();
+		}
+	});
+	for (const element of elements) observer.observe(element);
 }

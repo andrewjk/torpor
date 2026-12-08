@@ -198,6 +198,25 @@ export default function Dashboard($props: { data: number[] }) {
 			something that will show it. A failed load is thrown to the
 			<code>&commat;try</code> around it, and the next render tries again.
 		</p>
+		<h3>Hydrating later</h3>
+		<p>
+			A server-rendered page hydrates its lazy components as soon as their code has
+			loaded. To keep the code for something further down the page from loading (and
+			running) before it's needed, tell it to wait until it scrolls into view, or
+			until the browser is idle:
+		</p>
+		<CodePreview
+			code={`
+const Comments = lazy(() => import("./Comments.torp"), { hydrate: "visible" });
+const Footer = lazy(() => import("./Footer.torp"), { hydrate: "idle" });
+`}
+		/>
+		<p>
+			Until then, the server's HTML for it stays on the page, without its event
+			handlers or effects. Each instance waits for itself, and its code isn't
+			preloaded with the page. A lazy component rendered in the browser, such as on a
+			page you navigate to, doesn't wait.
+		</p>
 		<p>
 			On the server it's loaded and rendered in full, including inside an
 			<code>&commat;await</code>, which waits for it like a server-side read. If its
