@@ -205,7 +205,10 @@ if (result.ok) {
 			<code>disabled=&#123;save.pending > 0&#125;</code> after
 			<code>const save = action&lt;typeof page&gt;("/posts/[id]", &#123; id
 			&#125;).save</code>. A <code>&lt;Form&gt;</code> shows its own pending
-			state as <code>$slot.pending</code>.
+			state as <code>$slot.pending</code>. An <code>optimistic</code> option
+			shows the action's expected result in queries while it runs, as for
+			<a href="/build/api-endpoints">commands</a>; a failure (<code>ok:
+			false</code>) drops it.
 		</p>
 		<p>
 			For a code route, import the type of the file given as

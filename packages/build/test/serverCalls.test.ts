@@ -5,7 +5,7 @@ import { $run } from "@torpor/view";
 import invalidate from "../src/nav/invalidate";
 import navigate from "../src/nav/navigate";
 import { invalidateQueries } from "../src/nav/queryCache";
-import { action, command, query } from "../src/nav/serverCalls";
+import { action, command, isOptimistic, override, query } from "../src/nav/serverCalls";
 import { normalizeI18n } from "../src/site/locale";
 import client from "../src/state/client";
 import type PageServerEndPoint from "../src/types/PageServerEndPoint";
@@ -282,6 +282,196 @@ describe("query caching", () => {
 
 		await action<PageServerEndPoint>("/posts").save();
 		expect(runs).toBe(2);
+	});
+});
+
+describe("optimistic updates", () => {
+	afterEach(() => {
+		invalidateQueries(() => true);
+	});
+
+	// Each test reads its own url, as earlier tests' readers re-run when
+	// queries are invalidated
+	let url = "";
+	beforeEach(() => {
+		url = `/api/posts${++tests}`;
+	});
+	let tests = 0;
+
+	const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+	/** Serves GETs from `posts`, and holds other requests until released. */
+	function serve(posts: { value: number[] }) {
+		const held: ((response: Response) => void)[] = [];
+		fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+			(init?.method ?? "GET") === "GET"
+				? Promise.resolve(jsonResponse(posts.value))
+				: new Promise<Response>((resolve) => held.push(resolve)),
+		);
+		return held;
+	}
+
+	/** Reads the posts query in an effect, recording each result. */
+	async function readPosts(): Promise<unknown[]> {
+		const seen: unknown[] = [];
+		$run(() => {
+			void query<any>(url, { staleTime: 60_000 }).then((value) => seen.push(value));
+		});
+		await flush();
+		return seen;
+	}
+
+	const add = (n: number) => override<any>(url, (list: number[]) => [...list, n]);
+
+	test("a command shows its update while it runs, then reloads", async () => {
+		const posts = { value: [1] };
+		const held = serve(posts);
+		const seen = await readPosts();
+		expect(seen.at(-1)).toEqual([1]);
+
+		const call = command<any>(url).post({ body: { n: 2 }, optimistic: [add(2)] });
+		await flush();
+		// The update applied to the last result, without a request
+		expect(seen.at(-1)).toEqual([1, 2]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+
+		posts.value = [1, 2, 3];
+		held[0](jsonResponse({}));
+		await call;
+		await flush();
+		// It succeeded, so the query reloaded
+		expect(seen.at(-1)).toEqual([1, 2, 3]);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	test("a failed command drops its update", async () => {
+		const held = serve({ value: [1] });
+		const seen = await readPosts();
+
+		const call = command<any>(url).post({ body: { n: 2 }, optimistic: [add(2)] });
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2]);
+
+		held[0](new Response(null, { status: 500 }));
+		await expect(call).rejects.toThrow("500");
+		await flush();
+		// Back to the last result, which the update didn't change
+		expect(seen.at(-1)).toEqual([1]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("updates stack, and each is dropped on its own", async () => {
+		const held = serve({ value: [1] });
+		const seen = await readPosts();
+
+		const first = command<any>(url).post({ optimistic: [add(2)] });
+		const second = command<any>(url).post({ optimistic: [add(3)] });
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2, 3]);
+
+		held[0](new Response(null, { status: 500 }));
+		await expect(first).rejects.toThrow("500");
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 3]);
+
+		held[1](new Response(null, { status: 500 }));
+		await expect(second).rejects.toThrow("500");
+		await flush();
+		expect(seen.at(-1)).toEqual([1]);
+	});
+
+	test("an action that fails (4xx) drops its update", async () => {
+		const held = serve({ value: [1] });
+		const seen = await readPosts();
+
+		const call = action<PageServerEndPoint>("/posts").add({
+			form: { n: 2 },
+			refresh: false,
+			optimistic: [add(2)],
+		});
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2]);
+
+		held[0](jsonResponse({ message: "No" }, 400));
+		expect((await call).ok).toBe(false);
+		await flush();
+		expect(seen.at(-1)).toEqual([1]);
+	});
+
+	test("isOptimistic is true until the query has reloaded", async () => {
+		const posts = { value: [1] };
+		const held = serve(posts);
+		const seen = await readPosts();
+		const flags: boolean[] = [];
+		$run(() => {
+			flags.push(isOptimistic<any>(url));
+		});
+		expect(flags.at(-1)).toBe(false);
+
+		const call = command<any>(url).post({ optimistic: [add(2)] });
+		await flush();
+		expect(flags.at(-1)).toBe(true);
+
+		// Hold the reload, to see that the flag waits for it
+		let reload!: (response: Response) => void;
+		fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (reload = resolve)));
+		held[0](jsonResponse({}));
+		await call;
+		await flush();
+		expect(flags.at(-1)).toBe(true);
+		expect(seen.at(-1)).toEqual([1, 2]);
+
+		reload(jsonResponse([1, 2]));
+		await flush();
+		expect(flags.at(-1)).toBe(false);
+		expect(seen.at(-1)).toEqual([1, 2]);
+		// Readers shared the reload
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	test("isOptimistic is false again when the call fails", async () => {
+		const held = serve({ value: [1] });
+		await readPosts();
+		const call = command<any>(url).post({ optimistic: [add(2)] });
+		expect(isOptimistic<any>(url)).toBe(true);
+		held[0](new Response(null, { status: 500 }));
+		await expect(call).rejects.toThrow("500");
+		expect(isOptimistic<any>(url)).toBe(false);
+	});
+
+	test("updates still held apply to the reloaded result", async () => {
+		const posts = { value: [1] };
+		const held = serve(posts);
+		const seen = await readPosts();
+
+		const first = command<any>(url).post({ optimistic: [add(2)] });
+		const second = command<any>(url).post({ optimistic: [add(3)] });
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2, 3]);
+
+		posts.value = [1, 2];
+		held[0](jsonResponse({}));
+		await first;
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2, 3]);
+		expect(isOptimistic<any>(url)).toBe(true);
+
+		posts.value = [1, 2, 3];
+		held[1](jsonResponse({}));
+		await second;
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2, 3]);
+		expect(isOptimistic<any>(url)).toBe(false);
+	});
+
+	test("an update only changes the query with its params and query", async () => {
+		serve({ value: [1] });
+		const seen = await readPosts();
+		void command<any>(url).post({
+			optimistic: [override<any>(url, () => [], { query: { page: 2 } })],
+		});
+		await flush();
+		expect(seen.at(-1)).toEqual([1]);
 	});
 });
 

@@ -2,7 +2,7 @@ import ok from "../response/ok";
 import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
-import { action, command, query } from "./serverCalls";
+import { action, command, isOptimistic, override, query } from "./serverCalls";
 import type { ActionCalls, ActionFailure, EndpointRoute } from "./serverCalls";
 
 declare function expectType<_T extends true>(): void;
@@ -107,7 +107,37 @@ async function actions(): Promise<void> {
 	action<typeof page>("/post/[id]", { id: 1 });
 }
 
+// --- override ---
+
+async function overrides(): Promise<void> {
+	const update = override<typeof post>(
+		"/api/posts/[id]",
+		(current) => {
+			// The current result is the parsed one, without the raw Response
+			expectType<Equals<typeof current, { id: string; sort: "asc" | "desc" }>>();
+			return { ...current, sort: "desc" };
+		},
+		{ params: { id: 5 }, query: { sort: "asc" } },
+	);
+	await command<typeof post>("/api/posts/[id]", { id: 5 }).patch({
+		body: { title: "Hi" },
+		optimistic: [update],
+	});
+	await action<typeof page>("/posts/[id]", { id: 1 }).save({ optimistic: [update] });
+
+	// @ts-expect-error -- the update returns the query's result type
+	override<typeof post>("/api/posts/[id]", () => ({ id: 1 }), { params: { id: 5 } });
+	// @ts-expect-error -- the params are required
+	override<typeof post>("/api/posts/[id]", (current) => current);
+
+	expectType<Equals<ReturnType<typeof isOptimistic>, boolean>>();
+	isOptimistic<typeof post>("/api/posts/[id]", { params: { id: 5 } });
+	// @ts-expect-error -- the path must be the endpoint's route
+	isOptimistic<typeof post>("/api/post/[id]", { params: { id: 5 } });
+}
+
 void queries;
+void overrides;
 void commands;
 void actions;
 

@@ -237,8 +237,11 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   Params, queries, bodies and results are typed by the route, the schemas
   and the responses. Queries share requests in flight, keep results for a
   `staleTime`, and re-run their `$async` getters when invalidated or after
-  a form action. `makeApi` is the older form, with the route written
-  twice.
+  a form action. An `action` or `command` call can pass optimistic
+  updates (`override`), which readers of the query see while the call runs,
+  until the query reloads or the call fails. `isOptimistic` says whether a
+  query has unconfirmed updates. `makeApi` is the older form, with the
+  route written twice.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called
   from code with `action`. A successful action's response carries the
@@ -284,10 +287,6 @@ job.
 - **Batching.** SvelteKit's `query.batch` turns many calls in one tick (one
   per list row, say) into one request. That solves the N+1 problem that
   calling the server from components otherwise creates.
-- **Optimistic state.** React's `useOptimistic` and SolidStart's
-  `useSubmission` show a mutation's expected result while it runs. Torpor
-  has pending state (`<Form>`'s `$slot.pending`, and a `pending` count on
-  `action` and `command` callers), but no optimistic updates.
 - **Middleware with typed context.** TanStack Start's middleware runs on
   both client and server, and adds typed context (the user, a database
   handle) to the functions after it. Torpor's middleware applies to routes,
@@ -369,8 +368,7 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Refreshing chosen queries in a mutation's response, then optimistic
-   updates (Part 3).
+1. Refreshing chosen queries in a mutation's response (Part 3).
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.

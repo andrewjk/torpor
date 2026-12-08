@@ -12,7 +12,7 @@ import { clearCachedData } from "./invalidate";
 import { readRefreshed, refreshHeaders } from "./refresh";
 import reload from "./reload";
 import { pendingCaller } from "./pending";
-import { cachedQuery } from "./queryCache";
+import { cachedQuery, holdOverride, isQueryOptimistic } from "./queryCache";
 import { fillRoute } from "./route";
 
 // ---------------------------------------------------------------------------
@@ -93,10 +93,39 @@ export type QueryOptions<Endpoint extends object> = ParamsOption<EndpointRoute<E
 	init?: RequestInit;
 };
 
+/**
+ * A `get` endpoint's parsed result, which an optimistic update changes: `any`
+ * when its response isn't typed.
+ */
+export type QueryData<Endpoint extends { get?: unknown }> =
+	unknown extends Exclude<ApiResult<NonNullable<Endpoint["get"]>>, Response>
+		? any
+		: Exclude<ApiResult<NonNullable<Endpoint["get"]>>, Response>;
+
+/** Options for `override`: which of the endpoint's queries it changes. */
+export type OverrideOptions<Endpoint extends object> = ParamsOption<EndpointRoute<Endpoint>> & {
+	/** The query params, as passed to `query`. */
+	query?: ApiQueryFor<Endpoint, "get">;
+};
+
+/** An optimistic update to a query's result, made with `override`. */
+export type QueryOverride = {
+	/** The query's url, without the base path. */
+	readonly key: string;
+	/** Returns the query's expected result from its current one. */
+	readonly update: (current: any) => unknown;
+};
+
 /** Options for a command call. */
 export type CommandOptions<Handler> = {
 	/** The request body, sent as JSON when it's an object. */
 	body?: ApiRequestBody<Handler>;
+	/**
+	 * Optimistic updates (from `override`) to show in queries while the call
+	 * runs. They're dropped when it settles, and the queries reload if it
+	 * succeeded.
+	 */
+	optimistic?: readonly QueryOverride[];
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -144,6 +173,12 @@ export type ActionOptions<Handler> = {
 	 * action succeeds, as a `<Form>` submit does. Defaults to true.
 	 */
 	refresh?: boolean;
+	/**
+	 * Optimistic updates (from `override`) to show in queries while the action
+	 * runs. They're dropped when it settles, and the queries reload if it
+	 * succeeded.
+	 */
+	optimistic?: readonly QueryOverride[];
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -213,14 +248,59 @@ export function query<Endpoint extends { get?: unknown }>(
 	path: EndpointRoute<Endpoint>,
 	...[options]: OptionsArg<QueryOptions<Endpoint>>
 ): Promise<ApiResult<NonNullable<Endpoint["get"]>>> {
-	// The url, query included and without the base path, is the cache key
-	const key = appendQuery(
-		fillRoute(path, (options?.params ?? {}) as Record<string, ParamValue>),
-		options?.query,
-	);
+	const key = queryKey(path, options?.params, options?.query);
 	return cachedQuery(key, options?.staleTime ?? 0, () =>
 		request("get", addBaseToPath(key, getBasePath()), undefined, options?.init),
 	) as Promise<ApiResult<NonNullable<Endpoint["get"]>>>;
+}
+
+/**
+ * Describes an optimistic update to a query's result, for a call's
+ * `optimistic` option, e.g.
+ *
+ * ```ts
+ * import type posts from "@/routes/api/posts/+server";
+ * await command<typeof posts>("/api/posts").post({
+ * 	body: post,
+ * 	optimistic: [override<typeof posts>("/api/posts", (list) => [...list, post])],
+ * });
+ * ```
+ *
+ * While the call runs, `$async` getters reading the query (with the same
+ * params and query) see the update applied to its last result, without a
+ * request. When the call succeeds the query reloads, and when it fails the
+ * update is dropped and they see the last result again.
+ *
+ * @param path The endpoint's route path
+ * @param update Returns the query's expected result from its current one (a copy)
+ * @param options The route params and query of the query to change
+ */
+export function override<Endpoint extends { get?: unknown }>(
+	path: EndpointRoute<Endpoint>,
+	update: (current: QueryData<Endpoint>) => QueryData<Endpoint>,
+	...[options]: OptionsArg<OverrideOptions<Endpoint>>
+): QueryOverride {
+	return { key: queryKey(path, options?.params, options?.query), update };
+}
+
+/**
+ * Whether a query is showing optimistic updates that the server hasn't
+ * confirmed yet: while their calls run, and until the query has reloaded
+ * after they succeed. Read reactively, e.g. to show a "Saving…" badge.
+ * Always false on the server.
+ *
+ * ```ts
+ * const saving = isOptimistic<typeof posts>("/api/posts");
+ * ```
+ *
+ * @param path The endpoint's route path
+ * @param options The route params and query of the query
+ */
+export function isOptimistic<Endpoint extends { get?: unknown }>(
+	path: EndpointRoute<Endpoint>,
+	...[options]: OptionsArg<OverrideOptions<Endpoint>>
+): boolean {
+	return isQueryOptimistic(queryKey(path, options?.params, options?.query));
 }
 
 /**
@@ -249,7 +329,7 @@ export function command<Endpoint extends object>(
 	const calls: Record<string, (options?: CommandOptions<unknown>) => Promise<unknown>> = {};
 	for (const method of ["post", "patch", "put", "del"]) {
 		calls[method] = pendingCaller(`${method} ${url}`, (options?: CommandOptions<unknown>) =>
-			request(method, url, options?.body, options?.init),
+			withOverrides(options?.optimistic, () => request(method, url, options?.body, options?.init)),
 		);
 	}
 	return calls as CommandCalls<Endpoint>;
@@ -289,10 +369,39 @@ export function action<Endpoint extends object>(
 		get: (_, name) =>
 			typeof name === "string" && name !== "then"
 				? pendingCaller(`action ${url}?/${name}`, (options?: ActionOptions<unknown>) =>
-						submitAction(url, name, options),
+						withOverrides(
+							options?.optimistic,
+							() => submitAction(url, name, options),
+							(result) => result.ok,
+						),
 					)
 				: undefined,
 	});
+}
+
+/** A query's cache key: its url, query included and without the base path. */
+function queryKey(path: string, params: unknown, query: unknown): string {
+	return appendQuery(fillRoute(path, (params ?? {}) as Record<string, ParamValue>), query);
+}
+
+/**
+ * Holds a call's optimistic updates while it runs, then drops them, reloading
+ * the queries if it succeeded.
+ */
+async function withOverrides<T>(
+	overrides: readonly QueryOverride[] | undefined,
+	run: () => Promise<T>,
+	succeeded: (result: T) => boolean = () => true,
+): Promise<T> {
+	const releases = (overrides ?? []).map((item) => holdOverride(item.key, item.update));
+	let ok = false;
+	try {
+		const result = await run();
+		ok = succeeded(result);
+		return result;
+	} finally {
+		for (const release of releases) release(ok);
+	}
 }
 
 /** Builds a call's url: the route filled in, with the site's base path. */
