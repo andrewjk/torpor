@@ -6,11 +6,12 @@ import type TypedResponse from "../response/TypedResponse";
 import type { ParseRouteParams } from "../types/ParseRouteParams";
 import type ServerLoadEvent from "../types/ServerLoadEvent";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
-import { type ApiQueryFor, type ApiRequestBody, type ApiResult, request } from "./api";
+import { type ApiQueryFor, type ApiRequestBody, type ApiResult, appendQuery, request } from "./api";
 import { redirectTo } from "./formSubmit";
 import { clearCachedData } from "./invalidate";
 import { readRefreshed, refreshHeaders } from "./refresh";
 import reload from "./reload";
+import { cachedQuery } from "./queryCache";
 import { fillRoute } from "./route";
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,12 @@ export type CommandMethod = "post" | "patch" | "put" | "del";
 export type QueryOptions<Endpoint extends object> = ParamsOption<EndpointRoute<Endpoint>> & {
 	/** The query params, typed by the endpoint's `get` schema when it has one. */
 	query?: ApiQueryFor<Endpoint, "get">;
+	/**
+	 * How long to keep the result, in milliseconds, so that calls for the same
+	 * url in that time share it. Calls made while a request is in flight
+	 * always share it.
+	 */
+	staleTime?: number;
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -181,6 +188,10 @@ type ActionsOf<Endpoint> = Endpoint extends { actions?: infer Actions }
  * are typed by the route and the `get` schema. JSON responses are parsed, and
  * failed requests (non-2xx) throw.
  *
+ * Calls for the same url share a request in flight, and its result for
+ * `staleTime` when that's set. An `$async` getter that calls `query` re-runs
+ * when the url is invalidated (`invalidate`), and after a successful action.
+ *
  * @param path The endpoint's route path
  * @param options The route params, query and extra fetch options
  */
@@ -188,10 +199,14 @@ export function query<Endpoint extends { get?: unknown }>(
 	path: EndpointRoute<Endpoint>,
 	...[options]: OptionsArg<QueryOptions<Endpoint>>
 ): Promise<ApiResult<NonNullable<Endpoint["get"]>>> {
-	const url = callUrl(path, options?.params as Record<string, ParamValue> | undefined);
-	return request("get", url, options?.query, options?.init) as Promise<
-		ApiResult<NonNullable<Endpoint["get"]>>
-	>;
+	// The url, query included and without the base path, is the cache key
+	const key = appendQuery(
+		fillRoute(path, (options?.params ?? {}) as Record<string, ParamValue>),
+		options?.query,
+	);
+	return cachedQuery(key, options?.staleTime ?? 0, () =>
+		request("get", addBaseToPath(key, getBasePath()), undefined, options?.init),
+	) as Promise<ApiResult<NonNullable<Endpoint["get"]>>>;
 }
 
 /**
@@ -296,7 +311,7 @@ async function submitAction(
 		// The action redirected, and the server passed the location on
 		// instead of a 3xx that fetch would follow
 		const location = response.headers.get("Location") ?? "";
-		client.loadCache.clear();
+		clearCachedData();
 		if (refresh) await redirectTo(new URL(location, document.location.href));
 		return { ok: true, status: response.status, data: undefined, location };
 	}

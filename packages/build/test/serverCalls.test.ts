@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { DATA_REUSE_HEADER, REFRESH_HEADER, REFRESHED_HEADER } from "../src/dataRequest";
+import { $run } from "@torpor/view";
+import invalidate from "../src/nav/invalidate";
 import navigate from "../src/nav/navigate";
+import { invalidateQueries } from "../src/nav/queryCache";
 import { action, command, query } from "../src/nav/serverCalls";
 import { normalizeI18n } from "../src/site/locale";
 import client from "../src/state/client";
@@ -184,5 +187,100 @@ describe("action", () => {
 		const calls = action<PageServerEndPoint>("/posts");
 		// oxlint-disable-next-line await-thenable -- the point of the test
 		expect(await calls).toBe(calls);
+	});
+});
+
+describe("query caching", () => {
+	afterEach(() => {
+		invalidateQueries(() => true);
+	});
+
+	test("calls for the same url share a request in flight", async () => {
+		fetchMock.mockImplementation(async () => jsonResponse({ id: "5" }));
+		const [a, b] = await Promise.all([
+			query<any>("/api/posts/[id]", { params: { id: 5 } }),
+			query<any>("/api/posts/[id]", { params: { id: 5 } }),
+		]);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(a).toEqual({ id: "5" });
+		expect(b).toEqual({ id: "5" });
+
+		// Without a staleTime, the result isn't kept once it has settled
+		await query<any>("/api/posts/[id]", { params: { id: 5 } });
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("different queries don't share", async () => {
+		fetchMock.mockImplementation(async () => jsonResponse({}));
+		await Promise.all([
+			query<any>("/api/posts", { query: { page: 1 } }),
+			query<any>("/api/posts", { query: { page: 2 } }),
+		]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("a result is kept for its staleTime", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		fetchMock.mockImplementation(async () => jsonResponse({ n: 1 }));
+		await query<any>("/api/posts", { staleTime: 1000 });
+		await query<any>("/api/posts", { staleTime: 1000 });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+
+		vi.setSystemTime(Date.now() + 1001);
+		await query<any>("/api/posts", { staleTime: 1000 });
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		vi.useRealTimers();
+	});
+
+	test("a failure isn't kept", async () => {
+		fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+		await expect(query<any>("/api/posts", { staleTime: 1000 })).rejects.toThrow("500");
+		fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+		expect(await query<any>("/api/posts", { staleTime: 1000 })).toEqual({ ok: true });
+	});
+
+	test("callers sharing a raw response each get their own", async () => {
+		fetchMock.mockResolvedValue(new Response("text"));
+		const [a, b] = (await Promise.all([query<any>("/api/raw"), query<any>("/api/raw")])) as [
+			Response,
+			Response,
+		];
+		expect(await a.text()).toBe("text");
+		expect(await b.text()).toBe("text");
+	});
+
+	test("invalidate drops matching results and re-runs the readers", async () => {
+		fetchMock.mockImplementation(async () => jsonResponse({}));
+		let runs = 0;
+		$run(() => {
+			runs++;
+			void query<any>("/api/posts", { staleTime: 60_000 });
+		});
+		await Promise.resolve();
+		expect(runs).toBe(1);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+
+		// Another url doesn't touch it
+		await invalidate("/api/other");
+		expect(runs).toBe(1);
+
+		await invalidate("/api/posts");
+		expect(runs).toBe(2);
+		// Its kept result was dropped, so the re-run fetched again
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("a successful action re-runs every query", async () => {
+		fetchMock.mockImplementation(async () => jsonResponse({}));
+		let runs = 0;
+		$run(() => {
+			runs++;
+			void query<any>("/api/posts", { staleTime: 60_000 });
+		});
+		await action<PageServerEndPoint>("/posts").save({ refresh: false });
+		expect(runs).toBe(1);
+
+		await action<PageServerEndPoint>("/posts").save();
+		expect(runs).toBe(2);
 	});
 });

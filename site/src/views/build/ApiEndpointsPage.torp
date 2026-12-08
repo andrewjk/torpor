@@ -100,6 +100,39 @@ const updated = await command<typeof posts>("/api/posts/[id]", { id: 5 }).patch(
 			parsed, and failed (non-2xx) requests throw. A command doesn't reload
 			anything: call <code>invalidate</code> afterwards for that.
 		</p>
+
+		<h3>Caching queries</h3>
+		<p>
+			Calls to <code>query</code> for the same URL (query string included)
+			share a request while it's in flight. Give a <code>staleTime</code> (in
+			milliseconds) to keep the result for that long, so that every component
+			reading it shares one request. That matters inside an
+			<code>@await</code> block, which reads its getters one at a time. Failed
+			requests aren't kept, and nothing is cached on the server.
+		</p>
+		<CodePreview
+			code={`
+let $state = $watch({
+	get post() {
+		return $async(() =>
+			query<typeof posts>("/api/posts/[id]", { params: { id: $props.id }, staleTime: 30_000 }),
+		);
+	},
+});
+`}
+		/>
+		<p>
+			An <code>$async</code> getter that calls <code>query</code> runs again
+			when its URL is invalidated, e.g. after a command changes the data, and
+			after any successful form action. <code>invalidate</code> takes the URL
+			without the site's base path:
+		</p>
+		<CodePreview
+			code={`
+await command<typeof posts>("/api/posts/[id]", { id }).patch({ body });
+await invalidate("/api/posts/" + id); // re-runs the getters reading it
+`}
+		/>
 		<p>
 			When the endpoint isn't annotated, or its handlers don't take the event,
 			any route is accepted by the types, and only the build check applies.

@@ -267,7 +267,8 @@ export default {
 			<code>reload()</code> and the render after a form action always load
 			fresh data, and every form action clears all kept data. Clear it
 			yourself with <code>invalidate</code>, which reloads the current page if
-			it matches:
+			it matches. It also refreshes the endpoint queries
+			(<code>query</code>) that match:
 		</p>
 		<CodePreview
 			code={`

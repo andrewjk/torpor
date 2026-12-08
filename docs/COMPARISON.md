@@ -235,7 +235,9 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   the client. The route is read from the file's annotation, so a wrong URL
   is a compile error, and the build checks it against the file's location.
   Params, queries, bodies and results are typed by the route, the schemas
-  and the responses. `makeApi` is the older form, with the route written
+  and the responses. Queries share requests in flight, keep results for a
+  `staleTime`, and re-run their `$async` getters when invalidated or after
+  a form action. `makeApi` is the older form, with the route written
   twice.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called
@@ -263,17 +265,19 @@ job.
 
 ### What Torpor is missing
 
-- **Cached, refreshable queries.** SvelteKit's `query` is cached and
-  deduplicated per argument, and can be refreshed by name. Torpor's `query`
-  is a plain request each time. Torpor's `$async` getters are a natural
-  place for a cached query result to live.
+- **Queries kept while they're read.** SvelteKit keeps a query's result
+  while a component uses it. Torpor's `query` shares requests in flight and
+  keeps results for a `staleTime`, but doesn't know when its readers are
+  gone, so sharing between reads that aren't concurrent needs a
+  `staleTime`.
 - **Typed action forms.** A page's `actions` map is keyed by string, so an
   action's schema doesn't type its event, and `action` takes loosely typed
   form values.
 - **Refreshing chosen queries.** Torpor's single-flight refresh covers the
   page's loads. SvelteKit and SolidStart can also name the queries a
-  mutation refreshes, which needs cached queries first. A `command` doesn't
-  refresh anything in the same response.
+  mutation refreshes in the same response. Torpor's `invalidate` refreshes
+  queries with a second request, and a `command` refreshes nothing by
+  itself.
 - **Batching.** SvelteKit's `query.batch` turns many calls in one tick (one
   per list row, say) into one request. That solves the N+1 problem that
   calling the server from components otherwise creates.
@@ -291,9 +295,9 @@ job.
 
 Build on the calls rather than adding a second system:
 
-- **Refreshing:** once queries are cached, an action or command can name
-  the ones to refresh, and their new data comes back in the same response,
-  as the page's loads already do.
+- **Refreshing:** an action or command can name the queries to refresh, and
+  their new data comes back in the same response, as the page's loads
+  already do.
 - **Transport:** the existing data-request and streaming code, so a query can
   return deferred promises.
 - **Forms:** an action's pending state and field issues are exposed through
@@ -365,9 +369,8 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Cached queries and pending state around the typed server calls, then
-   refreshing chosen queries (Part 3). Bigger, but the most-compared
-   feature.
+1. Pending state around the typed server calls, then refreshing chosen
+   queries in a mutation's response (Part 3).
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.

@@ -4,6 +4,7 @@ import navigate from "./navigate";
 import type { NavigationResult } from "./navigate";
 import { navigateDocument, pushEntry } from "./history";
 import handleNavigationFailure from "./navigationFailure";
+import { invalidateQueries } from "./queryCache";
 import { readRefreshed, refreshHeaders } from "./refresh";
 
 /**
@@ -95,6 +96,8 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		// Put the response into `$page.form`, and it will be put into `$props`
 		// when the page is re-rendered. When the page's data came back with
 		// it, the re-render uses that rather than asking again
+		// A successful action may have changed what any query read
+		if (response.ok) invalidateQueries(() => true);
 		const refreshed = await readRefreshed(response);
 		if (refreshed) {
 			$page.form = refreshed.form as typeof $page.form;

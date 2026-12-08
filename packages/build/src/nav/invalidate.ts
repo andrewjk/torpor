@@ -1,5 +1,6 @@
 import { stripPagePrefix } from "../site/pagePrefix";
 import client from "../state/client";
+import { invalidateQueries } from "./queryCache";
 import reload from "./reload";
 
 /**
@@ -10,9 +11,11 @@ export type InvalidateMatch = string | ((url: URL) => boolean);
 
 /**
  * Clears the cached data of pages with a `staleTime` (and any prefetched
- * data), so their next visit loads afresh, then reloads the current page if it
- * matches. With no argument, every page's data is cleared. Returns whether the
- * current page was reloaded and rendered in place.
+ * data), so their next visit loads afresh, and the results of queries
+ * (`query`) for the urls, re-running the `$async` getters that read them.
+ * Then reloads the current page if it matches. With no argument, every
+ * page's data and every query is cleared. Returns whether the current page
+ * was reloaded and rendered in place.
  *
  * @param match The urls to invalidate, without the site's base path
  */
@@ -51,5 +54,7 @@ export function clearCachedData(match?: InvalidateMatch): (url: URL) => boolean 
 		const url = new URL(key, origin);
 		if (matches(stripPagePrefix(url)?.url ?? url)) delete client.prefetchedData[key];
 	}
+	// And queries (`query`) for the urls, re-running the getters that read them
+	invalidateQueries(matches);
 	return matches;
 }

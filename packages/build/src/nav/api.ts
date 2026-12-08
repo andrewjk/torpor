@@ -164,7 +164,7 @@ export async function request(
  * URI-encoded. Nested objects can't be represented in a query string, so they
  * throw rather than being silently stringified.
  */
-function appendQuery(url: string, query: unknown): string {
+export function appendQuery(url: string, query: unknown): string {
 	if (query === undefined || query === null) return url;
 	if (typeof query !== "object" || Array.isArray(query)) {
 		throw new TypeError("A GET or HEAD query must be an object");
