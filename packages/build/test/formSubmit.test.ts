@@ -31,9 +31,10 @@ function redirectResponse(location: string): Response {
  * Submits a form like the runtime does: a form without a submitter, posted
  * to its action url.
  */
-function submit(): Promise<void> {
+function submit(queries?: string[]): Promise<void> {
 	const form = document.createElement("form");
 	form.setAttribute("action", "http://localhost/posts");
+	if (queries) form.dataset.queries = JSON.stringify(queries);
 	const event = {
 		preventDefault: () => {},
 		target: form,
@@ -231,4 +232,49 @@ test("a submit's result is tagged with the action that produced it", async () =>
 
 	expect($page.form).toEqual({ message: "Invalid", issues });
 	expect($page.formAction).toBe("save");
+});
+
+test("a submit asks for its form's queries, and keeps what comes back", async () => {
+	const { $run } = await import("@torpor/view");
+	const { QUERIES_HEADER, REFRESHED_HEADER } = await import("../src/dataRequest");
+	const { cachedQuery, invalidateQueries } = await import("../src/nav/queryCache");
+	const runs = { kept: 0, other: 0 };
+	const seen: unknown[] = [];
+	$run(() => {
+		runs.kept++;
+		void cachedQuery("/api/kept", 0, async () => ["old"]).then((value) => seen.push(value));
+	});
+	$run(() => {
+		runs.other++;
+		void cachedQuery("/api/other", 0, async () => ["other"]);
+	});
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	fetchMock.mockResolvedValue(
+		new Response(JSON.stringify({ status: 200, queries: { "/api/kept": ["new"] } }), {
+			status: 200,
+			headers: { "Content-Type": "application/json", [REFRESHED_HEADER]: "1" },
+		}),
+	);
+	navigateMock.mockResolvedValue({ type: "rendered" });
+
+	await submit(["/api/kept"]);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+
+	const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+	expect((options.headers as Record<string, string>)[QUERIES_HEADER]).toBe(
+		JSON.stringify(["/api/kept"]),
+	);
+	// The kept query re-ran once, with what came back; every other query was
+	// invalidated
+	expect(runs).toEqual({ kept: 2, other: 2 });
+	expect(seen.at(-1)).toEqual(["new"]);
+	invalidateQueries(() => true);
+});
+
+test("a form without queries doesn't ask for any", async () => {
+	const { QUERIES_HEADER } = await import("../src/dataRequest");
+	fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+	await submit();
+	const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+	expect((options.headers as Record<string, string>)[QUERIES_HEADER]).toBeUndefined();
 });

@@ -242,7 +242,8 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   until the query reloads or the call fails. `isOptimistic` says whether a
   query has unconfirmed updates. A call can name queries to refresh
   (`queryRef`), and their results come back in its response, run through
-  their own hooks and middleware; optimistic queries refresh the same way.
+  their own hooks and middleware; optimistic queries refresh the same way,
+  and `<Form>` takes them as its `queries` prop.
   `makeApi` is the older form, with the route written twice.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called

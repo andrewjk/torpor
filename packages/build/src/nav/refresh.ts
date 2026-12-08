@@ -82,20 +82,6 @@ export function keepRefreshedPageData(body: RefreshedBody): void {
 }
 
 /**
- * Reads an action response that carries refreshed data (see
- * `REFRESHED_HEADER`): the page's data and the queries' results are kept, and
- * the action's own JSON body is returned. Returns undefined for any other
- * response.
- */
-export async function readRefreshed(response: Response): Promise<{ form: unknown } | undefined> {
-	const body = await readRefreshedBody(response);
-	if (!body) return undefined;
-	keepRefreshedQueries(body);
-	keepRefreshedPageData(body);
-	return { form: body.form };
-}
-
-/**
  * Reads a command response that carries refreshed queries: their results are
  * kept, and the command's own result is returned, as `request` would return
  * it (its JSON body, or a bodiless Response with its status).

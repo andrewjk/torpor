@@ -63,6 +63,20 @@ export default function FormPage() {
 			(matched by its <code>action</code>, e.g. <code>?/save</code>), and they
 			are cleared when it's submitted again.
 		</p>
+		<h2>Refreshing queries</h2>
+		<p>
+			With &#64;torpor/build, a successful submit reloads every query
+			(<code>query</code>) on the page. Name the queries the action changes
+			in <code>queries</code>, and their new results come back with the
+			action's, so the components reading them don't ask again:
+		</p>
+		<CodePreview
+			code={`
+<Form action="?/add" queries={[queryRef<typeof posts>("/api/posts")]}>
+	...
+</Form>
+`}
+		/>
 		<h2>Demo</h2>
 		<TabGroup>
 			<TabList ariaLabel="Example tabs">

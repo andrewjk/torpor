@@ -210,3 +210,18 @@ test("Server issues are cleared when the form is submitted again", async () => {
 	expect(onformsubmit).toHaveBeenCalledTimes(1);
 	expect(queryByText(container, "Title is taken")).toBeNull();
 });
+
+test("Form names its queries for the submit", async () => {
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	const props = $watch({
+		queries: [{ key: "/api/posts" }, { key: "/api/posts/5?full=true" }] as { key: string }[],
+	});
+	mount(container, FormComponent, props);
+
+	const form = container.querySelector("form")!;
+	expect(form.dataset.queries).toBe(JSON.stringify(["/api/posts", "/api/posts/5?full=true"]));
+
+	props.queries = [];
+	expect(form).not.toHaveAttribute("data-queries");
+});

@@ -6,7 +6,13 @@ import type { NavigationResult } from "./navigate";
 import { navigateDocument, pushEntry } from "./history";
 import handleNavigationFailure from "./navigationFailure";
 import { invalidateQueries } from "./queryCache";
-import { readRefreshed, refreshHeaders } from "./refresh";
+import {
+	keepRefreshedPageData,
+	keepRefreshedQueries,
+	queriesHeaders,
+	readRefreshedBody,
+	refreshHeaders,
+} from "./refresh";
 
 /**
  * The detail of the `torpor:submit-failed` window event.
@@ -51,6 +57,8 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 			"X-Torpor-Form-Submit": "1",
 			// Ask for the page's refreshed data with the result
 			...refreshHeaders(),
+			// And the queries' (`data-queries`, set by `<Form queries>`)
+			...queriesHeaders(formQueries(form)),
 		},
 	};
 	let response: Response;
@@ -98,11 +106,14 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		// Put the response into `$page.form`, and it will be put into `$props`
 		// when the page is re-rendered. When the page's data came back with
 		// it, the re-render uses that rather than asking again
-		// A successful action may have changed what any query read
-		if (response.ok) invalidateQueries(() => true);
 		$page.formAction = response.headers.get(FORM_ACTION_HEADER) ?? undefined;
-		const refreshed = await readRefreshed(response);
+		const refreshed = await readRefreshedBody(response);
+		// A successful action may have changed what any query read, so all
+		// but those whose new results came back with it are reloaded
+		if (refreshed) keepRefreshedQueries(refreshed);
+		if (response.ok) invalidateQueries(() => true);
 		if (refreshed) {
+			keepRefreshedPageData(refreshed);
 			$page.form = refreshed.form as typeof $page.form;
 		} else if (response.headers.get("Content-Type") === "application/json") {
 			$page.form = await response.json();
@@ -122,6 +133,18 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		} else {
 			navigateDocument();
 		}
+	}
+}
+
+/** The query urls a form asks to refresh, from its `data-queries` attribute. */
+function formQueries(form: HTMLFormElement): string[] {
+	const value = form.dataset.queries;
+	if (!value) return [];
+	try {
+		const keys: unknown = JSON.parse(value);
+		return Array.isArray(keys) ? keys.filter((key) => typeof key === "string") : [];
+	} catch {
+		return [];
 	}
 }
 

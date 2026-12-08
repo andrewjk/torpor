@@ -259,7 +259,8 @@ describe("query caching", () => {
 		let runs = 0;
 		$run(() => {
 			runs++;
-			void query<any>("/api/posts", { staleTime: 60_000 });
+			// (Later tests re-run it with their own fetch mocks, or none)
+			query<any>("/api/posts", { staleTime: 60_000 }).catch(() => {});
 		});
 		await Promise.resolve();
 		expect(runs).toBe(1);
@@ -280,7 +281,8 @@ describe("query caching", () => {
 		let runs = 0;
 		$run(() => {
 			runs++;
-			void query<any>("/api/posts", { staleTime: 60_000 });
+			// (Later tests re-run it with their own fetch mocks, or none)
+			query<any>("/api/posts", { staleTime: 60_000 }).catch(() => {});
 		});
 		await action<PageServerEndPoint>("/posts").save({ refresh: false });
 		expect(runs).toBe(1);
@@ -320,7 +322,10 @@ describe("optimistic updates", () => {
 	async function readPosts(): Promise<unknown[]> {
 		const seen: unknown[] = [];
 		$run(() => {
-			void query<any>(url, { staleTime: 60_000 }).then((value) => seen.push(value));
+			query<any>(url, { staleTime: 60_000 }).then(
+				(value) => seen.push(value),
+				() => {},
+			);
 		});
 		await flush();
 		return seen;
@@ -502,7 +507,10 @@ describe("refreshing chosen queries", () => {
 	async function readItems(): Promise<unknown[]> {
 		const seen: unknown[] = [];
 		$run(() => {
-			void query<any>(url).then((value) => seen.push(value));
+			query<any>(url).then(
+				(value) => seen.push(value),
+				() => {},
+			);
 		});
 		await flush();
 		return seen;

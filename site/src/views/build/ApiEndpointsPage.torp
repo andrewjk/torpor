@@ -183,7 +183,8 @@ let $state = $watch({
 			the same request, with their own hooks and middleware, and sends their
 			results back with the command's. The <code>$async</code> getters reading
 			them re-run with those results, without asking again. Queries with
-			optimistic updates are refreshed the same way.
+			optimistic updates are refreshed the same way, and a
+			<code>&lt;Form&gt;</code> takes them as its <code>queries</code> prop.
 		</p>
 		<CodePreview
 			code={`
