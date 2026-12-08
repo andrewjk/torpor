@@ -1,0 +1,11 @@
+export default function Card($props: { title: string }) {
+	@render {
+		<section>
+			<h3>{$props.title}</h3>
+			<slot />
+			<footer>
+				<slot name="footer">No footer</slot>
+			</footer>
+		</section>
+	}
+}

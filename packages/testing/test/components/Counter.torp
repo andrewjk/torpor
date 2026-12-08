@@ -1,0 +1,16 @@
+export default function Counter($props: { start?: number; label?: string }) {
+	let $state = $watch({ count: $props.start ?? 0 });
+
+	$run(() => {
+		document.body.dataset.counters = String(Number(document.body.dataset.counters ?? 0) + 1);
+		return () => {
+			document.body.dataset.counters = String(Number(document.body.dataset.counters) - 1);
+		};
+	});
+
+	@render {
+		<h2>{$props.label ?? "Counter"}</h2>
+		<p>Count: {$state.count}</p>
+		<button onclick={() => $state.count++}>Increment</button>
+	}
+}

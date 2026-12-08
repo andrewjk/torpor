@@ -74,17 +74,10 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
 | Lazy components / code splitting helper | Partly | Via `{#await import()}`   | Yes (`lazy`)        | Yes (`defineAsyncComponent`) | Yes (`lazy`)      |
 | Error boundaries                        | Yes    | Yes                       | Yes                 | Yes                          | Yes               |
 | Async boundaries                        | Yes    | Yes                       | Yes (Suspense)      | Yes (Suspense)               | Yes (Suspense)    |
-| Component testing library               | No     | Yes                       | Yes                 | Yes                          | Yes               |
+| Component testing library               | Yes    | Yes                       | Yes                 | Yes                          | Yes               |
 
 ### High
 
-- **A testing library.** Torpor's own tests compile components through
-  internal helpers (`importComponent`, `mountComponent`), and
-  `@torpor/build/test`'s `runTest` only runs a route on the server. Apps need
-  a `@testing-library/torpor` equivalent: `render(Component, { props, slots })`
-  that compiles `.torp` files through Vitest's transform, with `rerender`,
-  `unmount` and cleanup. Svelte, Solid, Vue and React all have one, and it's
-  what new users reach for first.
 - **Browser devtools.** There's a start: `dev-tools/` holds a WXT browser
   extension (version 0.0.1, marked work in progress) that adds a Torpor panel.
   It reads the dev context the page exposes in dev mode
@@ -385,13 +378,12 @@ Ordered by value for the work, with the earlier items small.
 2. Server functions: queries, forms and commands with single-flight
    refreshes (Part 3). Bigger, but the most-compared feature.
 3. Route groups and optional segments (contained in the router).
-4. A testing library for components.
-5. A static adapter, then Vercel/Netlify, or a documented fetch-handler
+4. A static adapter, then Vercel/Netlify, or a documented fetch-handler
    wrapper.
-6. An image component.
-7. Typed search params and loader caching, from TanStack.
-8. Devtools: move `dev-tools/` into `packages/`, then add props/state
+5. An image component.
+6. Typed search params and loader caching, from TanStack.
+7. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-9. Islands / hydrate-on-visible, from Astro, and Markdown pages.
-10. Streaming HTML for server `@await`.
-11. CSP nonces, i18n routing and custom elements as demand appears.
+8. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+9. Streaming HTML for server `@await`.
+10. CSP nonces, i18n routing and custom elements as demand appears.

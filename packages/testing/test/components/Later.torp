@@ -1,0 +1,15 @@
+export default function Later() {
+	let $state = $watch({
+		get value() {
+			return $async(() => new Promise<string>((resolve) => setTimeout(() => resolve("done"), 10)));
+		},
+	});
+
+	@render {
+		@await {
+			<p>Result: {$state.value}</p>
+		} with {
+			<p>Loading</p>
+		}
+	}
+}

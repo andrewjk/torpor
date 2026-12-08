@@ -1,0 +1,5 @@
+export default function Badge($props: { text: string }) {
+	@render {
+		<span class="badge">{$props.text}</span>
+	}
+}

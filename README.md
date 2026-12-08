@@ -32,6 +32,7 @@ for simplicity and completeness.
 | [@torpor/adapter-cloudflare](./packages/adapters/adapter-cloudflare) | Deploys a site to Cloudflare Pages                             |
 | [@torpor/adapter-electron](./packages/adapters/adapter-electron)     | Builds a site as an Electron desktop app                       |
 | [@torpor/embed](./packages/embed)                                    | Renders components authored at run time                        |
+| [@torpor/testing](./packages/testing)                                | Renders components in tests, with Testing Library queries      |
 | [@torpor/check](./packages/check)                                    | Type checks `.torp` files from the command line (`torp-check`) |
 | [@torpor/language-server](./packages/language-server)                | A language server for any LSP editor                           |
 | [Torpor for VS Code](./packages/vscode)                              | The VS Code extension                                          |
