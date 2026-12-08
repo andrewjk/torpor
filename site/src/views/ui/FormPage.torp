@@ -53,6 +53,16 @@ export default function FormPage() {
 </Form>
 `}
 		/>
+		<h2>Server issues</h2>
+		<p>
+			With &#64;torpor/build, when the form's action fails with schema issues
+			&mdash; from an action schema, or
+			<code>unprocessable(&#123; issues &#125;)</code> &mdash; they show on the
+			matching fields, as the form's own validation does. It works with and
+			without JavaScript. Only the form that posted to the action shows them
+			(matched by its <code>action</code>, e.g. <code>?/save</code>), and they
+			are cleared when it's submitted again.
+		</p>
 		<h2>Demo</h2>
 		<TabGroup>
 			<TabList ariaLabel="Example tabs">

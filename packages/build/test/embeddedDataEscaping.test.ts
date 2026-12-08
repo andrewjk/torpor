@@ -55,12 +55,12 @@ test("a no-JS form result that echoes user input can't inject markup", async () 
 
 	// The form result rides in a JSON script, with `<` escaped so the
 	// submitted value can't close it
-	expect(data).toContain('<script type="application/json" id="t-form-data">');
+	expect(data).toContain('<script type="application/json" id="t-form-data" data-action="default">');
 	expect(data).not.toContain("<script>alert(2)");
 	expect(data).not.toContain("<input");
 
 	// And it still round-trips to the original value
-	const json = data.match(/id="t-form-data">(.*?)<\/script>/s)![1];
+	const json = data.match(/id="t-form-data"[^>]*>(.*?)<\/script>/s)![1];
 	expect(JSON.parse(json).values.name).toBe(attack);
 });
 

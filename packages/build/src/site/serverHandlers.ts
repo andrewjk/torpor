@@ -2,6 +2,7 @@ import { type ServerComponent, type ServerSlotRender } from "@torpor/view/ssr";
 import {
 	DATA_REUSE_HEADER,
 	DATA_REQUEST_HEADER,
+	FORM_ACTION_HEADER,
 	REFRESH_HEADER,
 	REFRESHED_HEADER,
 } from "../dataRequest.ts";
@@ -1254,7 +1255,10 @@ async function loadView(
 		// so they go through `jsonForScript` (like the server data
 		// payload) rather than into an attribute
 		if (form) {
-			body += `\n<script type="application/json" id="t-form-data">${jsonForScript(form)}</script>`;
+			// With the name of the action that produced it, for `<Form>`
+			const formAction = pageOf(ev).formAction;
+			const actionAttribute = formAction ? ` data-action="${escapeHtml(formAction)}"` : "";
+			body += `\n<script type="application/json" id="t-form-data"${actionAttribute}>${jsonForScript(form)}</script>`;
 		}
 
 		// Embed the routes' server-only data as json so the client's first
@@ -1521,6 +1525,11 @@ async function runAction(
 				// response and it will be handled on the client
 				// TODO: Should we make the user return a response??
 				result ??= ok();
+				// Name the action, so the client's `<Form>` can tell whether the
+				// result is its own (a fresh response, as a returned one may be
+				// immutable)
+				result = new Response(result.body, result);
+				result.headers.set(FORM_ACTION_HEADER, actionName);
 
 				// If it's a redirect, we need to stop the browser handling it
 				if (result.status >= 300 && result.status <= 399) {
@@ -1558,6 +1567,7 @@ async function runAction(
 				const formStatus = result?.status;
 				let formMessage = await result?.text();
 				const page = pageOf(ev);
+				page.formAction = actionName;
 				if (formMessage && result?.headers.get("Content-Type")?.includes("application/json")) {
 					page.form = JSON.parse(formMessage);
 					formMessage = undefined;

@@ -58,6 +58,27 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 
 	$context[FormContextName] = context;
 
+	// Show the issues from a server action's result (e.g. its schema's, from
+	// `unprocessable`) on the fields, when the action was this form's. With
+	// @torpor/build, the result is in `$page.form` and the action's name in
+	// `$page.formAction`, after a submit with or without javascript
+	let page = $context?.["$page"] as
+		| { form?: { issues?: StandardSchemaV1.Issue[] }; formAction?: string }
+		| undefined;
+	function applyServerIssues() {
+		let issues = page?.form?.issues;
+		if (Array.isArray(issues) && page?.formAction === actionNameOf($props?.action)) {
+			applyIssues({ issues });
+			submitted = true;
+		}
+	}
+	if (page) {
+		// Now, for the server render (where effects don't run), and whenever
+		// the result changes
+		applyServerIssues();
+		$run(applyServerIssues);
+	}
+
 	function applyIssues(result: StandardSchemaV1.Result<any> | undefined) {
 		let issues: ValidationIssue[] = [];
 		if (result?.issues) {
@@ -102,6 +123,12 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 	}
 
 	async function runSubmit(e: SubmitEvent) {
+		// Issues from the last server result go, as the server checks again.
+		// (A schema replaces them when it validates below.)
+		if (!$props?.schema) {
+			$state.issues = [];
+		}
+
 		// Run validation. A synchronous schema is fully resolved by this point,
 		// but an async one returns a promise -- and if we awaited it we'd only
 		// call `preventDefault` after the browser had already started its own
@@ -182,6 +209,19 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 		if (submitted) {
 			await validate();
 		}
+	}
+
+	/**
+	 * The name of the server action a form posts to, as @torpor/build reads
+	 * it from the url's query: `?/save` is "save", and no action is
+	 * "default".
+	 */
+	function actionNameOf(action: string | undefined): string {
+		let query = action?.split("?")[1]?.split("#")[0];
+		if (!query) return "default";
+		let keys = Array.from(new URLSearchParams(query).keys());
+		let key = keys.find((k) => k.startsWith("/")) ?? keys[0];
+		return key ? key.replace(/^\//, "") : "default";
 	}
 
 	@render {

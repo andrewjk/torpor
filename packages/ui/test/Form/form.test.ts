@@ -6,13 +6,14 @@ import {
 } from "@testing-library/dom";
 import "@testing-library/jest-dom/vitest";
 import userEvent from "@testing-library/user-event";
-import { mount } from "@torpor/view";
+import { $watch, mount } from "@torpor/view";
 import { expect, test, vi } from "vite-plus/test";
 import AsyncFormTest from "./components/AsyncFormTest.torp";
 import AsyncSubmitFormTest from "./components/AsyncSubmitFormTest.torp";
 import FormComponent from "../../src/Form/Form.torp";
 import Form from "./components/FormTest.torp";
 import PendingFormTest from "./components/PendingFormTest.torp";
+import ServerIssuesFormTest from "./components/ServerIssuesFormTest.torp";
 
 test("Form", async () => {
 	const container = document.createElement("div");
@@ -161,4 +162,51 @@ test("Form is pending until its submit has been handled", async () => {
 	expect(queryByText(container, "Idle")).not.toBeNull();
 	expect(getByText(container, "Save")).not.toBeDisabled();
 	expect(container.querySelector("form")).not.toHaveAttribute("aria-busy");
+});
+
+test("Form shows its own server action's issues on its fields", async () => {
+	const $page = $watch({
+		form: { message: "Invalid", issues: [{ message: "Title is taken", path: ["title"] }] },
+		formAction: "save",
+	} as { form?: any; formAction?: string });
+
+	const own = document.createElement("div");
+	mount(own, ServerIssuesFormTest, { action: "?/save" }, undefined, { $page });
+	expect(queryByText(own, "Title is taken")).not.toBeNull();
+
+	// Another form on the page isn't touched
+	const other = document.createElement("div");
+	mount(other, ServerIssuesFormTest, { action: "?/publish" }, undefined, { $page });
+	expect(queryByText(other, "Title is taken")).toBeNull();
+
+	// A form without an action posts to the default action
+	$page.formAction = "default";
+	const plain = document.createElement("div");
+	mount(plain, ServerIssuesFormTest, {}, undefined, { $page });
+	expect(queryByText(plain, "Title is taken")).not.toBeNull();
+
+	// A later result replaces them
+	$page.form = { issues: [{ message: "Too short", path: [{ key: "title" }] }] };
+	expect(queryByText(plain, "Too short")).not.toBeNull();
+	expect(queryByText(plain, "Title is taken")).toBeNull();
+});
+
+test("Server issues are cleared when the form is submitted again", async () => {
+	const $page = $watch({
+		form: { issues: [{ message: "Title is taken", path: ["title"] }] },
+		formAction: "save",
+	});
+	const onformsubmit = vi.fn((e: SubmitEvent) => e.preventDefault());
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	mount(container, ServerIssuesFormTest, { action: "?/save" }, undefined, {
+		$page,
+		TorporBuildContext: { onformsubmit },
+	});
+	expect(queryByText(container, "Title is taken")).not.toBeNull();
+
+	// The submit isn't blocked by them, and they go
+	await userEvent.click(getByText(container, "Save"));
+	expect(onformsubmit).toHaveBeenCalledTimes(1);
+	expect(queryByText(container, "Title is taken")).toBeNull();
 });

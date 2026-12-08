@@ -1,3 +1,4 @@
+import { FORM_ACTION_HEADER } from "../dataRequest.ts";
 import $page from "../state/$page";
 import client from "../state/client";
 import navigate from "./navigate";
@@ -24,6 +25,7 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 	// Reset $page on submit and link navigation
 	// TODO: Should we put data in $page.data??
 	$page.form = undefined;
+	$page.formAction = undefined;
 
 	// Perform a POST fetch to the form's action location
 	const form = e.target as HTMLFormElement;
@@ -98,6 +100,7 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		// it, the re-render uses that rather than asking again
 		// A successful action may have changed what any query read
 		if (response.ok) invalidateQueries(() => true);
+		$page.formAction = response.headers.get(FORM_ACTION_HEADER) ?? undefined;
 		const refreshed = await readRefreshed(response);
 		if (refreshed) {
 			$page.form = refreshed.form as typeof $page.form;

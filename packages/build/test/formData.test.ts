@@ -181,3 +181,15 @@ test("a client submit's redirect comes back as a 200 with a non-empty redirect h
 	expect(res.headers.get("X-Torpor-Form-Redirect")).toBe("1");
 	expect(res.headers.get("Location")).toBe("/posts/1");
 });
+
+test("a client submit's response names the action that ran", async () => {
+	const load = makeLoad({
+		actions: { default: () => unprocessable({ message: "nope" }) },
+	} satisfies PageServerEndPoint);
+
+	const res = await load(post(), template);
+
+	expect(res.status).toBe(422);
+	expect(res.headers.get("X-Torpor-Form-Action")).toBe("default");
+	expect(await res.json()).toEqual({ message: "nope" });
+});

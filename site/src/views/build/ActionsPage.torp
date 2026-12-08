@@ -154,6 +154,12 @@ export default function NewPost($props: { form?: { saved?: boolean } }) {
 			submission.
 		</p>
 		<p>
+			<code>$page.formAction</code> names the action that produced
+			<code>$page.form</code> (e.g. <code>"save"</code>, or
+			<code>"default"</code>). &#64;torpor/ui's <code>&lt;Form&gt;</code> uses
+			it to show a failed action's schema issues on its own fields.
+		</p>
+		<p>
 			With JavaScript, a successful action's response also carries the page's
 			refreshed server data, so the page re-renders in one request rather than
 			loading its data again afterwards. Layouts keep their data, as on a

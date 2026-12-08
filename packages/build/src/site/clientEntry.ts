@@ -271,6 +271,7 @@ async function navigateToLocation(
 	// Reset $page on submit and link navigation
 	// TODO: Should we put data in $page.data??
 	$page.form = undefined;
+	$page.formAction = undefined;
 
 	return await navigate(new URL(location.toString()), firstTime, firstTime ? "enter" : "popstate");
 }

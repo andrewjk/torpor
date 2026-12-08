@@ -368,3 +368,12 @@ still need a server.
   `prefixDefaultLocale` do nothing for `/`.
 - Not built: fallbacks to the default locale's page, per-locale domains,
   translated slugs.
+
+## `<Input>` renders a `getType()` attribute (`@torpor/ui`)
+
+`packages/ui/src/Form/Input.torp` uses the shorthand `{getType()}` in the
+`<input>` attributes. Shorthand attributes are meant for identifiers, so the
+server render prints `getType()="number"` instead of `type="number"`, and
+the input's type is likely lost on the client too. It should be
+`type={getType()}`; the compiler could also reject a call in shorthand
+position. Seen while checking server field issues in `examples/mini`.

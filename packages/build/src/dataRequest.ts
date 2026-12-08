@@ -38,3 +38,9 @@ export const REFRESH_HEADER = "X-Torpor-Refresh";
  * data as a data request would return it (`{ loads: [...] }`).
  */
 export const REFRESHED_HEADER = "X-Torpor-Refreshed";
+
+/**
+ * Set on a client action response to the name of the action that ran (e.g.
+ * `"save"`, or `"default"`), which becomes `$page.formAction`.
+ */
+export const FORM_ACTION_HEADER = "X-Torpor-Form-Action";

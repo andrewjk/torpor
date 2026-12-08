@@ -216,3 +216,19 @@ test("a submit asks for the page's data, and the re-render uses what comes back"
 	expect(fetchMock).toHaveBeenCalledTimes(1);
 	window.history.replaceState(null, "", "/");
 });
+
+test("a submit's result is tagged with the action that produced it", async () => {
+	const { default: $page } = await import("../src/state/$page");
+	const issues = [{ message: "Required", path: ["title"] }];
+	fetchMock.mockResolvedValue(
+		new Response(JSON.stringify({ message: "Invalid", issues }), {
+			status: 422,
+			headers: { "Content-Type": "application/json", "X-Torpor-Form-Action": "save" },
+		}),
+	);
+
+	await submit();
+
+	expect($page.form).toEqual({ message: "Invalid", issues });
+	expect($page.formAction).toBe("save");
+});

@@ -364,6 +364,7 @@ async function renderNavigation(
 			formElement instanceof HTMLInputElement ? formElement.value : (formElement.textContent ?? ""),
 		);
 		$page.form = form;
+		$page.formAction = formElement.dataset.action;
 		formElement.remove();
 	}
 	// The props for the page and every layout that renders fresh this time

@@ -1,0 +1,19 @@
+import { Field, Form, Input, Message } from "../../../src/Form/index";
+
+export default function ServerIssuesFormTest($props: { action?: string }) {
+	let $state = $watch({
+		data: {
+			title: "",
+		},
+	});
+
+	@render {
+		<Form action={$props.action}>
+			<Field name="title" &value={$state.data.title}>
+				<Input placeholder="Title..." />
+				<Message />
+			</Field>
+			<button>Save</button>
+		</Form>
+	}
+}

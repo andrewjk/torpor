@@ -28,10 +28,14 @@ interface FieldProps {
  * component and/or a Message.
  */
 export default function Field($props: FieldProps) {
+	// The form's issues to start with, for the server render (where the effect
+	// that follows them doesn't run)
+	const initialIssues = ($context[FormContextName] as FormContext | undefined)?.state.issues;
+
 	let $state = $watch({
 		inputId: "-1",
 		value: $props.value,
-		issues: [] as ValidationIssue[],
+		issues: (initialIssues ?? []) as ValidationIssue[],
 		get valid() {
 			return this.issues.find((i) => i.path === $props.name) === undefined;
 		},

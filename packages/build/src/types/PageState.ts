@@ -11,6 +11,12 @@ export default interface PageState {
 	navigating?: PageNavigation | null;
 	form?: Record<string, string | number>;
 	/**
+	 * The name of the action that produced `form` (e.g. `"save"` for
+	 * `?/save`, or `"default"`), so a `<Form>` can tell whether the result,
+	 * and its schema issues, are its own.
+	 */
+	formAction?: string;
+	/**
 	 * The url's search params: validated and parsed by the page's `search`
 	 * schema when its endpoint (`+page.ts`) declares one, or the raw values
 	 * otherwise (one string per param, or an array when a param is repeated).
