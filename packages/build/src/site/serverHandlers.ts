@@ -1753,7 +1753,8 @@ async function runQueryBatch(
 			results[key] = await batchResult(response);
 		}),
 	);
-	// (Not `Response.json`, whose body the Node adapter can't read)
+	// (Not `Response.json`, which older versions of the Node adapter sent
+	// without its body)
 	return new Response(JSON.stringify({ results }), {
 		headers: { "Content-Type": "application/json" },
 	});

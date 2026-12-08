@@ -369,18 +369,6 @@ still need a server.
 - Not built: fallbacks to the default locale's page, per-locale domains,
   translated slugs.
 
-## `Response.json()` sends an empty body (`@torpor/adapter-node`)
-
-The Node adapter replaces the global `Response` with a subclass that records
-its body in the constructor (`INTERNAL_BODY`), and `responseToNodeResponse`
-writes that. The static `Response.json(...)` builds its response without
-calling the subclass constructor, so the body it records is null, and the
-client gets a 200 with no body. Found while building query batching (whose
-response now uses `new Response(JSON.stringify(...))`); a user's endpoint
-returning `Response.json(...)` has the same problem. The subclass could
-override `static json`, or `responseToNodeResponse` could fall back to
-`res.body` when nothing was recorded.
-
 ## Calls in shorthand attribute position (`@torpor/view` compiler)
 
 `<input {getType()} />` compiles to an attribute named `getType()` (the
