@@ -25,3 +25,11 @@ test("server components are tagged with their source path, relative to the root"
 test("client components aren't tagged", async () => {
 	expect(await transform(false)).not.toContain("torp.source");
 });
+
+test("?raw and other asset imports of .torp files aren't transformed", () => {
+	const plugin = unpluginFactory(undefined, { framework: "vite" } as any) as any;
+	expect(plugin.transformInclude("/site/src/views/Chart.torp?raw")).toBe(false);
+	expect(plugin.transformInclude("/site/src/views/Chart.torp?url")).toBe(false);
+	expect(plugin.transformInclude("/site/src/views/Chart.torp")).toBe(true);
+	expect(plugin.transformInclude("/site/src/views/Chart.torp?client")).toBe(true);
+});

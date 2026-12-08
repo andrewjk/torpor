@@ -111,6 +111,12 @@ export const unpluginFactory: UnpluginFactory<Options | undefined> = (options) =
 			return undefined;
 		},
 		transformInclude(id) {
+			// Vite turns `?raw`, `?url` etc. imports into modules of their own
+			// (e.g. a `.torp` file's source as a string), which aren't components
+			const query = getQuery(id);
+			if (isAssetQuery(query)) {
+				return false;
+			}
 			// Check for *.torp files (with or without a query)
 			if (/\.torp([?#]|$)/.test(id)) {
 				return true;
@@ -119,7 +125,6 @@ export const unpluginFactory: UnpluginFactory<Options | undefined> = (options) =
 			// re-export barrels from torpor packages (e.g. the `index.js` files
 			// that `@torpor/ui/*` resolves to), which need to pass the query on
 			// to the `.torp` files they re-export
-			const query = getQuery(id);
 			if (query?.has("client")) {
 				return /\.(js|mjs|cjs|ts|mts|cts|jsx|tsx)$/.test(cleanId(id));
 			}
@@ -220,6 +225,17 @@ function getQuery(id: string): URLSearchParams | undefined {
 		return undefined;
 	}
 	return new URLSearchParams(id.substring(queryStart + 1));
+}
+
+/** Vite's queries that load a file as something other than a module, e.g. `?raw`. */
+const ASSET_QUERIES = ["raw", "url", "inline", "worker", "sharedworker"];
+
+/**
+ * Whether a module id's query loads it as an asset (e.g. `Foo.torp?raw`, its
+ * source as a string) rather than as a component
+ */
+function isAssetQuery(query: URLSearchParams | undefined): boolean {
+	return !!query && ASSET_QUERIES.some((name) => query.has(name));
 }
 
 /**
@@ -428,7 +444,8 @@ function transform(
  * renders, so that @torpor/build can preload the component's client chunk.
  */
 function sourceCode(code: string, file: string, root: string): string {
-	const name = /export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/.exec(code)?.[1];
+	// At the start of a line, so that it can't match inside a string
+	const name = /^export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/m.exec(code)?.[1];
 	if (name === undefined) return "";
 	const source = path.relative(root, file).split(path.sep).join("/");
 	return `\n${name}[Symbol.for("torp.source")] = ${JSON.stringify(source)};\n`;
