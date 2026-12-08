@@ -39,6 +39,7 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 		data: $props?.data ?? {},
 		hasFile: false,
 		issues: [] as ValidationIssue[],
+		pending: false,
 		get valid() {
 			return this.issues.length === 0;
 		},
@@ -90,6 +91,17 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 	}
 
 	async function handleSubmit(e: SubmitEvent) {
+		// Pending until the submit has been handled: through validation, the
+		// user's `onsubmit` and the posting and re-render by @torpor/build
+		$state.pending = true;
+		try {
+			await runSubmit(e);
+		} finally {
+			$state.pending = false;
+		}
+	}
+
+	async function runSubmit(e: SubmitEvent) {
 		// Run validation. A synchronous schema is fully resolved by this point,
 		// but an async one returns a promise -- and if we awaited it we'd only
 		// call `preventDefault` after the browser had already started its own
@@ -182,8 +194,9 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 			enctype={$props?.enctype ?? ($state.hasFile ? "multipart/form-data" : undefined)}
 			onsubmit={handleSubmit}
 			novalidate={$props?.schema ? true : undefined}
+			aria-busy={$state.pending ? true : undefined}
 		>
-			<slot />
+			<slot pending={$state.pending} issues={$state.issues} />
 		</form>
 	}
 }

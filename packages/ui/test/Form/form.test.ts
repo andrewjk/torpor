@@ -12,6 +12,7 @@ import AsyncFormTest from "./components/AsyncFormTest.torp";
 import AsyncSubmitFormTest from "./components/AsyncSubmitFormTest.torp";
 import FormComponent from "../../src/Form/Form.torp";
 import Form from "./components/FormTest.torp";
+import PendingFormTest from "./components/PendingFormTest.torp";
 
 test("Form", async () => {
 	const container = document.createElement("div");
@@ -130,4 +131,34 @@ test("An async onsubmit stops the native submit until it answers", async () => {
 test("An async onsubmit that lets the submit through sends the form afterwards", async () => {
 	const result = await submitWithAsyncAnswer(true);
 	expect(result).toEqual({ prevented: true, sentBeforeAnswer: false, sent: true });
+});
+
+test("Form is pending until its submit has been handled", async () => {
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	let finish!: () => void;
+	const onformsubmit = vi.fn(
+		(e: SubmitEvent) =>
+			new Promise<void>((resolve) => {
+				e.preventDefault();
+				finish = resolve;
+			}),
+	);
+	mount(container, PendingFormTest, {}, undefined, {
+		TorporBuildContext: { onformsubmit },
+	});
+
+	expect(queryByText(container, "Idle")).not.toBeNull();
+
+	await userEvent.click(getByText(container, "Save"));
+	expect(onformsubmit).toHaveBeenCalledTimes(1);
+	expect(queryByText(container, "Saving")).not.toBeNull();
+	expect(getByText(container, "Save")).toBeDisabled();
+	expect(container.querySelector("form")).toHaveAttribute("aria-busy", "true");
+
+	finish();
+	await new Promise((resolve) => setTimeout(resolve));
+	expect(queryByText(container, "Idle")).not.toBeNull();
+	expect(getByText(container, "Save")).not.toBeDisabled();
+	expect(container.querySelector("form")).not.toHaveAttribute("aria-busy");
 });

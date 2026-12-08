@@ -244,7 +244,8 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   from code with `action`. A successful action's response carries the
   page's refreshed server data, so the page re-renders without a second
   request (single-flight). Loads that stream deferred values still take a
-  second request.
+  second request. `<Form>` exposes its pending state as `$slot.pending`,
+  and `action` and `command` callers have a reactive `pending` count.
 - **Server-only imports blocked:** a client import of a `.server` or
   `~server` file fails the build.
 
@@ -281,11 +282,12 @@ job.
 - **Batching.** SvelteKit's `query.batch` turns many calls in one tick (one
   per list row, say) into one request. That solves the N+1 problem that
   calling the server from components otherwise creates.
-- **Pending and optimistic state.** React's `useActionState`,
-  `useFormStatus` and `useOptimistic`, SolidStart's `useSubmission` and
-  SvelteKit's `form.pending`. Torpor's `<Form>` holds a submit while an async
-  `onsubmit` runs, but exposes no pending state, field errors or optimistic
-  updates in a general way.
+- **Optimistic state and server field errors.** React's `useOptimistic`
+  and SolidStart's `useSubmission` show a mutation's expected result while
+  it runs. Torpor has pending state (`<Form>`'s `$slot.pending`, and a
+  `pending` count on `action` and `command` callers), but no optimistic
+  updates, and `<Form>` doesn't map an action's schema issues onto its
+  fields.
 - **Middleware with typed context.** TanStack Start's middleware runs on
   both client and server, and adds typed context (the user, a database
   handle) to the functions after it. Torpor's middleware applies to routes,
@@ -300,8 +302,8 @@ Build on the calls rather than adding a second system:
   already do.
 - **Transport:** the existing data-request and streaming code, so a query can
   return deferred promises.
-- **Forms:** an action's pending state and field issues are exposed through
-  `<Form>`, replacing hand-wired state for most cases.
+- **Forms:** an action's schema issues are applied to `<Form>`'s fields,
+  replacing hand-wired error state for most cases.
 - **OpenAPI:** each call is to a real endpoint, so it already appears in the
   generated document, which none of the others offer.
 
@@ -369,8 +371,8 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Pending state around the typed server calls, then refreshing chosen
-   queries in a mutation's response (Part 3).
+1. Refreshing chosen queries in a mutation's response, then optimistic
+   updates and server field errors in `<Form>` (Part 3).
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.

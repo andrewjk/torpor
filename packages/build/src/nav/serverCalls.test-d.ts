@@ -113,3 +113,7 @@ void actions;
 
 // An unannotated page type accepts any action name
 expectType<Equals<keyof ActionCalls<PageServerEndPoint>, string>>();
+
+// Callers count their calls in flight
+declare const pageCalls: ActionCalls<typeof page>;
+expectType<Equals<typeof pageCalls.save.pending, number>>();

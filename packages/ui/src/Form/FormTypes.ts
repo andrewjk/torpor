@@ -17,6 +17,11 @@ export interface FormContext {
 		 */
 		hasFile: boolean;
 		issues: ValidationIssue[];
+		/**
+		 * Whether the form is being submitted: from the submit until it has
+		 * been handled (validated, posted and the page re-rendered)
+		 */
+		pending: boolean;
 	};
 	validate: () => void;
 }

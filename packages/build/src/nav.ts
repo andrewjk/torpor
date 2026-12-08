@@ -48,6 +48,7 @@ export type {
 	CommandMethod,
 	CommandOptions,
 	EndpointRoute,
+	PendingCaller,
 	QueryOptions,
 } from "./nav/serverCalls";
 export type { SetSearchOptions } from "./nav/search";

@@ -1,0 +1,10 @@
+import { Form } from "../../../src/Form/index";
+
+export default function PendingFormTest() {
+	@render {
+		<Form action="/save">
+			<p>{$slot.pending ? "Saving" : "Idle"}</p>
+			<button disabled={$slot.pending}>Save</button>
+		</Form>
+	}
+}

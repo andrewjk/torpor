@@ -33,6 +33,26 @@ export default function FormPage() {
 	</Field>
 </Form>
 `.trim()}</code></pre>
+		<h2>Pending state</h2>
+		<p>
+			While a submit is being handled &mdash; validated, passed to
+			<code>onsubmit</code>, and with &#64;torpor/build posted and the page
+			re-rendered &mdash; the form is pending. Its content can read that as
+			<code>$slot.pending</code>, and the form element has
+			<code>aria-busy</code>:
+		</p>
+		<CodePreview
+			code={`
+<Form action="?/save">
+	<Field name="title">
+		<Input />
+	</Field>
+	<button disabled={$slot.pending}>
+		{$slot.pending ? "Saving..." : "Save"}
+	</button>
+</Form>
+`}
+		/>
 		<h2>Demo</h2>
 		<TabGroup>
 			<TabList ariaLabel="Example tabs">

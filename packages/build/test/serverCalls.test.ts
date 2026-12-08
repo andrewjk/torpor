@@ -284,3 +284,37 @@ describe("query caching", () => {
 		expect(runs).toBe(2);
 	});
 });
+
+describe("pending calls", () => {
+	test("an action caller counts its calls in flight, reactively", async () => {
+		let release!: (response: Response) => void;
+		fetchMock.mockImplementation(
+			() =>
+				new Promise<Response>((resolve) => {
+					release = resolve;
+				}),
+		);
+		const seen: number[] = [];
+		$run(() => {
+			seen.push(action<PageServerEndPoint>("/posts").save.pending);
+		});
+
+		const call = action<PageServerEndPoint>("/posts").save({ refresh: false });
+		// Another caller for the same action sees it too
+		expect(action<PageServerEndPoint>("/posts").save.pending).toBe(1);
+		// A different action doesn't
+		expect(action<PageServerEndPoint>("/posts").remove.pending).toBe(0);
+
+		release(new Response(null, { status: 200 }));
+		await call;
+		expect(action<PageServerEndPoint>("/posts").save.pending).toBe(0);
+		expect(seen).toEqual([0, 1, 0]);
+	});
+
+	test("a failed call stops counting", async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+		const patch = command<any>("/api/posts").patch;
+		await expect(patch()).rejects.toThrow("500");
+		expect(patch.pending).toBe(0);
+	});
+});

@@ -194,6 +194,14 @@ if (result.ok) {
 			throw.
 		</p>
 		<p>
+			Each caller has a reactive <code>pending</code> count of its calls in
+			flight, shared by every call to the same action, e.g.
+			<code>disabled=&#123;save.pending > 0&#125;</code> after
+			<code>const save = action&lt;typeof page&gt;("/posts/[id]", &#123; id
+			&#125;).save</code>. A <code>&lt;Form&gt;</code> shows its own pending
+			state as <code>$slot.pending</code>.
+		</p>
+		<p>
 			For a code route, import the type of the file given as
 			<code>pageServer</code>, or of an inline endpoint exported as a named
 			const with a route annotation. The build check only covers the file

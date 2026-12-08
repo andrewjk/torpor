@@ -98,7 +98,9 @@ const updated = await command<typeof posts>("/api/posts/[id]", { id: 5 }).patch(
 			response. Queries are serialized into the query string (array values
 			repeat the key), object bodies are sent as JSON, JSON responses are
 			parsed, and failed (non-2xx) requests throw. A command doesn't reload
-			anything: call <code>invalidate</code> afterwards for that.
+			anything: call <code>invalidate</code> afterwards for that. Each command
+			caller (e.g. <code>.patch</code>) has a reactive <code>pending</code>
+			count of its calls in flight.
 		</p>
 
 		<h3>Caching queries</h3>

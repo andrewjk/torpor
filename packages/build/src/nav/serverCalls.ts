@@ -11,6 +11,7 @@ import { redirectTo } from "./formSubmit";
 import { clearCachedData } from "./invalidate";
 import { readRefreshed, refreshHeaders } from "./refresh";
 import reload from "./reload";
+import { pendingCaller } from "./pending";
 import { cachedQuery } from "./queryCache";
 import { fillRoute } from "./route";
 
@@ -108,9 +109,20 @@ export type CommandCalls<Endpoint extends object> = {
 		) => any
 			? Method
 			: never
-	]: (
-		options?: CommandOptions<NonNullable<Endpoint[Method]>>,
-	) => Promise<ApiResult<NonNullable<Endpoint[Method]>>>;
+	]: PendingCaller<
+		(
+			options?: CommandOptions<NonNullable<Endpoint[Method]>>,
+		) => Promise<ApiResult<NonNullable<Endpoint[Method]>>>
+	>;
+};
+
+/**
+ * A caller with a reactive `pending` property: the number of its calls in
+ * flight (for this url and method or action), e.g. to disable a button.
+ */
+export type PendingCaller<Caller> = Caller & {
+	/** The number of calls in flight, read reactively. */
+	readonly pending: number;
 };
 
 /** A value an action call can put into its form data. Arrays repeat the field. */
@@ -160,9 +172,11 @@ export type ActionResult<Body> =
 
 /** The callers `action` returns: one per action the page defines. */
 export type ActionCalls<Endpoint extends object> = {
-	[Name in keyof ActionsOf<Endpoint> & string]: (
-		options?: ActionOptions<ActionsOf<Endpoint>[Name]>,
-	) => Promise<ActionResult<ResponseBody<ActionsOf<Endpoint>[Name]>>>;
+	[Name in keyof ActionsOf<Endpoint> & string]: PendingCaller<
+		(
+			options?: ActionOptions<ActionsOf<Endpoint>[Name]>,
+		) => Promise<ActionResult<ResponseBody<ActionsOf<Endpoint>[Name]>>>
+	>;
 };
 
 /** A page's actions, from its `+page.server` file's type. */
@@ -234,7 +248,9 @@ export function command<Endpoint extends object>(
 	const url = callUrl(path, params as Record<string, ParamValue> | undefined);
 	const calls: Record<string, (options?: CommandOptions<unknown>) => Promise<unknown>> = {};
 	for (const method of ["post", "patch", "put", "del"]) {
-		calls[method] = (options) => request(method, url, options?.body, options?.init);
+		calls[method] = pendingCaller(`${method} ${url}`, (options?: CommandOptions<unknown>) =>
+			request(method, url, options?.body, options?.init),
+		);
 	}
 	return calls as CommandCalls<Endpoint>;
 }
@@ -272,7 +288,9 @@ export function action<Endpoint extends object>(
 		// (Not `then`, or the object would look like a promise to `await`)
 		get: (_, name) =>
 			typeof name === "string" && name !== "then"
-				? (options?: ActionOptions<unknown>) => submitAction(url, name, options)
+				? pendingCaller(`action ${url}?/${name}`, (options?: ActionOptions<unknown>) =>
+						submitAction(url, name, options),
+					)
 				: undefined,
 	});
 }
