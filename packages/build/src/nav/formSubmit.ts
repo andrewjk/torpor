@@ -1,8 +1,8 @@
 import $page from "../state/$page";
 import navigate from "./navigate";
 import type { NavigationResult } from "./navigate";
+import { navigateDocument, pushEntry } from "./history";
 import handleNavigationFailure from "./navigationFailure";
-import reload from "./reload";
 
 /**
  * The detail of the `torpor:submit-failed` window event.
@@ -84,11 +84,12 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		(response.status >= 200 && response.status <= 299) ||
 		(response.status >= 400 && response.status <= 499)
 	) {
-		// Put the response into `$page.form`, and it will be put into `$props` in reload
+		// Put the response into `$page.form`, and it will be put into `$props`
+		// when the page is re-rendered
 		if (response.headers.get("Content-Type") === "application/json") {
 			$page.form = await response.json();
 		}
-		await reload();
+		await navigate(new URL(document.location.href), false, "form");
 	} else if (response.status >= 500) {
 		// A server error: like a no-javascript submit, the response is the
 		// error page rendered at this url with the error status. Swap the
@@ -101,7 +102,7 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 			document.write(html);
 			document.close();
 		} else {
-			window.location.reload();
+			navigateDocument();
 		}
 	}
 }
@@ -113,13 +114,13 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
  */
 async function redirectTo(url: URL): Promise<void> {
 	if (url.origin !== document.location.origin) {
-		window.location.href = url.href;
+		navigateDocument(url.href);
 		return;
 	}
 
 	let result: NavigationResult;
 	try {
-		result = await navigate(url);
+		result = await navigate(url, false, "form");
 	} catch (error) {
 		// `navigate` catches its own failures, but never let an unexpected
 		// throw swallow the fallback
@@ -127,15 +128,12 @@ async function redirectTo(url: URL): Promise<void> {
 		result = { type: "failed", error };
 	}
 	if (result.type === "rendered") {
-		// Save the scroll position of the outgoing page on the current history
-		// entry, so that going (or coming) back can restore it
-		window.history.replaceState({ scroll: window.scrollY }, "", document.location.href);
-		window.history.pushState({ scroll: 0 }, "", url);
-	} else if (result.type === "superseded") {
+		pushEntry(url);
+	} else if (result.type === "superseded" || result.type === "cancelled") {
 		// A newer navigation won; it owns the history entry and the page
 		return;
 	} else if (handleNavigationFailure(url.href, result) === "document") {
-		window.location.href = url.href;
+		navigateDocument(url.href);
 	}
 }
 

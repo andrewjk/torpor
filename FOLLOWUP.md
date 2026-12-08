@@ -5,6 +5,16 @@ Each entry should describe what was seen, where, and any relevant context.
 
 ## Bugs
 
+### `load()` renders a page without changing the url
+
+`load(path)` (packages/build/src/nav/load.ts) calls `navigate` and returns
+whether the page rendered, but never pushes a history entry, so the page
+changes while the address bar (and the back button) stay on the old url.
+Link clicks and form redirects push one (`pushEntry` in nav/history.ts). The
+docs only say it "renders a page from code", so it may be meant as a
+render-only call; if not, it should push an entry when it renders (and
+perhaps take a `replace` option).
+
 ### Loop-var resolution in @for bodies: open points
 
 The read-only loop-var bindings shipped (`appendForVarBindings` shadows, writes

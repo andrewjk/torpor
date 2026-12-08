@@ -4,6 +4,16 @@ import isSamePageNavigation from "../nav/isSamePageNavigation.ts";
 import loadData from "../nav/loadData.ts";
 import navigate from "../nav/navigate.ts";
 import type { NavigationResult } from "../nav/navigate.ts";
+import {
+	acceptPopstate,
+	initHistory,
+	isDocumentNavigation,
+	navigateDocument,
+	pushEntry,
+	startPopstate,
+	undoPopstate,
+} from "../nav/history.ts";
+import { hasBeforeNavigate, runBeforeNavigate } from "../nav/lifecycle.ts";
 import handleNavigationFailure from "../nav/navigationFailure.ts";
 import $page from "../state/$page.ts";
 import client from "../state/client";
@@ -55,16 +65,14 @@ window.addEventListener("click", async (e) => {
 			result = { type: "failed", error };
 		}
 		if (result.type === "rendered") {
-			// Save the scroll position of the outgoing page on the current
-			// history entry, so that going (or coming) back can restore it
-			window.history.replaceState({ scroll: window.scrollY }, "", document.location.href);
-			window.history.pushState({ scroll: 0 }, "", url);
-		} else if (result.type === "superseded") {
+			pushEntry(url);
+		} else if (result.type === "superseded" || result.type === "cancelled") {
 			// A newer navigation won; it owns the history entry and the page,
-			// so do nothing (in particular, don't fall back to a document load)
+			// so do nothing (in particular, don't fall back to a document load).
+			// Or a `beforeNavigate` handler kept the page on screen
 			return;
 		} else if (handleNavigationFailure(href, result) === "document") {
-			window.location.href = href;
+			navigateDocument(href);
 		}
 	}
 });
@@ -154,6 +162,11 @@ function ignoreAnchorMouseEvent(link: HTMLAnchorElement, e: Event) {
 // Listen for changes to the URL that occur when the user navigates using the
 // back or forward buttons
 window.addEventListener("popstate", async () => {
+	// Going back to where we were, after a `beforeNavigate` handler cancelled
+	// the last back/forward move
+	if (!startPopstate()) {
+		return;
+	}
 	// A fragment navigation within the page on screen (a `#hash` link click,
 	// or back/forward between two hash entries) fires popstate too, but the
 	// browser owns it: it has already moved the history entry and scrolled
@@ -163,6 +176,12 @@ window.addEventListener("popstate", async () => {
 		return;
 	}
 	const result = await navigateToLocation(document.location);
+	if (result.type === "cancelled") {
+		// The url has already moved: move it back
+		undoPopstate();
+		return;
+	}
+	acceptPopstate();
 	if (result.type === "superseded") {
 		// A newer navigation (another popstate, or a click) owns the url; it
 		// handles the page and the scroll position
@@ -171,7 +190,7 @@ window.addEventListener("popstate", async () => {
 	if (result.type !== "rendered") {
 		// TODO: keep the page and notify the app when offline, like a click
 		// failure; the url has already moved here, so that needs a history fix
-		window.location.reload();
+		navigateDocument();
 		return;
 	}
 	// Restore the scroll position that was saved on the history entry
@@ -181,7 +200,23 @@ window.addEventListener("popstate", async () => {
 	});
 });
 
+// Ask the `beforeNavigate` handlers before the document is unloaded (the tab
+// closed, a url typed, a link to another site), unless it's a document load
+// that a navigation already asked them about. Cancelling it makes the browser
+// ask the user whether to leave
+window.addEventListener("beforeunload", (e) => {
+	if (isDocumentNavigation() || !hasBeforeNavigate()) {
+		return;
+	}
+	if (runBeforeNavigate({ from: $page.url, to: null, type: "leave" })) {
+		e.preventDefault();
+		// For older browsers
+		e.returnValue = "";
+	}
+});
+
 // Do the initial navigation and hydration
+initHistory();
 await navigateToLocation(document.location, true);
 
 async function navigateToLocation(
@@ -192,5 +227,5 @@ async function navigateToLocation(
 	// TODO: Should we put data in $page.data??
 	$page.form = undefined;
 
-	return await navigate(new URL(location.toString()), firstTime);
+	return await navigate(new URL(location.toString()), firstTime, firstTime ? "enter" : "popstate");
 }

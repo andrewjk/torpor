@@ -14,6 +14,7 @@ const $page: PageState =
 		{
 			status: 404,
 			url: new URL("http://localhost"),
+			navigating: null,
 			form: undefined,
 			flash: undefined,
 			meta: undefined,

@@ -31,7 +31,75 @@ await reload();
 			<code>load</code> and <code>reload</code> return whether the page was
 			rendered in place. They return <code>false</code> when the document has
 			to take over: a <code>+server</code> route, a redirect, or a failed
-			navigation.
+			navigation. They also return <code>false</code> when a
+			<code>beforeNavigate</code> handler cancels the navigation.
+		</p>
+
+		<h2>Navigation lifecycle</h2>
+		<p>
+			While a navigation is in flight, <code>$page.navigating</code> says where it's
+			going, so a layout can show a progress bar or dim the page:
+		</p>
+		<CodePreview
+			code={`
+export default function Layout() {
+	let { $page } = $context;
+
+	@render {
+		@if ($page.navigating) {
+			<div class="progress-bar" />
+		}
+		<slot />
+	}
+}
+`}
+		/>
+		<p>
+			It holds <code>from</code> and <code>to</code> urls and a <code>type</code>:
+			<code>link</code>, <code>goto</code> (<code>load</code>),
+			<code>popstate</code> (the back and forward buttons), <code>form</code> or
+			<code>reload</code>. It's <code>null</code> when no navigation is in flight,
+			and always on the server.
+		</p>
+		<p>
+			<code>beforeNavigate</code> runs a function before each navigation, and can
+			cancel it, e.g. to keep the user on a page with unsaved changes.
+			<code>afterNavigate</code> runs a function once each navigation has rendered
+			its page, including the first load (<code>type: "enter"</code>), e.g. to
+			record a page view:
+		</p>
+		<CodePreview
+			code={`
+import { afterNavigate, beforeNavigate } from "@torpor/build/nav";
+
+export default function Editor() {
+	let $state = $watch({ dirty: false });
+
+	beforeNavigate((navigation) => {
+		if ($state.dirty && !confirm("Leave without saving?")) {
+			navigation.cancel();
+		}
+	});
+
+	afterNavigate((navigation) => {
+		analytics.pageView(navigation.to.pathname);
+	});
+
+	@render {
+		<textarea oninput={() => ($state.dirty = true)} />
+	}
+}
+`}
+		/>
+		<p>
+			Called in a component, the functions are removed along with the component;
+			each call also returns a function that removes it. Cancelling a back or
+			forward navigation moves the history back to the page on screen. When the
+			document itself is being unloaded (the tab is closed, or the user follows a
+			link to another site), <code>beforeNavigate</code> runs with
+			<code>type: "leave"</code> and <code>to: null</code>, and cancelling makes the
+			browser ask the user whether to leave. The render that follows a form
+			submission can't be cancelled, since the submission has already happened.
 		</p>
 
 		<h2>Offline and failed navigations</h2>
@@ -100,6 +168,10 @@ export default function Breadcrumb() {
 		/>
 		<ul>
 			<li><code>$page.url</code> &mdash; the current URL</li>
+			<li>
+				<code>$page.navigating</code> &mdash; the navigation in flight, or
+				<code>null</code> (see Navigation lifecycle, above)
+			</li>
 			<li><code>$page.status</code> &mdash; the response status code</li>
 			<li><code>$page.form</code> &mdash; the result of the last form action</li>
 			<li>

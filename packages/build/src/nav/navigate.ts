@@ -7,8 +7,12 @@ import { getBasePath, stripBaseFromUrl } from "../site/basePath";
 import findErrorRoute from "../site/findErrorRoute";
 import type LayoutPath from "../types/LayoutPath";
 import type PageEndPoint from "../types/PageEndPoint";
+import type PageNavigation from "../types/PageNavigation";
+import type { NavigationType } from "../types/PageNavigation";
 import parseErrorStatus from "../utils/parseErrorStatus";
 import formSubmit from "./formSubmit";
+import { navigateDocument, replaceEntryUrl } from "./history";
+import { runAfterNavigate, runBeforeNavigate } from "./lifecycle";
 import loadData, { errorLayoutStack } from "./loadData";
 
 /**
@@ -24,13 +28,16 @@ import loadData, { errorLayoutStack } from "./loadData";
  * - `superseded`: a newer navigation started before this one finished and owns
  *   the result, so the caller should do nothing (in particular, it must not
  *   push a history entry or fall back to a document load).
+ * - `cancelled`: a `beforeNavigate` handler cancelled it before it started, so
+ *   the page on screen stays (and the caller undoes a back/forward move).
  */
 export type NavigationResult =
 	| { type: "rendered" }
 	| { type: "server-only" }
 	| { type: "redirect" }
 	| { type: "failed"; error?: unknown }
-	| { type: "superseded" };
+	| { type: "superseded" }
+	| { type: "cancelled" };
 
 /**
  * The newest navigation's id. Each `navigate` bumps it; anything older is
@@ -45,7 +52,34 @@ let latestNavigation = 0;
  */
 let activeController: AbortController | undefined;
 
-export default function navigate(rawUrl: URL, withHydration = false): Promise<NavigationResult> {
+/**
+ * Loads and renders the page at a url.
+ *
+ * @param rawUrl The url, with the site's base path
+ * @param withHydration Whether this is the first load, hydrating the server's
+ *   page
+ * @param type What started the navigation, for `$page.navigating` and the
+ *   `beforeNavigate`/`afterNavigate` handlers
+ */
+export default function navigate(
+	rawUrl: URL,
+	withHydration = false,
+	type: NavigationType = withHydration ? "enter" : "link",
+): Promise<NavigationResult> {
+	const navigation: PageNavigation = {
+		from: withHydration ? null : $page.url,
+		to: stripBaseFromUrl(rawUrl, getBasePath()) ?? rawUrl,
+		type,
+	};
+	if (!withHydration) {
+		// The render that follows a form submission can't be cancelled: the
+		// submission has already happened
+		if (type !== "form" && runBeforeNavigate(navigation)) {
+			return Promise.resolve(CANCELLED);
+		}
+		$page.navigating = navigation;
+	}
+
 	const id = ++latestNavigation;
 
 	// The newest navigation wins: abort the previous one's data request and
@@ -56,7 +90,7 @@ export default function navigate(rawUrl: URL, withHydration = false): Promise<Na
 	const controller = new AbortController();
 	activeController = controller;
 
-	const result = navigateNow(rawUrl, withHydration, id, controller.signal);
+	const result = navigateNow(rawUrl, withHydration, id, controller.signal, navigation);
 	const clearController = () => {
 		if (activeController === controller) activeController = undefined;
 	};
@@ -70,12 +104,14 @@ function isSuperseded(id: number, signal: AbortSignal): boolean {
 }
 
 const SUPERSEDED: NavigationResult = { type: "superseded" };
+const CANCELLED: NavigationResult = { type: "cancelled" };
 
 async function navigateNow(
 	rawUrl: URL,
 	withHydration: boolean,
 	id: number,
 	signal: AbortSignal,
+	navigation: PageNavigation,
 ): Promise<NavigationResult> {
 	// A failed route-module import (e.g. a stale dev dep hash), a throwing
 	// load or a failed render must not reject the click handler's promise: the
@@ -86,7 +122,7 @@ async function navigateNow(
 	const previousMeta = $page.meta;
 	let result: NavigationResult;
 	try {
-		result = await renderNavigation(rawUrl, withHydration, id, signal);
+		result = await renderNavigation(rawUrl, withHydration, id, signal, navigation);
 	} catch (error) {
 		// An aborted request (or a failure that lands after a newer navigation
 		// started) belongs to the newer navigation, not this one
@@ -95,6 +131,11 @@ async function navigateNow(
 		result = { type: "failed", error };
 	}
 	if (result.type === "superseded") return result;
+	// A rendered navigation stops navigating when its page is committed (see
+	// `render` in renderNavigation); anything else stops now
+	if (result.type !== "rendered" && $page.navigating === navigation) {
+		$page.navigating = null;
+	}
 	if (result.type === "failed" && !withHydration && !isSuperseded(id, signal)) {
 		// Nothing is on screen for this url: point the reactive state back at
 		// the page that is still there, in case the caller keeps it (e.g. a
@@ -113,6 +154,7 @@ async function renderNavigation(
 	withHydration: boolean,
 	id: number,
 	signal: AbortSignal,
+	navigation: PageNavigation,
 ): Promise<NavigationResult> {
 	// Another navigation started before this one got to run
 	if (isSuperseded(id, signal)) return SUPERSEDED;
@@ -144,7 +186,7 @@ async function renderNavigation(
 			// stripping the query, which carries the status and message
 			$page.status = parseErrorStatus(query.get("status"));
 			$page.error = { message: query.get("message") ?? "" };
-			window.history.replaceState({}, "", rawUrl.toString().split("?")[0]);
+			replaceEntryUrl(rawUrl.toString().split("?")[0]);
 		} else {
 			$page.status = 200;
 			$page.error = { message: "" };
@@ -425,6 +467,9 @@ async function renderNavigation(
 		// interleave with this synchronous section, and an older one never gets
 		// here (its superseded check failed above).
 		client.layoutStack = layoutStack;
+		if ($page.navigating === navigation) {
+			$page.navigating = null;
+		}
 
 		if (!reused && layoutStack.length > 0) {
 			// The root layout is being created now: remember its props, so a
@@ -454,7 +499,7 @@ async function renderNavigation(
 					console.error(
 						"The layout slot was cleared during navigation; falling back to a full page load",
 					);
-					window.location.reload();
+					navigateDocument();
 					return;
 				}
 				// Insert the next page at the slot's position: the anchor the
@@ -526,6 +571,8 @@ async function renderNavigation(
 				window.scrollTo(0, 0);
 			}
 		}
+
+		runAfterNavigate(navigation);
 	};
 
 	if (

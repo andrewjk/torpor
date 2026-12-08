@@ -1,6 +1,14 @@
+import type PageNavigation from "./PageNavigation";
+
 export default interface PageState {
 	status: number;
 	url: URL;
+	/**
+	 * The client navigation in flight (where from, where to, and what started
+	 * it), or null when there isn't one, e.g. to show a progress bar. Always
+	 * null on the server.
+	 */
+	navigating?: PageNavigation | null;
 	form?: Record<string, string | number>;
 	/**
 	 * Static data the page declares for its layouts, from `meta` on the

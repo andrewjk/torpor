@@ -6,5 +6,5 @@ import navigate from "./navigate";
  */
 export default async function reload(): Promise<boolean> {
 	const url = new URL(document.location.href);
-	return (await navigate(url)).type === "rendered";
+	return (await navigate(url, false, "reload")).type === "rendered";
 }

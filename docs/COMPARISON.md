@@ -136,8 +136,8 @@ Start and Astro.
 | Typed route paths                    | Yes    | Partly                 | Yes           | Yes           | No           | Yes            | Yes            | No            |
 | Typed, validated search params       | No     | No                     | No            | No            | No           | No             | Yes            | No            |
 | Route groups / optional segments     | No     | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
-| Navigation lifecycle hooks           | No     | Yes                    | Partly        | Yes           | Partly       | Yes            | Yes            | Yes           |
-| Pending navigation state             | No     | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
+| Navigation lifecycle hooks           | Yes    | Yes                    | Partly        | Yes           | Partly       | Yes            | Yes            | Yes           |
+| Pending navigation state             | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
 | Loader data caching (staleTime etc.) | No     | No                     | Yes           | Yes           | Yes          | No             | Yes            | n/a           |
 | Server functions (RPC), see Part 3   | Partly | Yes (remote functions) | Yes (actions) | Partly        | Yes          | Partly         | Yes            | Yes (actions) |
 | Form actions, progressive            | Yes    | Yes                    | Yes           | No            | Yes          | Yes            | Partly         | Yes           |
@@ -156,14 +156,6 @@ Start and Astro.
 
 ### High
 
-- **Navigation lifecycle and pending state.** `$page` has `url`, `status`,
-  `error`, `form`, `flash` and `meta`. There is no "navigating" state for a
-  progress bar or a dimmed page, and no hooks before or after navigation. The
-  only events are the `torpor:navigation-failed` and `torpor:submit-failed`
-  failure events. SvelteKit's `beforeNavigate`/`afterNavigate`/`navigating`
-  covers it: cancel to guard unsaved changes, track page views after, and show
-  pending UI during. A `$page.navigating` (the target url, or null) and two
-  cancelable events would be enough.
 - **More deployment adapters.** Node, Cloudflare and Electron leave out
   Vercel, Netlify, Deno, Bun, AWS Lambda and static hosting as a named
   target. Nuxt, SolidStart and TanStack Start get dozens of targets from
@@ -368,16 +360,15 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Navigation pending state and lifecycle events (small, very visible).
-2. Server functions: queries, forms and commands with single-flight
+1. Server functions: queries, forms and commands with single-flight
    refreshes (Part 3). Bigger, but the most-compared feature.
-3. Route groups and optional segments (contained in the router).
-4. A static adapter, then Vercel/Netlify, or a documented fetch-handler
+2. Route groups and optional segments (contained in the router).
+3. A static adapter, then Vercel/Netlify, or a documented fetch-handler
    wrapper.
-5. An image component.
-6. Typed search params and loader caching, from TanStack.
-7. Devtools: move `dev-tools/` into `packages/`, then add props/state
+4. An image component.
+5. Typed search params and loader caching, from TanStack.
+6. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-8. Islands / hydrate-on-visible, from Astro, and Markdown pages.
-9. Streaming HTML for server `@await`.
-10. CSP nonces and i18n routing as demand appears.
+7. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+8. Streaming HTML for server `@await`.
+9. CSP nonces and i18n routing as demand appears.

@@ -1,4 +1,5 @@
 import makeApi from "./nav/api";
+import { afterNavigate, beforeNavigate } from "./nav/lifecycle";
 import load from "./nav/load";
 import reload from "./nav/reload";
 import route from "./nav/route";
@@ -13,6 +14,20 @@ declare global {
 	}
 }
 
-export { load, reload, route, makeApi, DATA_REQUEST_HEADER, DATA_REUSE_HEADER };
+export {
+	load,
+	reload,
+	route,
+	makeApi,
+	beforeNavigate,
+	afterNavigate,
+	DATA_REQUEST_HEADER,
+	DATA_REUSE_HEADER,
+};
 export type { ApiMethods, ApiQuery, ApiQueryValue } from "./nav/api";
 export type { NavigationFailureDetail, SubmitFailureDetail };
+export type {
+	default as PageNavigation,
+	BeforeNavigation,
+	NavigationType,
+} from "./types/PageNavigation";

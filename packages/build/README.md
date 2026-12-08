@@ -30,7 +30,8 @@ npm run dev
 - **Requests:** folder hooks (`_hook.server.ts`), middleware, sessions,
   flash messages, cookies and response helpers (`@torpor/build/response`)
 - **Navigation:** client-side navigation with prefetching, scroll
-  restoration and optional view transitions (`@torpor/build/nav`)
+  restoration and optional view transitions, `$page.navigating` for pending
+  UI, and `beforeNavigate`/`afterNavigate` hooks (`@torpor/build/nav`)
 - **Output:** prerendering, cache headers, a base path, page size budgets,
   sitemaps and SEO helpers (`@torpor/build/discovery`), and validated
   environment variables (`@torpor/build/env`)
