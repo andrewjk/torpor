@@ -41,6 +41,13 @@ if (i18n) {
 	$page.locale = client.locale;
 }
 
+// The document's CSP nonce, when the site has a policy, for scripts added on
+// the client. Browsers hide it from the attribute, but not the property
+const nonced = document.querySelector<HTMLScriptElement>("script[nonce]");
+if (nonced?.nonce) {
+	$page.nonce = nonced.nonce;
+}
+
 // Markup is written base-free (and locale-free): the server adds the base to
 // the links in its HTML, and the locale to the links to pages, and this does
 // the same for the ones the client sets (dynamic attributes, and pages and

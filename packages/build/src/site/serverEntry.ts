@@ -17,5 +17,5 @@ export const load: ServerLoad = createServerLoad(
 	manifest.middleware ?? [],
 	manifest.dev ?? false,
 	manifest.preloads,
-	{ i18n: manifest.i18n, origin: manifest.origin },
+	{ i18n: manifest.i18n, origin: manifest.origin, csp: manifest.csp },
 );

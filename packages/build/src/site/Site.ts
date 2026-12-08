@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import type CspOptions from "../types/CspOptions";
 import type I18nOptions from "../types/I18nOptions";
 import fpath from "node:path";
 import { type Plugin, type UserConfig } from "vite";
@@ -122,6 +123,12 @@ export default class Site {
 	 * `I18nOptions`), with the locale in `$page.locale`.
 	 */
 	i18n?: I18nOptions;
+	/**
+	 * A Content Security Policy for the site's pages. Torpor adds a nonce to
+	 * the scripts and styles it writes (or hashes, for prerendered pages), so
+	 * the policy needs no `'unsafe-inline'`. See `CspOptions`.
+	 */
+	csp?: CspOptions;
 	/**
 	 * Wraps client-side navigations in the View Transitions API -- where the
 	 * browser supports it -- so pages cross-fade by default and can be
@@ -261,6 +268,7 @@ export default class Site {
 		this.middleware = other.middleware;
 		this.basePath = other.basePath;
 		this.i18n = other.i18n;
+		this.csp = other.csp;
 		this.viewTransitions = other.viewTransitions;
 		this.prerender = other.prerender;
 		this.sitemap = other.sitemap;

@@ -23,6 +23,13 @@ export default interface PageState {
 	 */
 	locale?: string;
 	/**
+	 * The page's Content Security Policy nonce, when the site has a policy
+	 * (`site.csp`), for your own inline scripts and styles:
+	 * `<script nonce={$page.nonce}>`. Each response has its own; prerendered
+	 * pages get hashes instead. Undefined in dev, which has no policy.
+	 */
+	nonce?: string;
+	/**
 	 * Static data the page declares for its layouts, from `meta` on the
 	 * page's endpoint (`+page.ts`), e.g. `meta: { bare: true }`. Replaced on
 	 * every navigation, so a layout can branch on it (`$page.meta.bare`)

@@ -39,6 +39,8 @@ npm run dev
   environment variables (`@torpor/build/env`)
 - **i18n:** locale urls (`/fr/about`) from `site.i18n`, with `$page.locale`,
   localized links, locale detection and `hreflang` links
+- **Security:** a Content Security Policy from `site.csp`, with nonces (or
+  hashes, for prerendered pages) for the scripts and styles Torpor writes
 - **Page state:** `$page` (`let { $page } = $context`), with the url, status,
   search params, form result, flash message, error and page meta
 - **Adapters** for deployment targets:

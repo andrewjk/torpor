@@ -1,3 +1,5 @@
+import prerenderCsp from "./cspHashes.ts";
+import { normalizeCsp } from "../site/csp.ts";
 import { addBaseToPath, normalizeBasePath } from "../site/basePath.ts";
 import { type LocaleSettings, localizePath, normalizeI18n } from "../site/locale.ts";
 import { existsSync, promises as fs } from "node:fs";
@@ -173,6 +175,10 @@ export default async function runPrerender(site: Site): Promise<BuildResult> {
 		normalizeI18n(site.i18n),
 	);
 	const base = normalizeBasePath(site.basePath);
+	const csp = normalizeCsp(site.csp);
+	// A page's policy goes in a meta tag in the file, with hashes for a nonce
+	const withCspHashes = async (html: string, response: Response) =>
+		csp ? await prerenderCsp(html, response, csp) : html;
 	const result: BuildResult = {
 		prerendered: [],
 		notPrerendered: optedOut.map((p) => ({ path: p, reason: "prerender is off" })),
@@ -216,7 +222,11 @@ export default async function runPrerender(site: Site): Promise<BuildResult> {
 			continue;
 		}
 
-		await writeFileForPath(clientFolder, entry.path, await response.text());
+		await writeFileForPath(
+			clientFolder,
+			entry.path,
+			await withCspHashes(await response.text(), response),
+		);
 		result.prerendered.push(entry.path);
 
 		// A static host can't answer the client's data requests, so write the
@@ -260,7 +270,10 @@ export default async function runPrerender(site: Site): Promise<BuildResult> {
 				response.status === status &&
 				response.headers.get("Content-Type")?.includes("text/html")
 			) {
-				await fs.writeFile(path.join(clientFolder, `${status}.html`), await response.text());
+				await fs.writeFile(
+					path.join(clientFolder, `${status}.html`),
+					await withCspHashes(await response.text(), response),
+				);
 			} else {
 				failures.push(`/_error (status ${await responseStatus(response)})`);
 			}

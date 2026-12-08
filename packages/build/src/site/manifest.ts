@@ -5,6 +5,7 @@ import type { ResolvedOpenApiOptions } from "../openapi/types";
 import { OPEN_API_STATE_KEY } from "../openapi/plugin";
 import { normalizeBasePath, normalizeOrigin } from "./basePath";
 import { normalizeI18n } from "./locale";
+import { normalizeCsp } from "./csp";
 import Site from "./Site";
 import type ModulePreloads from "../types/ModulePreloads";
 import { SERVER_ROUTE } from "../types/RouteType";
@@ -51,6 +52,7 @@ export default function manifest(
 				// Validate here, so bad config fails the build
 				const base = normalizeBasePath(site.basePath);
 				const i18n = normalizeI18n(site.i18n);
+				const csp = normalizeCsp(site.csp);
 				if (site.sitemap && !site.origin) {
 					throw new Error(
 						`site.sitemap requires site.origin to be set (it is the host of the urls)`,
@@ -154,6 +156,7 @@ export default {
   viewTransitions: ${!!site.viewTransitions},
   staticData: ${!!site.adapter.static},
   ${i18n ? `i18n: ${JSON.stringify(i18n)},` : ""}
+  ${serverRequest && csp ? `csp: ${JSON.stringify(csp)},` : ""}
   ${serverRequest && site.origin ? `origin: ${JSON.stringify(normalizeOrigin(site.origin))},` : ""}
   dev: ${!!dev},
   ${serverRequest && hasMiddleware ? "middleware: __site.middleware ?? []," : ""}

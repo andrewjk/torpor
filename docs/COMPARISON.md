@@ -44,6 +44,12 @@ Gaps make more sense against what's there. In brief:
   - Navigation and output: client navigation with prefetching and scroll
     restoration, opt-in view transitions, prerendering, cache headers, a base
     path, sitemaps and SEO helpers.
+  - i18n: locale urls (`/fr/about`) from `site.i18n`, with `$page.locale`,
+    localized links, locale detection, `hreflang` links and per-locale
+    prerendering. Messages are left to a library (Paraglide).
+  - Security: a Content Security Policy (`site.csp`) with a nonce per
+    response or hashes (always hashes for prerendered pages), and
+    `$page.nonce` for components' own inline scripts.
   - Adapters: Node, Cloudflare and Electron.
 - **Tooling:**
   - An early browser devtools extension in `dev-tools/`.
@@ -143,7 +149,7 @@ Start and Astro.
 | Content collections / Markdown pages | Partly | Via mdsvex             | Via MDX       | Yes (Content) | Via MDX      | Via MDX        | No             | Yes           |
 | Incremental regeneration (ISR)       | No     | Yes (Vercel)           | Yes           | Yes           | Partly       | No             | Partly         | Partly        |
 | WebSockets / realtime                | No     | No (experimental)      | No            | Yes (Nitro)   | Yes (Nitro)  | No             | Partly         | No            |
-| CSP nonces / hashes                  | No     | Yes                    | Yes           | Yes (module)  | No           | No             | No             | Yes           |
+| CSP nonces / hashes                  | Yes    | Yes                    | Yes           | Yes (module)  | No           | No             | No             | Yes           |
 | Typed env variables                  | Partly | Yes                    | Partly        | Yes           | No           | No             | No             | Yes           |
 | Background tasks / cron              | No     | No                     | No            | Yes (Nitro)   | Yes (Nitro)  | No             | No             | No            |
 | Deployment adapters                  | 4      | Many                   | Many          | Many (Nitro)  | Many (Nitro) | Many           | Many (Nitro)   | Many          |
@@ -168,11 +174,6 @@ Start and Astro.
   would be pages (or layouts) that don't hydrate at all, apart from their
   `lazy` islands. `hydrate: "media"` and hydrating on interaction (with the
   event replayed) are also missing.
-- **i18n.** `site.i18n` gives locale-prefixed urls, `$page.locale`,
-  localized links, cookie and `Accept-Language` detection, `hreflang` links
-  and per-locale prerendering. Missing next to Astro: fallbacks (showing the
-  default locale's page for a missing translation), per-locale domains and
-  translated slugs. Message formatting is left to a library (Paraglide).
 - **Content and Markdown.** Markdown already works: the docs site's blog
   reads `.md` files with a `?raw` glob import, renders them with a parser
   (allmark) in a load function, and shows them with `@html`, in about 100
@@ -181,12 +182,12 @@ Start and Astro.
   (each site writes its own frontmatter checks; Astro's content layer, with
   schemas, loaders and `getCollection`, is the design to copy), and
   `.md` files as routes without a load and a component.
-- **CSP.** No nonces or hashes for the inline scripts that hydration and
-  deferred data emit. That blocks sites with a strict Content Security
-  Policy. SvelteKit's `csp` config (auto nonces or hashes) is the model.
 
 ### Low
 
+- **i18n extras.** Next to Astro's i18n: fallbacks (showing the default
+  locale's page when a translation is missing), a domain per locale, and
+  translated slugs (`/fr/a-propos`). The locale routing itself is done.
 - **Incremental regeneration.** Prerendering is all or nothing at build time.
   ISR (regenerate a prerendered page after N seconds, or on demand) mostly
   matters on hosts that support it. Cache headers with `stale-while-revalidate`
@@ -350,5 +351,5 @@ Ordered by value for the work, with the earlier items small.
    inspection and effect tracing.
 4. Pages that don't hydrate apart from their `lazy` islands, from Astro.
 5. Streaming HTML for server `@await`.
-6. CSP nonces, i18n fallbacks and domains, and components in Markdown or
+6. i18n fallbacks and domains, and components in Markdown or
    typed content collections, as demand appears.

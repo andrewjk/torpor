@@ -1,0 +1,123 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function CspPage() {
+	@head {
+		<title>Security | Build | Torpor</title>
+	}
+
+	@render {
+		<h1>Security</h1>
+
+		<h2>Content Security Policy</h2>
+		<p>
+			A Content Security Policy tells the browser which scripts, styles and
+			other resources a page may load, so a script injected into the page
+			(through user content, say) doesn't run. Set <code>site.csp</code> to
+			send one with every page:
+		</p>
+		<CodePreview
+			code={`
+site.csp = {};
+`}
+		/>
+		<p>
+			With no directives, the policy allows only the site's own scripts,
+			styles, images and forms (<code>'self'</code>), and no plugins or
+			framing by other sites. Set <code>directives</code> for your own policy:
+		</p>
+		<CodePreview
+			code={`
+site.csp = {
+	directives: {
+		"default-src": ["'self'"],
+		"img-src": ["'self'", "https://images.example.com"],
+		"connect-src": ["'self'", "https://api.example.com"],
+		"style-src-attr": ["'unsafe-inline'"],
+	},
+};
+`}
+		/>
+		<p>
+			Set <code>reportOnly: true</code> to try a policy out: it's sent as
+			<code>Content-Security-Policy-Report-Only</code>, which reports
+			violations (to a <code>report-to</code> directive) without blocking
+			anything.
+		</p>
+
+		<h3>Nonces</h3>
+		<p>
+			Torpor's pages have inline code: component styles, and the scripts
+			that deliver deferred data. Rather than needing
+			<code>'unsafe-inline'</code>, each response gets a random nonce, which
+			goes in the policy's <code>script-src</code> and
+			<code>style-src</code> and on the tags Torpor writes: the scripts and
+			styles in your site template, component styles, and asset links. Page
+			content never gets it, so a script from <code>&commat;html</code> is
+			still blocked.
+		</p>
+		<p>
+			For your own inline scripts and styles in components, use the nonce
+			from <code>$page.nonce</code>:
+		</p>
+		<CodePreview
+			code={`
+export default function Analytics() {
+	let { $page } = $context;
+
+	@render {
+		<script nonce={$page.nonce}>startAnalytics();</script>
+	}
+}
+`}
+		/>
+		<p>
+			A directive with <code>'unsafe-inline'</code> doesn't get a nonce, since
+			browsers ignore <code>'unsafe-inline'</code> when there is one. Components
+			use <code>style</code> attributes (<code>&commat;torpor/ui</code>'s
+			do), which need <code>"style-src-attr": ["'unsafe-inline'"]</code>,
+			as in the default policy.
+		</p>
+
+		<h3>Hashes</h3>
+		<p>
+			A nonce is new in every response, so it doesn't suit pages that are
+			cached. A CDN would serve one nonce to everyone it sends the cached
+			page to, and a reload never gets a <code>304 Not Modified</code>,
+			since the page is never the same twice. Set <code>mode: "hash"</code>
+			to allow Torpor's inline code by its hashes instead, so an unchanged
+			page has the same policy and HTML every time:
+		</p>
+		<CodePreview
+			code={`
+site.csp = { mode: "hash" };
+`}
+		/>
+		<p>
+			Hashes can't allow linked scripts, so <code>script-src</code> needs
+			<code>'self'</code> (or their host), and <code>'strict-dynamic'</code>
+			won't work. Scripts and styles with <code>nonce=&#123;$page.nonce&#125;</code>
+			are hashed too. Pages that stream deferred data still get a nonce, since
+			their data scripts are sent after the policy.
+		</p>
+
+		<h3>Prerendered pages</h3>
+		<p>
+			A prerendered page is the same file for every visitor, so a nonce in it
+			would be no secret. Instead, its inline scripts and styles are always
+			hashed,
+			and the policy goes in a <code>&lt;meta http-equiv&gt;</code> tag, which
+			works on static hosts too. A <code>&lt;meta&gt;</code> policy can't
+			have <code>frame-ancestors</code>, <code>report-to</code>,
+			<code>report-uri</code> or <code>sandbox</code> (they're left out), and
+			can't be report-only. Linked scripts need <code>'self'</code> (or their
+			host) in <code>script-src</code>, so don't use
+			<code>'strict-dynamic'</code> on prerendered pages.
+		</p>
+
+		<h3>In dev</h3>
+		<p>
+			There's no policy under <code>tb --dev</code>, where Vite adds styles
+			from scripts for hot reloading. Try it with <code>tb --preview</code>.
+		</p>
+	}
+}

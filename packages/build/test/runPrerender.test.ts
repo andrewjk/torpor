@@ -448,3 +448,54 @@ describe("runPrerender with i18n", () => {
 		]);
 	});
 });
+
+describe("runPrerender with a Content Security Policy", () => {
+	let tmpRoot = "";
+
+	beforeAll(async () => {
+		tmpRoot = await fs.mkdtemp(path.join(tmpdir(), "torpor-build-csp-test-"));
+	});
+
+	afterAll(async () => {
+		if (tmpRoot) await fs.rm(tmpRoot, { recursive: true, force: true });
+	});
+
+	test("writes hashes in a meta policy instead of the page's nonce", async () => {
+		const root = path.join(tmpRoot, "site");
+		await fs.mkdir(path.join(root, "dist", "server"), { recursive: true });
+		await fs.mkdir(path.join(root, "dist", "client", "assets"), { recursive: true });
+		await fs.writeFile(path.join(root, "dist", "client", "assets", "clientEntry-abc.js"), "");
+		await fs.writeFile(
+			path.join(root, "dist", "client", "site.html"),
+			'<html><head></head><body><div id="app"></div></body></html>',
+		);
+		await fs.writeFile(
+			path.join(root, "dist", "server", "serverEntry.js"),
+			`
+			const page = async () => ({ default: { prerender: true } });
+			export const router = {
+				routes: [{ path: "/", handler: { path: "/", type: ${PAGE_ROUTE}, endPoint: page } }],
+			};
+			export async function load() {
+				return new Response('<html><head><style nonce="abc">p{}</style></head><body><script nonce="abc">go()</script></body></html>', {
+					headers: {
+						"Content-Type": "text/html",
+						"Content-Security-Policy": "script-src 'self' 'nonce-abc'; style-src 'self' 'nonce-abc'",
+					},
+				});
+			}
+			`,
+		);
+		const site = new Site();
+		site.root = root;
+		site.csp = { directives: { "script-src": ["'self'"], "style-src": ["'self'"] } };
+
+		await runPrerender(site);
+
+		const html = await fs.readFile(path.join(root, "dist", "client", "index.html"), "utf-8");
+		expect(html).not.toContain("nonce");
+		expect(html).toMatch(
+			/<head><meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-[^']+'; style-src 'self' 'sha256-[^']+'">/,
+		);
+	});
+});

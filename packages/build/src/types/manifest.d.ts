@@ -1,4 +1,5 @@
 import type MiddlewareFunction from "../server/types/MiddlewareFunction";
+import type { CspSettings } from "../site/csp";
 import type { LocaleSettings } from "../site/locale";
 import type ManifestRoute from "./ManifestRoute";
 import type ModulePreloads from "./ModulePreloads";
@@ -10,6 +11,8 @@ declare const manifest: {
 	staticData?: boolean;
 	/** The site's locales (`site.i18n`), normalized */
 	i18n?: LocaleSettings;
+	/** The site's Content Security Policy (`site.csp`), for server builds */
+	csp?: CspSettings;
 	/** The site's origin (`site.origin`), for server builds */
 	origin?: string;
 	middleware?: MiddlewareFunction[];

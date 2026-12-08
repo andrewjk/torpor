@@ -1,5 +1,6 @@
 import type ServerEvent from "../server/ServerEvent";
 import type ModulePreloads from "../types/ModulePreloads";
+import type { CspSettings } from "./csp";
 import type { LocaleSettings } from "./locale";
 
 /**
@@ -45,6 +46,21 @@ export function setRequestLocale(ev: ServerEvent, value: RequestLocale): void {
 /** The locale of a request, when the site has locales. */
 export function requestLocale(ev: ServerEvent): RequestLocale | undefined {
 	return locales.get(ev);
+}
+
+/** The Content Security Policy of a page request, with its nonce. */
+export type RequestCsp = { settings: CspSettings; nonce: string };
+
+const csps = new WeakMap<ServerEvent, RequestCsp>();
+
+/** Records the policy and nonce of a request, when the site has a policy. */
+export function setRequestCsp(ev: ServerEvent, value: RequestCsp): void {
+	csps.set(ev, value);
+}
+
+/** The policy and nonce of a request, when the site has a policy. */
+export function requestCsp(ev: ServerEvent): RequestCsp | undefined {
+	return csps.get(ev);
 }
 
 const preloads = new WeakMap<ServerEvent, ModulePreloads>();

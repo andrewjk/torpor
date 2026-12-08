@@ -45,6 +45,15 @@ import {
 import { findMissingSlotLayout, warnMissingSlotContent } from "./layoutSlots.ts";
 import { rewriteBaseInHtml, stripBaseFromUrl } from "./basePath.ts";
 import {
+	type CspHashes,
+	type CspSettings,
+	addNonce,
+	createNonce,
+	cspHeaderName,
+	cspPolicy,
+	hashNonces,
+} from "./csp.ts";
+import {
 	LOCALE_COOKIE,
 	type LocaleSettings,
 	localePrefix,
@@ -61,6 +70,8 @@ import { etagOf, finishCaching } from "./responseCaching.ts";
 import {
 	type RequestLocale,
 	requestBase,
+	requestCsp,
+	setRequestCsp,
 	requestLocale,
 	requestPreloads,
 	setRequestBase,
@@ -129,9 +140,11 @@ export function createServerLoad(
 		i18n?: LocaleSettings;
 		/** The site's origin (`site.origin`) */
 		origin?: string;
+		/** The site's Content Security Policy (`site.csp`), normalized */
+		csp?: CspSettings;
 	} = {},
 ): ServerLoad {
-	const { i18n, origin } = options;
+	const { i18n, origin, csp } = options;
 	// The base path is carried by this handler's closure (and tagged onto each
 	// request for response finalization), not module state: several sites
 	// with different bases can share one process
@@ -436,6 +449,12 @@ export function createServerLoad(
 	}
 
 	return async function load(ev: ServerEvent, template?: string): Promise<Response> {
+		// Not in dev, where Vite adds styles from scripts (for hot reloading)
+		if (csp && !devMode) {
+			const nonce = createNonce();
+			setRequestCsp(ev, { settings: csp, nonce });
+			pageOf(ev).nonce = nonce;
+		}
 		if (i18n) {
 			const redirect = resolveLocale(ev, i18n);
 			if (redirect) return redirect;
@@ -508,7 +527,17 @@ export function createServerLoad(
  *
  * @param styles The head content the components rendered (their styles)
  */
-function pageAssets(ev: ServerEvent, handler: RouteHandler, styles: string): string {
+function pageAssets(
+	ev: ServerEvent,
+	handler: RouteHandler,
+	styles: string,
+	nonce: string | undefined,
+): string {
+	// The page's own styles get the nonce, not the rest of its head content
+	// (which can come from page data)
+	if (nonce) {
+		styles = styles.replace(INLINE_STYLE_RE, (tag) => addNonce(tag, nonce));
+	}
 	const preloads = requestPreloads(ev);
 
 	const lazySources = new Set<string>();
@@ -546,6 +575,7 @@ function pageAssets(ev: ServerEvent, handler: RouteHandler, styles: string): str
 	for (const file of scripts) {
 		links += `<link rel="modulepreload" href="${file}">`;
 	}
+	if (nonce) links = addNonce(links, nonce);
 
 	// A style no linked stylesheet contains (e.g. one from a component that
 	// isn't in the client build) stays inline
@@ -1237,11 +1267,12 @@ async function loadView(
 		if (locale && (status ?? 200) < 400) {
 			headData += alternateLinks(ev, url, locale);
 		}
+		const cspNonce = requestCsp(ev)?.nonce;
 		html = rewriteBaseInHtml(
-			mergeHead(template, pageAssets(ev, handler, styles) + headData).replace(
-				"%COMPONENT_BODY%",
-				body,
-			),
+			mergeHead(
+				cspNonce && template ? addNonce(template, cspNonce) : template,
+				pageAssets(ev, handler, styles, cspNonce) + headData,
+			).replace("%COMPONENT_BODY%", body),
 			requestBase(ev),
 			locale?.localize,
 		);
@@ -1264,18 +1295,36 @@ async function loadView(
 		}
 	}
 
-	if (deferredEntries.length > 0) {
-		return streamHtmlResponse(html, status ?? 200, deferredEntries);
+	const csp = requestCsp(ev);
+	const streamed = deferredEntries.length > 0;
+	const nonceSource = csp && `'nonce-${csp.nonce}'`;
+	let sources: CspHashes | undefined = nonceSource
+		? { script: [nonceSource], style: [nonceSource] }
+		: undefined;
+	// In hash mode, a page sent in one piece has its nonce swapped for hashes,
+	// so an unchanged page has the same policy and HTML (and ETag) every time.
+	// A streamed page keeps the nonce: its deferred data scripts are sent
+	// after the policy
+	if (csp && csp.settings.mode === "hash" && !streamed) {
+		const hashed = await hashNonces(html, csp.nonce);
+		html = hashed.html;
+		sources = hashed.hashes;
 	}
-
-	return new Response(html, {
-		status: status ?? 200,
-		headers: {
-			"Content-Type": "text/html",
-			// From the content, so a reload of an unchanged page can get a 304
-			ETag: await etagOf(html),
-		},
-	});
+	const response = streamed
+		? streamHtmlResponse(html, status ?? 200, deferredEntries, csp?.nonce)
+		: new Response(html, {
+				status: status ?? 200,
+				headers: {
+					"Content-Type": "text/html",
+					// From the content, so a reload of an unchanged page can get a
+					// 304 (not with a nonce, which is new in each response)
+					ETag: await etagOf(html),
+				},
+			});
+	if (csp && sources) {
+		response.headers.set(cspHeaderName(csp.settings), cspPolicy(csp.settings.directives, sources));
+	}
+	return response;
 }
 
 /**
@@ -1285,7 +1334,13 @@ async function loadView(
  * client's hydration store. This is not component streaming: the SSR markup
  * for deferred values comes from the client's `$async`/`@await` boundaries.
  */
-function streamHtmlResponse(html: string, status: number, entries: LoadDeferredEntry[]): Response {
+function streamHtmlResponse(
+	html: string,
+	status: number,
+	entries: LoadDeferredEntry[],
+	nonce: string | undefined,
+): Response {
+	const script = (text: string) => (nonce ? addNonce(text, nonce) : text);
 	const encoder = new TextEncoder();
 	const bodyEnd = html.lastIndexOf("</body>");
 	const before = bodyEnd === -1 ? html : html.slice(0, bodyEnd);
@@ -1301,13 +1356,13 @@ function streamHtmlResponse(html: string, status: number, entries: LoadDeferredE
 					// Client disconnected
 				}
 			};
-			write(before + deferredBootstrapScript());
+			write(before + script(deferredBootstrapScript()));
 			void Promise.all(
 				entries.map(async (entry) => {
 					try {
-						write(deferredScript(entry.id, await entry.promise, false));
+						write(script(deferredScript(entry.id, await entry.promise, false)));
 					} catch (error) {
-						write(deferredScript(entry.id, errorMessage(error), true));
+						write(script(deferredScript(entry.id, errorMessage(error), true)));
 					}
 				}),
 			).finally(() => {
