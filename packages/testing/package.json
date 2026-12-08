@@ -16,6 +16,10 @@
 		"./vitest": {
 			"types": "./dist/vitest.d.mts",
 			"import": "./dist/vitest.mjs"
+		},
+		"./vite-plus": {
+			"types": "./dist/vite-plus.d.mts",
+			"import": "./dist/vite-plus.mjs"
 		}
 	},
 	"files": [
@@ -38,10 +42,14 @@
 	},
 	"peerDependencies": {
 		"@torpor/view": ">=1.8.0",
-		"vitest": "*"
+		"vitest": "*",
+		"vite-plus": "*"
 	},
 	"peerDependenciesMeta": {
 		"vitest": {
+			"optional": true
+		},
+		"vite-plus": {
 			"optional": true
 		}
 	},

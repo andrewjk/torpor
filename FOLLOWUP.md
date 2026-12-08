@@ -5,6 +5,18 @@ Each entry should describe what was seen, where, and any relevant context.
 
 ## Bugs
 
+### The create-build template's `check` script fails in the type-aware linter
+
+Seen while adding tests to `packages/create-build/template`: in a fresh
+install, `npm run check` passes `tsgo` but `pnpm dlx oxlint --type-aware`
+exits with "Error running type-aware linter: exit status 2" (a Go panic in
+tsgolint). It fails the same way without the testing changes. The template
+pins `oxlint-tsgolint@^0.3.0` (and `@typescript/native-preview@7.0.0-dev.20251027.1`,
+`typescript@^5.9.3`), while the oxlint that `dlx` fetches (1.96) wants
+`oxlint-tsgolint >= 7.0.2008`. Updating those devDependencies to the
+workspace's versions (or running `vp check` from the template's `vite-plus`)
+should fix it; check the `tb --build`/`tsgo` path still passes after.
+
 ### Loop-var resolution in @for bodies: open points
 
 The read-only loop-var bindings shipped (`appendForVarBindings` shadows, writes

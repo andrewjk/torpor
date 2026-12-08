@@ -29,6 +29,31 @@ export default defineConfig({
 `@torpor/testing/vitest` removes whatever was rendered after each test. With
 Vitest's `globals: true` (or Jest, or Mocha) that happens without it.
 
+### With Vite+
+
+Projects made with `@torpor/create-build` run their tests with
+[Vite+](https://viteplus.dev) (`vp test`) and come set up already. Vite+ ships
+its own copy of Vitest, imported from `vite-plus/test`, so use the
+`@torpor/testing/vite-plus` setup file instead:
+
+```ts
+// vitest.config.ts
+import torpor from "@torpor/unplugin/vite";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+	plugins: [torpor()],
+	test: {
+		environment: "jsdom",
+		setupFiles: ["@torpor/testing/vite-plus"],
+	},
+});
+```
+
+Plain Vitest can't be installed with npm beside the `vite` alias that those
+projects use (`npm:@voidzero-dev/vite-plus-core`), as Vitest asks for Vite 6
+to 8.
+
 Don't set the plugin's `test` option: it compiles components for the server.
 
 ## Example

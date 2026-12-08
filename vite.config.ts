@@ -10,7 +10,10 @@ export default defineConfig({
 		options: { typeAware: true, typeCheck: true },
 		// Generated compile output for view tests (also ignored by the view
 		// package's .oxlintrc.json)
-		ignorePatterns: ["packages/view/test/**/output/**"],
+		//
+		// The create-build template isn't a workspace package, so its
+		// dependencies aren't installed here to type check it against
+		ignorePatterns: ["packages/view/test/**/output/**", "packages/create-build/template/**"],
 	},
 	fmt: {
 		useTabs: true,

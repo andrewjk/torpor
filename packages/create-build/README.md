@@ -21,7 +21,11 @@ The project has:
 - a home page (`src/routes/+page.ts`) with a counter component in
   `src/views`
 - `src/site.html`, the HTML template, and a stylesheet in `src/assets`
+- a test for the counter (`src/views/Counter.test.ts`), using
+  [@torpor/testing](../testing) and [Vite+](https://viteplus.dev), set up in
+  `vitest.config.ts`
 - `npm run dev` to start the dev server, `npm run build` to build for
-  production and `npm run check` to type check and lint
+  production, `npm test` to run the tests and `npm run check` to type check
+  and lint
 
 See the [documentation](https://torpor.dev/build) for what to add next.
