@@ -1,5 +1,10 @@
 import { beforeEach, expect, test } from "vite-plus/test";
-import { DATA_REUSE_HEADER, REFRESH_HEADER, REFRESHED_HEADER } from "../src/dataRequest";
+import {
+	DATA_REUSE_HEADER,
+	QUERIES_HEADER,
+	REFRESH_HEADER,
+	REFRESHED_HEADER,
+} from "../src/dataRequest";
 import ok from "../src/response/ok";
 import seeOther from "../src/response/seeOther";
 import unprocessable from "../src/response/unprocessable";
@@ -15,6 +20,7 @@ import {
 	LAYOUT_SERVER_ROUTE,
 	PAGE_ROUTE,
 	PAGE_SERVER_ROUTE,
+	SERVER_ROUTE,
 } from "../src/types/RouteType";
 
 let count = 0;
@@ -55,6 +61,25 @@ const pageServer = {
 const deferredServer = {
 	load: async () => ({ count, later: Promise.resolve("slow") }) as any,
 } satisfies PageServerEndPoint;
+
+const todosApi = {
+	get: async ({ url }: any) => Response.json({ count, filter: url.searchParams.get("filter") }),
+	post: async () => {
+		count++;
+		return Response.json({ id: count });
+	},
+	del: async () => {
+		count--;
+		return new Response(null, { status: 204 });
+	},
+	put: async () => new Response("done"),
+	patch: async () => Response.json({ message: "no" }, { status: 422 }),
+};
+
+const guardedApi = {
+	get: async () => Response.json({ secret: true }),
+	middleware: [{ enter: () => new Response("Forbidden", { status: 403 }) }],
+};
 
 const component = () => ({ body: "", head: "" });
 
@@ -102,6 +127,18 @@ function makeLoad() {
 			endPoint: () => Promise.resolve({ default: deferredServer }),
 			subFolder: undefined,
 		},
+		{
+			path: "/api/todos",
+			type: SERVER_ROUTE,
+			endPoint: () => Promise.resolve({ default: todosApi }),
+			subFolder: undefined,
+		},
+		{
+			path: "/api/secret",
+			type: SERVER_ROUTE,
+			endPoint: () => Promise.resolve({ default: guardedApi }),
+			subFolder: undefined,
+		},
 	];
 	return createServerLoad(new Router().addPages(routes));
 }
@@ -116,6 +153,16 @@ function submit(action: string, refresh?: string, reuse?: string[]): ServerEvent
 			method: "POST",
 			body: new FormData(),
 			headers,
+		}),
+	);
+}
+
+/** A client command to the todos endpoint, asking to refresh `queries`. */
+function call(method: string, queries: string[]): ServerEvent {
+	return new ServerEvent(
+		new Request("http://localhost/api/todos", {
+			method,
+			headers: { [QUERIES_HEADER]: JSON.stringify(queries) },
 		}),
 	);
 }
@@ -139,6 +186,7 @@ test("a successful action sends the refreshed page's data with its result", asyn
 	// The loads ran after the action, so they see its change
 	expect(await res.json()).toEqual({
 		form: { added: true },
+		status: 200,
 		data: { loads: [{ layout: true }, { count: 1 }] },
 	});
 	// The hooks ran around the action, then again for the refreshed page, as
@@ -153,6 +201,7 @@ test("layouts the client is keeping aren't loaded again", async () => {
 
 	expect(await res.json()).toEqual({
 		form: { added: true },
+		status: 200,
 		data: { loads: [null, { count: 1 }] },
 	});
 });
@@ -163,7 +212,10 @@ test("an action without a JSON body still refreshes", async () => {
 	const res = await load(submit("text", "/todos"), template);
 
 	expect(res.headers.get(REFRESHED_HEADER)).toBe("1");
-	expect(await res.json()).toEqual({ data: { loads: [{ layout: true }, { count: 1 }] } });
+	expect(await res.json()).toEqual({
+		status: 200,
+		data: { loads: [{ layout: true }, { count: 1 }] },
+	});
 });
 
 test("without the refresh header the result is sent as it is", async () => {
@@ -204,4 +256,93 @@ test("deferred data and unknown pages fall back to a separate request", async ()
 
 	const offsite = await load(submit("add", "//evil.example/todos"), template);
 	expect(offsite.headers.has(REFRESHED_HEADER)).toBe(false);
+});
+
+test("a command sends the queries it asked for with its result", async () => {
+	const load = makeLoad();
+
+	const res = await load(call("POST", ["/api/todos?filter=open"]), template);
+
+	expect(res.status).toBe(200);
+	expect(res.headers.get(REFRESHED_HEADER)).toBe("1");
+	expect(await res.json()).toEqual({
+		form: { id: 1 },
+		status: 200,
+		queries: { "/api/todos?filter=open": { count: 1, filter: "open" } },
+	});
+	// The hooks ran for the command, then for the query
+	expect(hookCalls).toEqual(["/api/todos", "/api/todos"]);
+});
+
+test("a command without a body sends its status", async () => {
+	const load = makeLoad();
+	count = 2;
+
+	const res = await load(call("DELETE", ["/api/todos"]), template);
+
+	// A 204 can't carry the queries
+	expect(res.status).toBe(200);
+	expect(await res.json()).toEqual({
+		status: 204,
+		queries: { "/api/todos": { count: 1, filter: null } },
+	});
+});
+
+test("a command's other bodies and failures are sent as they are", async () => {
+	const load = makeLoad();
+
+	const text = await load(call("PUT", ["/api/todos"]), template);
+	expect(text.headers.has(REFRESHED_HEADER)).toBe(false);
+	expect(await text.text()).toBe("done");
+
+	const failed = await load(call("PATCH", ["/api/todos"]), template);
+	expect(failed.status).toBe(422);
+	expect(failed.headers.has(REFRESHED_HEADER)).toBe(false);
+});
+
+test("queries that can't be sent are left out", async () => {
+	const load = makeLoad();
+
+	const res = await load(
+		call("POST", [
+			"/api/todos",
+			// Guarded by its middleware
+			"/api/secret",
+			// Not an endpoint
+			"/todos",
+			"/nowhere",
+			"//evil.example/api/todos",
+			"https://evil.example/api/todos",
+		]),
+		template,
+	);
+
+	expect((await res.json()).queries).toEqual({ "/api/todos": { count: 1, filter: null } });
+
+	// And with none left, the result is sent as it is
+	const none = await load(call("POST", ["/api/secret"]), template);
+	expect(none.headers.has(REFRESHED_HEADER)).toBe(false);
+	expect(await none.json()).toEqual({ id: 2 });
+});
+
+test("an action sends the queries it asked for, with or without the page's data", async () => {
+	const load = makeLoad();
+
+	const queriesOnly = submit("add");
+	queriesOnly.request.headers.set(QUERIES_HEADER, JSON.stringify(["/api/todos"]));
+	const res = await load(queriesOnly, template);
+	expect(await res.json()).toEqual({
+		form: { added: true },
+		status: 200,
+		queries: { "/api/todos": { count: 1, filter: null } },
+	});
+
+	const both = submit("add", "/todos");
+	both.request.headers.set(QUERIES_HEADER, JSON.stringify(["/api/todos"]));
+	expect(await (await load(both, template)).json()).toEqual({
+		form: { added: true },
+		status: 200,
+		data: { loads: [{ layout: true }, { count: 2 }] },
+		queries: { "/api/todos": { count: 2, filter: null } },
+	});
 });

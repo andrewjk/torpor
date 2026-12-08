@@ -3,6 +3,7 @@ import {
 	DATA_REUSE_HEADER,
 	DATA_REQUEST_HEADER,
 	FORM_ACTION_HEADER,
+	QUERIES_HEADER,
 	REFRESH_HEADER,
 	REFRESHED_HEADER,
 } from "../dataRequest.ts";
@@ -240,6 +241,35 @@ export function createServerLoad(
 				reusedLayoutPaths(ev),
 			);
 		};
+		// Runs the `get` handler of a query a client call asked to refresh (see
+		// `QUERIES_HEADER`), as a request for it would: with the folder hooks
+		// and route middleware of its route, so their guards still apply
+		const runQuery = async (key: string): Promise<Response | undefined> => {
+			const queryUrl = new URL(key, url);
+			if (queryUrl.origin !== url.origin) return;
+			const match = router.match(queryUrl.pathname, queryUrl.searchParams);
+			if (match?.handler.type !== SERVER_ROUTE) return;
+			const queryHandler = match.handler;
+			const queryParams = match.params ?? {};
+			const endPoint = queryHandler.serverEndPoint
+				? (await resolveServerModule(queryHandler))?.default
+				: (await resolveModule(queryHandler))?.default;
+			const { response, error } = await runHooks(
+				[
+					{
+						hooks: await loadServerHooks(queryHandler),
+						arg: buildServerParams(ev, queryUrl, queryParams),
+					},
+					{ hooks: Array.isArray(endPoint?.middleware) ? endPoint.middleware : [], arg: ev },
+				],
+				async () => await loadData(ev, queryUrl, queryHandler, "get", queryParams),
+				{ event: ev },
+			);
+			if (error) throw error;
+			return response;
+		};
+		const refreshers: Refreshers = { page: refresh, query: runQuery };
+
 		// A HEAD request is routed like a GET, so it gets the same status and
 		// headers; `load` drops the body
 		const method = ev.request.method === "HEAD" ? "GET" : ev.request.method;
@@ -344,7 +374,16 @@ export function createServerLoad(
 								ev,
 								url,
 								template,
-								await runAction(ev, url, handler, serverEndPoint, params, query, template, refresh),
+								await runAction(
+									ev,
+									url,
+									handler,
+									serverEndPoint,
+									params,
+									query,
+									template,
+									refreshers,
+								),
 								true,
 							);
 						}
@@ -362,7 +401,16 @@ export function createServerLoad(
 								ev,
 								url,
 								template,
-								await runAction(ev, url, handler, serverEndPoint, params, query, template, refresh),
+								await runAction(
+									ev,
+									url,
+									handler,
+									serverEndPoint,
+									params,
+									query,
+									template,
+									refreshers,
+								),
 								true,
 							);
 						}
@@ -376,7 +424,13 @@ export function createServerLoad(
 						if (functionName === "head" && typeof endPointModule?.head !== "function") {
 							functionName = "get";
 						}
-						return await loadData(ev, url, handler, functionName, params);
+						const result = await loadData(ev, url, handler, functionName, params);
+						// A client command can ask for the queries it changed to
+						// come back with its result
+						if (method !== "GET" && ev.request.headers.has(QUERIES_HEADER)) {
+							return (await withRefreshes(ev, result, refreshers, true)) ?? result;
+						}
+						return result;
 					}
 					case HOOK_ROUTE:
 					case HOOK_SERVER_ROUTE: {
@@ -1442,7 +1496,7 @@ async function runAction(
 	params: Record<string, any>,
 	query: URLSearchParams,
 	template: string | undefined,
-	refresh?: (refreshPath: string) => Promise<Response | undefined>,
+	refreshers?: Refreshers,
 ) {
 	// The action name rides in the query, so look for a `?/name` key rather
 	// than taking the first key -- the url may carry ordinary load query
@@ -1543,9 +1597,12 @@ async function runAction(
 
 				// Send the refreshed page's data back with the result, so the
 				// client doesn't have to ask for it
-				const refreshPath = ev.request.headers.get(REFRESH_HEADER);
-				if (refreshPath && refresh) {
-					return (await withRefreshedData(result, refreshPath, refresh)) ?? result;
+				// (and the queries it asked for)
+				if (
+					refreshers &&
+					(ev.request.headers.has(REFRESH_HEADER) || ev.request.headers.has(QUERIES_HEADER))
+				) {
+					return (await withRefreshes(ev, result, refreshers, false)) ?? result;
 				}
 
 				return result;
@@ -1594,33 +1651,40 @@ async function runAction(
 	return notFound();
 }
 
+/** Loads the data a client action or command asked to have sent back with it. */
+type Refreshers = {
+	/** Loads a page's server data, as a data request does. */
+	page: (refreshPath: string) => Promise<Response | undefined>;
+	/** Runs a query's `get` handler. */
+	query: (key: string) => Promise<Response | undefined>;
+};
+
+/** The most queries a call can ask to refresh in its response. */
+const MAX_REFRESHED_QUERIES = 20;
+
 /**
- * Combines a successful client action's result with the server data of the
- * page it asked to refresh: `{ form, data }`, with the action's status and
- * headers (cookies included). Returns undefined to send the result as it is:
- * when the action failed or sent a file, or the refresh can't be sent in one
- * response (a load redirected or failed, or the data has deferred values that
- * stream), the client asks for the data separately, as before.
+ * Combines a successful client action's or command's result with the data it
+ * asked to refresh: the page's server data (`REFRESH_HEADER`) and the results
+ * of chosen queries (`QUERIES_HEADER`). The body is `{ form, status, data,
+ * queries }`, with the result's headers (cookies included). Returns undefined
+ * to send the result as it is: when it failed or sent a file, or nothing
+ * could be refreshed. Data that can't be sent in one response (a load or query
+ * that redirected or failed, or deferred values that stream) is left out, and
+ * the client asks for it separately, as before.
+ *
+ * @param keepBody Whether the result's body must reach the client as it is,
+ * so a body that isn't JSON (or empty) sends the result unchanged
  */
-async function withRefreshedData(
+async function withRefreshes(
+	ev: ServerEvent,
 	result: Response,
-	refreshPath: string,
-	refresh: (refreshPath: string) => Promise<Response | undefined>,
+	refreshers: Refreshers,
+	keepBody: boolean,
 ): Promise<Response | undefined> {
 	if (result.status < 200 || result.status > 299 || result.headers.has("Content-Disposition")) {
 		return;
 	}
-	let data: Response | undefined;
-	try {
-		data = await refresh(refreshPath);
-	} catch (error) {
-		// The separate data request will render the error, as it would have
-		console.error("Refreshing the page's data after an action failed", error);
-		return;
-	}
-	if (!data?.ok || !data.headers.get("Content-Type")?.includes("application/json")) {
-		return;
-	}
+
 	let form: unknown;
 	if (result.headers.get("Content-Type")?.includes("application/json")) {
 		try {
@@ -1629,15 +1693,79 @@ async function withRefreshedData(
 			// Not actually json: send the result as it is
 			return;
 		}
+	} else if (keepBody && (await result.clone().text()) !== "") {
+		return;
 	}
+
+	let data: unknown;
+	const refreshPath = ev.request.headers.get(REFRESH_HEADER);
+	if (refreshPath) {
+		data = await readJson(
+			() => refreshers.page(refreshPath),
+			"Refreshing the page's data after an action failed",
+		);
+	}
+
+	let queries: Record<string, unknown> | undefined;
+	for (const key of queryKeys(ev.request.headers.get(QUERIES_HEADER))) {
+		const value = await readJson(
+			() => refreshers.query(key),
+			`Refreshing the query ${key} after a call failed`,
+		);
+		if (value !== undefined) (queries ??= {})[key] = value;
+	}
+
+	if (data === undefined && queries === undefined) return;
+
 	const headers = new Headers(result.headers);
 	headers.set("Content-Type", "application/json");
 	headers.delete("Content-Length");
 	headers.set(REFRESHED_HEADER, "1");
-	return new Response(JSON.stringify({ form, data: await data.json() }), {
-		status: result.status,
+	return new Response(JSON.stringify({ form, status: result.status, data, queries }), {
+		// A 204 can't have a body, so the result's status goes in it instead
+		status: result.status === 204 || result.status === 205 ? 200 : result.status,
 		headers,
 	});
+}
+
+/**
+ * The JSON body of a refresh's response, or undefined when it can't be sent
+ * with the result (it failed, redirected, or streams deferred values). The
+ * client asks for that data separately, which shows any error then.
+ */
+async function readJson(
+	load: () => Promise<Response | undefined>,
+	failure: string,
+): Promise<unknown> {
+	let response: Response | undefined;
+	try {
+		response = await load();
+	} catch (error) {
+		console.error(failure, error);
+		return;
+	}
+	const type = response?.headers.get("Content-Type") ?? "";
+	if (!response?.ok || !type.includes("application/json") || response.redirected) return;
+	try {
+		return await response.json();
+	} catch {
+		return;
+	}
+}
+
+/** The query keys in `QUERIES_HEADER`: site paths, at most `MAX_REFRESHED_QUERIES`. */
+function queryKeys(header: string | null): string[] {
+	if (!header) return [];
+	let keys: unknown;
+	try {
+		keys = JSON.parse(header);
+	} catch {
+		return [];
+	}
+	if (!Array.isArray(keys)) return [];
+	return keys
+		.filter((key): key is string => typeof key === "string" && /^\/(?![/\\])/.test(key))
+		.slice(0, MAX_REFRESHED_QUERIES);
 }
 
 /**

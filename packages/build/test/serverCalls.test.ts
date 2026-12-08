@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
-import { DATA_REUSE_HEADER, REFRESH_HEADER, REFRESHED_HEADER } from "../src/dataRequest";
+import {
+	DATA_REUSE_HEADER,
+	QUERIES_HEADER,
+	REFRESH_HEADER,
+	REFRESHED_HEADER,
+} from "../src/dataRequest";
 import { $run } from "@torpor/view";
 import invalidate from "../src/nav/invalidate";
 import navigate from "../src/nav/navigate";
 import { invalidateQueries } from "../src/nav/queryCache";
-import { action, command, isOptimistic, override, query } from "../src/nav/serverCalls";
+import { action, command, isOptimistic, override, query, queryRef } from "../src/nav/serverCalls";
 import { normalizeI18n } from "../src/site/locale";
 import client from "../src/state/client";
 import type PageServerEndPoint from "../src/types/PageServerEndPoint";
@@ -472,6 +477,133 @@ describe("optimistic updates", () => {
 		});
 		await flush();
 		expect(seen.at(-1)).toEqual([1]);
+	});
+});
+
+describe("refreshing chosen queries", () => {
+	afterEach(() => {
+		invalidateQueries(() => true);
+	});
+
+	let url = "";
+	let tests = 0;
+	beforeEach(() => {
+		url = `/api/items${++tests}`;
+	});
+
+	const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+	const refreshed = (body: unknown) =>
+		new Response(JSON.stringify(body), {
+			headers: { "Content-Type": "application/json", [REFRESHED_HEADER]: "1" },
+		});
+
+	/** Reads the query in an effect, recording each result. */
+	async function readItems(): Promise<unknown[]> {
+		const seen: unknown[] = [];
+		$run(() => {
+			void query<any>(url).then((value) => seen.push(value));
+		});
+		await flush();
+		return seen;
+	}
+
+	const sent = (index: number) => new Headers(fetchMock.mock.calls[index][1]?.headers);
+
+	test("a command's queries come back with its result", async () => {
+		fetchMock.mockImplementationOnce(async () => jsonResponse([1]));
+		const seen = await readItems();
+		expect(seen.at(-1)).toEqual([1]);
+
+		fetchMock.mockImplementationOnce(async () =>
+			refreshed({ form: { id: 2 }, status: 200, queries: { [url]: [1, 2] } }),
+		);
+		const result = await command<any>(url).post({
+			body: { n: 2 },
+			queries: [queryRef<any>(url)],
+		});
+		expect(sent(1).get(QUERIES_HEADER)).toBe(JSON.stringify([url]));
+		// The JSON body still goes as JSON
+		expect(sent(1).get("Content-Type")).toBe("application/json");
+		expect(result).toEqual({ id: 2 });
+
+		await flush();
+		// The reader re-ran with the result that came back, without a request
+		expect(seen.at(-1)).toEqual([1, 2]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("a command without a body resolves with its status", async () => {
+		fetchMock.mockImplementationOnce(async () => refreshed({ status: 204, queries: {} }));
+		const result = (await command<any>(url).del({ queries: [queryRef<any>(url)] })) as Response;
+		expect(result).toBeInstanceOf(Response);
+		expect(result.status).toBe(204);
+	});
+
+	test("queries that didn't come back are reloaded", async () => {
+		fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+			init?.method === "POST" ? jsonResponse({ id: 2 }) : jsonResponse([1]),
+		);
+		const seen = await readItems();
+		await command<any>(url).post({ queries: [queryRef<any>(url)] });
+		await flush();
+		expect(seen).toHaveLength(2);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	test("optimistic queries come back with the result too", async () => {
+		fetchMock.mockImplementationOnce(async () => jsonResponse([1]));
+		const seen = await readItems();
+
+		let release!: (response: Response) => void;
+		fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (release = resolve)));
+		const call = command<any>(url).post({
+			optimistic: [override<any>(url, (list: number[]) => [...list, 2])],
+		});
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2]);
+		expect(sent(1).get(QUERIES_HEADER)).toBe(JSON.stringify([url]));
+
+		release(refreshed({ form: {}, status: 200, queries: { [url]: [1, 2] } }));
+		await call;
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2]);
+		// No reload request, and the update is confirmed
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(isOptimistic<any>(url)).toBe(false);
+	});
+
+	test("an action's queries come back with its result", async () => {
+		fetchMock.mockImplementationOnce(async () => jsonResponse([1]));
+		const seen = await readItems();
+
+		fetchMock.mockImplementationOnce(async () =>
+			refreshed({ form: { added: true }, status: 200, queries: { [url]: [1, 2] } }),
+		);
+		const result = await action<PageServerEndPoint>("/posts").add({
+			refresh: false,
+			queries: [queryRef<any>(url)],
+		});
+		expect(sent(1).get(QUERIES_HEADER)).toBe(JSON.stringify([url]));
+		expect(result).toEqual({ ok: true, status: 200, data: { added: true } });
+		await flush();
+		expect(seen.at(-1)).toEqual([1, 2]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("a refreshing action keeps the queries that came back", async () => {
+		fetchMock.mockImplementationOnce(async () => jsonResponse([1]));
+		const seen = await readItems();
+
+		fetchMock.mockImplementationOnce(async () =>
+			refreshed({ form: {}, status: 200, queries: { [url]: [1, 2] } }),
+		);
+		await action<PageServerEndPoint>("/posts").add({ queries: [queryRef<any>(url)] });
+		await flush();
+		// Every query was invalidated except the one that came back, so it
+		// wasn't asked for again (earlier tests' readers were)
+		expect(seen.at(-1)).toEqual([1, 2]);
+		expect(fetchMock.mock.calls.filter(([target]) => String(target).endsWith(url))).toHaveLength(1);
 	});
 });
 

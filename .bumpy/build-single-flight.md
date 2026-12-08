@@ -2,4 +2,4 @@
 "@torpor/build": minor
 ---
 
-Feat: a form action's response carries the page's refreshed data, saving a second request
+Feat: action and command responses carry the page's refreshed data and chosen queries

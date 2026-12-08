@@ -175,6 +175,34 @@ let $state = $watch({
 });
 `}
 		/>
+		<h3>Refreshing queries</h3>
+		<p>
+			A command (or an action) can name the queries it changes with
+			<code>queryRef</code>, in its <code>queries</code> option. When it
+			succeeds, the server runs those endpoints' <code>get</code> handlers in
+			the same request, with their own hooks and middleware, and sends their
+			results back with the command's. The <code>$async</code> getters reading
+			them re-run with those results, without asking again. Queries with
+			optimistic updates are refreshed the same way.
+		</p>
+		<CodePreview
+			code={`
+import { command, queryRef } from "@torpor/build/nav";
+import type post from "@/routes/api/posts/[id]/+server";
+import type posts from "@/routes/api/posts/+server";
+
+await command<typeof post>("/api/posts/[id]", { id }).del({
+	queries: [queryRef<typeof posts>("/api/posts")],
+});
+`}
+		/>
+		<p>
+			A query whose result can't come back with the command's (its handler
+			failed or redirected, or it isn't a <code>+server</code> endpoint) is
+			loaded with a separate request instead, as it is when the command's
+			own response isn't JSON (or empty). At most 20 queries are refreshed
+			in one response.
+		</p>
 		<p>
 			When the endpoint isn't annotated, or its handlers don't take the event,
 			any route is accepted by the types, and only the build check applies.

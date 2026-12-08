@@ -240,8 +240,10 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   a form action. An `action` or `command` call can pass optimistic
   updates (`override`), which readers of the query see while the call runs,
   until the query reloads or the call fails. `isOptimistic` says whether a
-  query has unconfirmed updates. `makeApi` is the older form, with the
-  route written twice.
+  query has unconfirmed updates. A call can name queries to refresh
+  (`queryRef`), and their results come back in its response, run through
+  their own hooks and middleware; optimistic queries refresh the same way.
+  `makeApi` is the older form, with the route written twice.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called
   from code with `action`. A successful action's response carries the
@@ -279,11 +281,6 @@ job.
 - **Typed action forms.** A page's `actions` map is keyed by string, so an
   action's schema doesn't type its event, and `action` takes loosely typed
   form values.
-- **Refreshing chosen queries.** Torpor's single-flight refresh covers the
-  page's loads. SvelteKit and SolidStart can also name the queries a
-  mutation refreshes in the same response. Torpor's `invalidate` refreshes
-  queries with a second request, and a `command` refreshes nothing by
-  itself.
 - **Batching.** SvelteKit's `query.batch` turns many calls in one tick (one
   per list row, say) into one request. That solves the N+1 problem that
   calling the server from components otherwise creates.
@@ -296,9 +293,6 @@ job.
 
 Build on the calls rather than adding a second system:
 
-- **Refreshing:** an action or command can name the queries to refresh, and
-  their new data comes back in the same response, as the page's loads
-  already do.
 - **Transport:** the existing data-request and streaming code, so a query can
   return deferred promises.
 - **OpenAPI:** each call is to a real endpoint, so it already appears in the
@@ -368,11 +362,10 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Refreshing chosen queries in a mutation's response (Part 3).
-2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
-3. Devtools: move `dev-tools/` into `packages/`, then add props/state
+1. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
+2. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-4. Pages that don't hydrate apart from their `lazy` islands, from Astro.
-5. Streaming HTML for server `@await`.
-6. i18n fallbacks and domains, and components in Markdown or
+3. Pages that don't hydrate apart from their `lazy` islands, from Astro.
+4. Streaming HTML for server `@await`.
+5. i18n fallbacks and domains, and components in Markdown or
    typed content collections, as demand appears.

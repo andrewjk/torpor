@@ -1,4 +1,3 @@
-import { REFRESHED_HEADER } from "../dataRequest.ts";
 import { addBaseToPath, getBasePath } from "../site/basePath";
 import { localizePath } from "../site/locale";
 import client from "../state/client";
@@ -9,10 +8,16 @@ import type { StandardSchemaV1 } from "../types/StandardSchema";
 import { type ApiQueryFor, type ApiRequestBody, type ApiResult, appendQuery, request } from "./api";
 import { redirectTo } from "./formSubmit";
 import { clearCachedData } from "./invalidate";
-import { readRefreshed, refreshHeaders } from "./refresh";
+import {
+	keepRefreshedPageData,
+	keepRefreshedQueries,
+	queriesHeaders,
+	readRefreshedBody,
+	refreshHeaders,
+} from "./refresh";
 import reload from "./reload";
 import { pendingCaller } from "./pending";
-import { cachedQuery, holdOverride, isQueryOptimistic } from "./queryCache";
+import { cachedQuery, holdOverride, isQueryOptimistic, refreshQuery } from "./queryCache";
 import { fillRoute } from "./route";
 
 // ---------------------------------------------------------------------------
@@ -108,10 +113,14 @@ export type OverrideOptions<Endpoint extends object> = ParamsOption<EndpointRout
 	query?: ApiQueryFor<Endpoint, "get">;
 };
 
-/** An optimistic update to a query's result, made with `override`. */
-export type QueryOverride = {
+/** A query a call refreshes, named with `queryRef`. */
+export type QueryRef = {
 	/** The query's url, without the base path. */
 	readonly key: string;
+};
+
+/** An optimistic update to a query's result, made with `override`. */
+export type QueryOverride = QueryRef & {
 	/** Returns the query's expected result from its current one. */
 	readonly update: (current: any) => unknown;
 };
@@ -126,6 +135,13 @@ export type CommandOptions<Handler> = {
 	 * succeeded.
 	 */
 	optimistic?: readonly QueryOverride[];
+	/**
+	 * Queries (from `queryRef`) to reload after the call succeeds. Their
+	 * results come back in the same response, and the `$async` getters reading
+	 * them re-run with those results. Queries with optimistic updates are
+	 * reloaded this way too.
+	 */
+	queries?: readonly QueryRef[];
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -179,6 +195,13 @@ export type ActionOptions<Handler> = {
 	 * succeeded.
 	 */
 	optimistic?: readonly QueryOverride[];
+	/**
+	 * Queries (from `queryRef`) to reload after the call succeeds. Their
+	 * results come back in the same response, and the `$async` getters reading
+	 * them re-run with those results. Queries with optimistic updates are
+	 * reloaded this way too.
+	 */
+	queries?: readonly QueryRef[];
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -284,6 +307,27 @@ export function override<Endpoint extends { get?: unknown }>(
 }
 
 /**
+ * Names a query for a call's `queries` option, to reload it after the call
+ * succeeds with its result in the same response, e.g.
+ *
+ * ```ts
+ * import type posts from "@/routes/api/posts/+server";
+ * await command<typeof post>("/api/posts/[id]", { id }).del({
+ * 	queries: [queryRef<typeof posts>("/api/posts")],
+ * });
+ * ```
+ *
+ * @param path The endpoint's route path
+ * @param options The route params and query of the query, as passed to `query`
+ */
+export function queryRef<Endpoint extends { get?: unknown }>(
+	path: EndpointRoute<Endpoint>,
+	...[options]: OptionsArg<OverrideOptions<Endpoint>>
+): QueryRef {
+	return { key: queryKey(path, options?.params, options?.query) };
+}
+
+/**
  * Whether a query is showing optimistic updates that the server hasn't
  * confirmed yet: while their calls run, and until the query has reloaded
  * after they succeed. Read reactively, e.g. to show a "Saving…" badge.
@@ -329,7 +373,17 @@ export function command<Endpoint extends object>(
 	const calls: Record<string, (options?: CommandOptions<unknown>) => Promise<unknown>> = {};
 	for (const method of ["post", "patch", "put", "del"]) {
 		calls[method] = pendingCaller(`${method} ${url}`, (options?: CommandOptions<unknown>) =>
-			withOverrides(options?.optimistic, () => request(method, url, options?.body, options?.init)),
+			withOverrides(options?.optimistic, async () => {
+				const keys = refreshedKeys(options);
+				const result = await request(method, url, options?.body, {
+					...options?.init,
+					headers: { ...headersRecord(options?.init?.headers), ...queriesHeaders(keys) },
+				});
+				// Named queries whose results didn't come back are reloaded
+				// (and optimistic ones when their updates are released)
+				for (const item of options?.queries ?? []) refreshQuery(item.key);
+				return result;
+			}),
 		);
 	}
 	return calls as CommandCalls<Endpoint>;
@@ -384,6 +438,19 @@ function queryKey(path: string, params: unknown, query: unknown): string {
 	return appendQuery(fillRoute(path, (params ?? {}) as Record<string, ParamValue>), query);
 }
 
+/** The queries a call reloads after it succeeds: named, and optimistically updated. */
+function refreshedKeys(options?: {
+	queries?: readonly QueryRef[];
+	optimistic?: readonly QueryOverride[];
+}): string[] {
+	return [...(options?.queries ?? []), ...(options?.optimistic ?? [])].map((item) => item.key);
+}
+
+/** Fetch headers as a record, to add to. */
+function headersRecord(headers: HeadersInit | undefined): Record<string, string> {
+	return Object.fromEntries(new Headers(headers));
+}
+
 /**
  * Holds a call's optimistic updates while it runs, then drops them, reloading
  * the queries if it succeeded.
@@ -416,6 +483,7 @@ async function submitAction(
 ): Promise<ActionResult<unknown>> {
 	const target = `${url}?/${encodeURIComponent(name)}`;
 	const refresh = options.refresh ?? true;
+	const keys = refreshedKeys(options);
 	const response = await fetch(target, {
 		method: "POST",
 		credentials: "same-origin",
@@ -424,10 +492,12 @@ async function submitAction(
 		// Asks for the action's own response rather than the re-rendered page
 		// a submit without javascript gets (see formSubmit)
 		headers: {
-			...(options.init?.headers as Record<string, string>),
+			...headersRecord(options.init?.headers),
 			"X-Torpor-Form-Submit": "1",
 			// Ask for the page's refreshed data with the result
 			...(refresh ? refreshHeaders() : {}),
+			// And the queries'
+			...queriesHeaders(keys),
 		},
 	});
 	if (response.status >= 500) {
@@ -443,26 +513,26 @@ async function submitAction(
 		return { ok: true, status: response.status, data: undefined, location };
 	}
 
-	// The action's result, and the page's refreshed data when it came back
-	// with it (read after clearing the caches, which would drop it)
-	let refreshed: Response | undefined;
-	let data: unknown;
-	if (response.ok && response.headers.has(REFRESHED_HEADER)) {
-		refreshed = response;
-	} else if (response.headers.get("Content-Type")?.includes("application/json")) {
+	// The action's result, with the data it refreshed when that came back too
+	const refreshed = response.ok ? await readRefreshedBody(response) : undefined;
+	let data: unknown = refreshed?.form;
+	if (!refreshed && response.headers.get("Content-Type")?.includes("application/json")) {
 		data = await response.json();
 	}
 	if (!response.ok) {
 		return { ok: false, status: response.status, data: data as ActionFailure | undefined };
 	}
+	// Keep the queries' new results first, so clearing the caches leaves them
+	if (refreshed) keepRefreshedQueries(refreshed);
 	// The action may have changed anything, so no page's cached data can be
-	// trusted any more
+	// trusted any more (kept after clearing the caches, which would drop it)
 	if (refresh) {
 		clearCachedData();
-		if (refreshed) data = (await readRefreshed(refreshed))?.form;
+		if (refreshed) keepRefreshedPageData(refreshed);
 		await reload();
 	} else {
 		client.loadCache.clear();
+		for (const item of options.queries ?? []) refreshQuery(item.key);
 	}
 	return { ok: true, status: response.status, data };
 }

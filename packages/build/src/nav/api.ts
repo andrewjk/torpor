@@ -1,6 +1,8 @@
 import type { ExactRouteParams, ParseRouteParams } from "../types/ParseRouteParams";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
 import type TypedResponse from "../response/TypedResponse";
+import { REFRESHED_HEADER } from "../dataRequest.ts";
+import { readRefreshedCall } from "./refresh";
 import route from "./route";
 
 /** The methods whose argument is a query object rather than a request body. */
@@ -144,7 +146,10 @@ export async function request(
 	const options: RequestInit = { method: httpMethod.toUpperCase(), ...init };
 	if (!isQueryMethod && arg !== undefined && options.body === undefined) {
 		if (typeof arg === "object") {
-			options.headers ??= { "Content-Type": "application/json" };
+			// (Keeping any headers given, whatever form they're in)
+			const headers: Record<string, string> = Object.fromEntries(new Headers(options.headers));
+			if (!("content-type" in headers)) headers["Content-Type"] = "application/json";
+			options.headers = headers;
 			options.body = JSON.stringify(arg);
 		} else {
 			options.body = arg as BodyInit;
@@ -154,6 +159,8 @@ export async function request(
 	if (!response.ok) {
 		throw new Error(`API ${method.toUpperCase()} ${target} failed: ${response.status}`);
 	}
+	// A command's result, with the queries it asked to refresh
+	if (response.headers.has(REFRESHED_HEADER)) return await readRefreshedCall(response);
 	const contentType = response.headers.get("Content-Type") ?? "";
 	return contentType.includes("application/json") ? await response.json() : response;
 }

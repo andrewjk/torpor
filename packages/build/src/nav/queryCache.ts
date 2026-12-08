@@ -10,6 +10,11 @@ type QueryEntry = {
 	settled?: number;
 	/** How long to keep the settled result, in milliseconds. */
 	staleTime: number;
+	/**
+	 * Whether the result just came back with a call that changed it (see
+	 * `pushQuery`), so it's fresh until the current task ends.
+	 */
+	pushed?: boolean;
 };
 
 /** An optimistic change to a query's result, applied while it's held. */
@@ -115,12 +120,58 @@ function fetchQuery<T>(key: string, staleTime: number, run: () => Promise<T>): P
  */
 export function invalidateQueries(matches: (url: URL) => boolean): void {
 	const origin = typeof document !== "undefined" ? document.location.origin : "http://localhost";
-	for (const key of state.entries.keys()) {
+	for (const [key, entry] of state.entries) {
+		// A result that just came back with a call is fresh, so it's kept
+		if (entry.pushed) continue;
 		if (matches(new URL(key, origin))) state.entries.delete(key);
 	}
 	for (const [key, version] of state.versions) {
+		if (state.entries.get(key)?.pushed) continue;
 		if (matches(new URL(key, origin))) version.value++;
 	}
+}
+
+/**
+ * Keeps a query's result that came back with the call that changed it, and
+ * re-runs the `$async` getters that read it, so they don't ask again. The
+ * result is kept for the query's `staleTime`, and is shared by the getters
+ * that re-run now when it has none. While an optimistic update is held for
+ * the query, the getters re-run when it's released instead.
+ *
+ * @param key The query's url, without the site's base path
+ * @param value The query's result
+ */
+export function pushQuery(key: string, value: unknown): void {
+	if (typeof window === "undefined") return;
+	state.last.set(key, value);
+	const staleTime = state.runs.get(key)?.staleTime ?? 0;
+	const entry: QueryEntry = {
+		promise: Promise.resolve(value),
+		// Without a staleTime it's shared like a request in flight, until the
+		// current task ends
+		settled: staleTime > 0 ? Date.now() : undefined,
+		staleTime,
+		pushed: true,
+	};
+	state.entries.set(key, entry);
+	setTimeout(() => {
+		entry.pushed = false;
+		if (staleTime === 0 && state.entries.get(key) === entry) state.entries.delete(key);
+	}, 0);
+	// (An update held now would be applied to the new result, which has it)
+	if (!state.overrides.has(key)) versionOf(key).value++;
+}
+
+/**
+ * Reloads a query that a call changed, re-running the `$async` getters that
+ * read it, unless its new result came back with the call.
+ *
+ * @param key The query's url, without the site's base path
+ */
+export function refreshQuery(key: string): void {
+	if (typeof window === "undefined" || state.entries.get(key)?.pushed) return;
+	state.entries.delete(key);
+	versionOf(key).value++;
 }
 
 /**
@@ -149,7 +200,10 @@ export function holdOverride(key: string, update: QueryUpdate): (refetch: boolea
 		held!.splice(index, 1);
 		if (held!.length === 0) state.overrides.delete(key);
 		const last = state.runs.get(key);
-		if (refetch && last) {
+		if (refetch && state.entries.get(key)?.pushed) {
+			// Its new result came back with the call
+			unconfirmedOf(key).value--;
+		} else if (refetch && last) {
 			// Reload before re-running the getters, so they share the request
 			state.entries.delete(key);
 			const confirm = () => {

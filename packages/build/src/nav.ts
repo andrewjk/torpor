@@ -6,7 +6,7 @@ import localeUrl from "./nav/localeUrl";
 import reload from "./nav/reload";
 import route from "./nav/route";
 import setSearch, { searchString } from "./nav/search";
-import { action, command, isOptimistic, override, query } from "./nav/serverCalls";
+import { action, command, isOptimistic, override, query, queryRef } from "./nav/serverCalls";
 import type { SubmitFailureDetail } from "./nav/formSubmit";
 import type { NavigationFailureDetail } from "./nav/navigationFailure";
 import { DATA_REUSE_HEADER, DATA_REQUEST_HEADER } from "./dataRequest";
@@ -32,6 +32,7 @@ export {
 	action,
 	override,
 	isOptimistic,
+	queryRef,
 	beforeNavigate,
 	afterNavigate,
 	DATA_REQUEST_HEADER,
@@ -55,6 +56,7 @@ export type {
 	QueryData,
 	QueryOptions,
 	QueryOverride,
+	QueryRef,
 } from "./nav/serverCalls";
 export type { SetSearchOptions } from "./nav/search";
 export type {

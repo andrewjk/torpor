@@ -33,9 +33,20 @@ export const DATA_REUSE_HEADER = "X-Torpor-Reuse";
 export const REFRESH_HEADER = "X-Torpor-Refresh";
 
 /**
- * Set on an action response that carries refreshed page data. Its JSON body is
- * `{ form, data }`: the action's own JSON body (if any), and the page's server
- * data as a data request would return it (`{ loads: [...] }`).
+ * Set on a client action or command request to a JSON array of query urls
+ * (paths and queries, without the base path) to refresh. When the call
+ * succeeds, the server runs those endpoints' `get` handlers in the same
+ * request, with their hooks and middleware, and sends their results back with
+ * its own (see `REFRESHED_HEADER`).
+ */
+export const QUERIES_HEADER = "X-Torpor-Queries";
+
+/**
+ * Set on an action or command response that carries refreshed data. Its JSON
+ * body is `{ form, status, data, queries }`: the call's own JSON body (if
+ * any) and status, the page's server data as a data request would return it
+ * (`{ loads: [...] }`), and each refreshed query's result by its url. Data
+ * that couldn't be sent with the result is left out.
  */
 export const REFRESHED_HEADER = "X-Torpor-Refreshed";
 

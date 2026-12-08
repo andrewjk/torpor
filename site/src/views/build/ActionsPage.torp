@@ -208,7 +208,8 @@ if (result.ok) {
 			state as <code>$slot.pending</code>. An <code>optimistic</code> option
 			shows the action's expected result in queries while it runs, as for
 			<a href="/build/api-endpoints">commands</a>; a failure (<code>ok:
-			false</code>) drops it.
+			false</code>) drops it. A <code>queries</code> option names queries
+			whose results come back with the action's, also as for commands.
 		</p>
 		<p>
 			For a code route, import the type of the file given as

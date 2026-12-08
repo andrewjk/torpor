@@ -2,7 +2,7 @@ import ok from "../response/ok";
 import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
-import { action, command, isOptimistic, override, query } from "./serverCalls";
+import { action, command, isOptimistic, override, query, queryRef } from "./serverCalls";
 import type { ActionCalls, ActionFailure, EndpointRoute } from "./serverCalls";
 
 declare function expectType<_T extends true>(): void;
@@ -134,6 +134,12 @@ async function overrides(): Promise<void> {
 	isOptimistic<typeof post>("/api/posts/[id]", { params: { id: 5 } });
 	// @ts-expect-error -- the path must be the endpoint's route
 	isOptimistic<typeof post>("/api/post/[id]", { params: { id: 5 } });
+
+	const posts = queryRef<typeof post>("/api/posts/[id]", { params: { id: 5 } });
+	await command<typeof post>("/api/posts/[id]", { id: 5 }).del({ queries: [posts, update] });
+	await action<typeof page>("/posts/[id]", { id: 1 }).save({ queries: [posts] });
+	// @ts-expect-error -- the params are required
+	queryRef<typeof post>("/api/posts/[id]");
 }
 
 void queries;
