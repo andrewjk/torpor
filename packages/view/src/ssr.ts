@@ -29,6 +29,7 @@ import t_portal from "./ssr/serverPortal";
 import $unwrap from "./ssr/$serverUnwrap";
 import $watch from "./ssr/$serverWatch";
 import defineCustomElement from "./ssr/serverDefineCustomElement";
+import lazy from "./ssr/serverLazy";
 import runServerAwait from "./ssr/runServerAwait";
 import { renderContext } from "./ssr/renderContext";
 import { serverFlush } from "./ssr/serverSentinels";
@@ -66,6 +67,7 @@ export {
 	fromServer,
 	fromWebSocket,
 	defineCustomElement,
+	lazy,
 	t_fmt,
 	t_fmt_raw,
 	t_attr,

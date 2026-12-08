@@ -71,7 +71,7 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
 | List reorder animation (FLIP)           | Yes    | Yes (`animate:`)          | Via libraries       | Yes (`TransitionGroup`)      | Via libraries     |
 | Keep-alive (cache unmounted subtrees)   | No     | No                        | No                  | Yes (`KeepAlive`)            | Yes (`Activity`)  |
 | Custom renderers (non-DOM targets)      | No     | No                        | Yes (universal)     | Yes (`createRenderer`)       | Yes (reconcilers) |
-| Lazy components / code splitting helper | Partly | Via `{#await import()}`   | Yes (`lazy`)        | Yes (`defineAsyncComponent`) | Yes (`lazy`)      |
+| Lazy components / code splitting helper | Yes    | Via `{#await import()}`   | Yes (`lazy`)        | Yes (`defineAsyncComponent`) | Yes (`lazy`)      |
 | Error boundaries                        | Yes    | Yes                       | Yes                 | Yes                          | Yes               |
 | Async boundaries                        | Yes    | Yes                       | Yes (Suspense)      | Yes (Suspense)               | Yes (Suspense)    |
 | Component testing library               | Yes    | Yes                       | Yes                 | Yes                          | Yes               |
@@ -104,10 +104,14 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
   the `with` (fallback) markup first, then send each boundary's content as it
   resolves. Torpor's sentinel-based server `@await` already renders each
   boundary separately, so streaming it out of order may be a moderate step.
-- **Lazy components.** Code splitting works with `@await import(...)` and
-  `<@component>`, but there's no helper that also preloads on intent, handles
-  errors, and works with SSR. Solid's `lazy` and Vue's `defineAsyncComponent`
-  are the models.
+- **Lazy components on the server.** `lazy` renders in full on the server,
+  but inside an `@await` the boundary ships its `with` branch (a lazy
+  component could count as a server read instead). If its chunk hasn't
+  loaded when the page hydrates, the server's HTML is replaced once it has,
+  rather than hydrated: skipping a block during hydration and hydrating it
+  later would fix that, and is what hydrate-on-visible islands need too.
+  `@torpor/build` could also add `modulepreload` links for the lazy chunks a
+  server render used, so they're usually loaded before hydration.
 
 ### Low
 

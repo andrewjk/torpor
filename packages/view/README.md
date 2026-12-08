@@ -280,6 +280,20 @@ for the server. A server component renders to HTML (`{ body, head }`), and
 `hydrate` takes over that HTML on the client, with the same arguments as
 `mount`. `unmount` removes a mounted component and its effects.
 
+## Lazy components
+
+`lazy` makes a component that loads its code the first time it renders, so the
+code is split into a chunk of its own:
+
+```ts
+import { lazy } from "@torpor/view";
+const Chart = lazy(() => import("./Chart.torp"));
+```
+
+While it loads, it suspends the `@await` around it, which shows its `with`
+branch. `Chart.preload()` starts loading early, and a failed load is thrown to
+the `@try` around it.
+
 ## Custom elements
 
 `defineCustomElement` registers a component as a custom element, so that pages which

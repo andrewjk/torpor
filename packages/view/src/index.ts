@@ -18,6 +18,7 @@ import t_fragment from "./render/getFragment";
 import t_fragment_el from "./render/getElementFragment";
 import defineCustomElement from "./render/defineCustomElement";
 import hydrate from "./render/hydrate";
+import lazy from "./render/lazy";
 import mount from "./render/mount";
 import unmount from "./render/unmount";
 import t_list_item from "./render/newListItem";
@@ -51,6 +52,7 @@ import type ClassValue from "./types/ClassValue";
 import type Component from "./types/Component";
 import type CustomElementOptions from "./types/CustomElementOptions";
 import type CustomElementPropType from "./types/CustomElementPropType";
+import type LazyComponent from "./types/LazyComponent";
 import type ListItem from "./types/ListItem";
 import type ListItemSpec from "./types/ListItemSpec";
 import type SlotRender from "./types/SlotRender";
@@ -77,6 +79,9 @@ export { mount, hydrate, unmount, fillLayoutSlot, clearLayoutSlot };
 
 // Custom elements
 export { defineCustomElement };
+
+// Code splitting
+export { lazy };
 
 // For host frameworks (e.g. @torpor/build's base path)
 export { setUrlRewriter };
@@ -157,6 +162,7 @@ export type {
 	Component,
 	CustomElementOptions,
 	CustomElementPropType,
+	LazyComponent,
 	SlotRender,
 	ListItem,
 	ListItemSpec,

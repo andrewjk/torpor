@@ -9,6 +9,10 @@ import { skipStringOrComment } from "../utils/codeScanner";
  * import forms (`default`, `* as`, named/aliased, side-effect), comments and
  * multiline clauses. Type-only imports are ignored (they don't introduce a
  * value that can be rendered as a tag).
+ *
+ * Capitalized top-level `const`/`let`/`var` declarations are collected too,
+ * so that a component made at run time (e.g. `const Chart = lazy(...)`) can
+ * be rendered as a tag.
  */
 export default function collectImportNames(source: string): Set<string> {
 	const names = new Set<string>();
@@ -32,6 +36,19 @@ export default function collectImportNames(source: string): Set<string> {
 			depth -= 1;
 			i += 1;
 			continue;
+		}
+
+		if (depth === 0 && (char === "c" || char === "l" || char === "v") && source[i - 1] !== ".") {
+			const keyword = ["const", "let", "var"].find((word) => startsWordAt(source, i, word));
+			if (keyword !== undefined) {
+				const nameStart = skipSpaceAndComments(source, i + keyword.length);
+				const match = /^[A-Z][\w$]*/.exec(source.slice(nameStart, nameStart + 100));
+				if (match !== null && nameStart > i + keyword.length) {
+					names.add(match[0]);
+				}
+				i += keyword.length;
+				continue;
+			}
 		}
 
 		if (depth === 0 && char === "i" && startsWordAt(source, i, "import") && source[i - 1] !== ".") {

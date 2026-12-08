@@ -25,7 +25,9 @@ export default function Hello($props: { name: string }) {
 
 Components can be nested in the same file (non-default functions) or imported
 from other `.torp` files. A tag is treated as a component when its name is
-imported or declared in the same file: `<UserProfile name="x" />`. Native
+imported or declared in the same file (a component function, or a
+capitalized top-level `const`/`let`/`var`, like `const Chart = lazy(...)`):
+`<UserProfile name="x" />`. Native
 elements and custom elements (with a dash) stay elements. Any other
 capitalized tag is a compile error, so typos and missing imports are reported
 instead of silently becoming component calls.
@@ -998,6 +1000,31 @@ was given.
 ### `unmount(parent)`
 
 Clears the root region and removes children.
+
+### `lazy(loader)` — code-split components
+
+Makes a component that imports its code on first render (module level, not
+inside a component; import it from `@torpor/view`, it isn't auto-imported):
+
+```torp
+import { lazy } from "@torpor/view";
+const Chart = lazy(() => import("./Chart.torp")); // or a loader returning the component
+
+<button onpointerenter={() => Chart.preload()}>Show</button>
+@await {
+	<Chart data={$state.data} />
+} with {
+	<p>Loading…</p>
+}
+```
+
+- While loading it suspends the nearest `@await` (shows `with`); with no
+  `@await` it renders nothing until loaded. Once loaded, renders are
+  immediate. `preload()` starts the import early and returns its promise.
+- A failed import is thrown to `@try`/`@catch`; the next render retries.
+- SSR renders it in full (inside `@await`, the boundary ships `with`, as for
+  client `$async`). If the chunk isn't loaded at hydration, the server HTML
+  stays until it is, then is replaced by the client render.
 
 ### `defineCustomElement(name, Component, options?)`
 

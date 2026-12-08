@@ -186,3 +186,35 @@ const object = { import: "not a keyword" };
 
 	expect([...names]).toEqual([]);
 });
+
+test("capitalized top-level declarations are components", () => {
+	const types = tags(`
+import { lazy } from "@torpor/view";
+const Chart = lazy(() => import("./Chart.torp"));
+let Other = Chart;
+
+export default function Test() {
+	const Local = Chart;
+	@render {
+		<Chart />
+		<Other />
+	}
+}
+`);
+
+	expect(types.Chart).toBe("component");
+	expect(types.Other).toBe("component");
+});
+
+test("declarations inside functions and lowercase declarations aren't collected", () => {
+	expect([
+		...collectImportNames(`
+const Top = 1;
+const lower = 2;
+const constant = 3;
+function f() {
+	const Inner = 4;
+}
+`),
+	]).toEqual(["Top"]);
+});

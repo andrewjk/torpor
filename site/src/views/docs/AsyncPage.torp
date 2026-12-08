@@ -164,5 +164,45 @@ export default function Component($props: { id: number }) {
 			dependency changes re-fetch — its first result is discarded, so you never
 			see it.
 		</p>
+		<h2>Lazy components</h2>
+		<p>
+			<code>lazy</code> makes a component that loads its code the first time it renders,
+			so that the code is split into a chunk of its own. It works anywhere a component
+			does:
+		</p>
+		<CodePreview
+			code={`
+import { lazy } from "@torpor/view";
+const Chart = lazy(() => import("./Chart.torp"));
+
+export default function Dashboard($props: { data: number[] }) {
+	@render {
+		<button onpointerenter={() => Chart.preload()}>
+			Show chart
+		</button>
+
+		@await {
+			<Chart data={$props.data} />
+		} with {
+			<p>Loading...</p>
+		}
+	}
+}
+`}
+		/>
+		<p>
+			While it loads, it suspends the <code>&commat;await</code> around it, so the
+			<code>with</code> branch shows; without an <code>&commat;await</code>, it renders
+			nothing until it's ready. Once loaded, it renders straight away. Call
+			<code>preload()</code> to start loading early, such as when the user hovers over
+			something that will show it. A failed load is thrown to the
+			<code>&commat;try</code> around it, and the next render tries again.
+		</p>
+		<p>
+			On the server it's loaded and rendered in full, except inside an
+			<code>&commat;await</code>, which ships its <code>with</code> branch as it does for
+			client-side data. If its code hasn't loaded by the time the page hydrates, the
+			server's HTML stays on the page until it has.
+		</p>
 	}
 }
