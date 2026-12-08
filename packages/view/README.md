@@ -22,51 +22,67 @@ npm install @torpor/view
 
 ## Features
 
-- Compose your views with JavaScript, HTML and CSS
 - Components are functions
   - In a file with the `.torp` extension
   - HTML markup in a `@render` section
   - `<head>` content in a `@head` section
-  - CSS in a `@style` section
-  - Child components in child component functions
-- In-markup JavaScript logic
-  - `@if` statement
-  - `@for` loop
-  - `@switch` statement
-  - `@await` async boundary (with `with` branch) for loading `$async` getters
+  - CSS in a `@style` section, scoped to the component
+  - Render errors caught for the whole component in an `@error` section
+  - Child components as other functions in the same file, or imported
+- Logic in markup
+  - `@if` / `else if` / `else`
+  - `@for` loops, keyed with `@key`
+  - `@switch` with `case` and `default`
+  - `@await` boundaries (with a `with` branch while loading) for `$async`
+    getters
+  - `@try` / `catch` error boundaries
   - And
-    - `@replace` to re-run a section when a property changes
+    - `@replace` to re-render a section when a value changes
     - `@const` to declare a const variable in markup
-    - `@console` for logging
-    - `@debugger` for debugging
     - `@function` or `@async function` to declare a function in markup
-    - `@html` to render HTML e.g. from $props
-- Runtime reactivity
-  - `$watch` to create a proxy that updates UI on property changes
-  - `$cache` to cache proxy getter values that are expensive to update
-  - `$run` to create an effect that is re-run when its dependencies change
-  - `$onmount` to run a function once, after a component has been mounted
+    - `@html` to render HTML from a string
+    - `@console` for logging and `@debugger` for debugging
+- Fine-grained reactivity, in components or any JavaScript file
+  - `$watch` to create a proxy whose changes update the UI, with getters for
+    computed values (Dates, Maps, Sets and URLs are reactive too)
+  - `$run` to create an effect that re-runs when its dependencies change
+  - `$cache` to cache an expensive getter's value
+  - `$async` for async getters, with `$pending` to see whether one is loading
+    and `$refresh` to load it again
+  - `$stream` to feed external events (server-sent events, WebSockets, DOM
+    events) into state, with `fromServer`, `fromWebSocket` and `fromElement`
+  - `$onmount` to run a function once a component has been mounted
   - And
-    - `$unwrap` to get the target object from the proxy
-    - `$peek` to get the value of a target object without re-running effects on change
-    - `$batch` to delay effects and then run them all at once
-- Automatic scoping of styles to component
-- Two-way binding with `&value`, `&checked`, etc
-- Element binding to a script variable with `&ref={...}`
-- Element in and out transitions using the Web Animations API
-- Run an effect when an element is added to the DOM with `onmount={(el) => ...}`
-- Special tags
-  - `<@component self={...}>` inserts a dynamic component
-  - `<@element self={...}>` inserts a dynamic element
-  - `<@trim>` trims whitespace around the tag (TODO)
+    - `$peek` to read values without depending on them
+    - `$batch` to delay effects and run them all at once
+    - `$bind` to make props bindable, and `$rest` for the props not named
+    - `$id` for ids that match between the server and the client
+    - `$unwrap` to get the object behind a proxy, and `$raw` to keep an
+      object out of reactivity
+- Attributes and bindings
+  - Spread attributes, class and style objects, and event handlers
+  - Two-way binding with `&value`, `&checked`, `&group` and others, or
+    `&{$state.value}` when the names match
+  - Two-way binding of component props, like `<Child &name={$state.name} />`
+  - Element references with `&ref={...}`
+  - `onmount={(el) => ...}` to run code when an element is added to the DOM
+  - In and out transitions with the Web Animations API (`transition`,
+    `transition-in` and `transition-out`)
+- Components
+  - `$props`, `$context` for values shared with child components, and slots
+    (with fills and slot props)
+  - `self` for recursive components
+  - Special elements: `<@component self={...}>` for a dynamic component,
+    `<@element self={...}>` for a dynamic element and `<@portal to={...}>` to
+    render somewhere else in the document
+- Server rendering, with `hydrate` to take over on the client
 
-### Not yet
-
-- Animation (beyond the in/out transitions above)
+See the [documentation](https://torpor.dev/docs) for details, and
+[TORPOR_AGENTS.md](../../TORPOR_AGENTS.md) for a complete reference.
 
 ## A component
 
-```
+```torp
 /**
  * Components are functions that are declared in a `.torp` file
  */
@@ -201,8 +217,6 @@ export default function Component($props: { name: string }) {
             @// Trigger the debugger in markup -- let's not do this now!
             @// debugger
 
-            @// TODO: Special tags
-
             <h2>Child components</h2>
             <p>
                 Child components can be declared in separate files and imported, or they can be
@@ -224,7 +238,7 @@ export default function Component($props: { name: string }) {
     }
 }
 
-function TaskItem() {
+function TaskItem($props: { task: { text: string; done: boolean } }) {
     @render {
         <li class={{ done: $props.task.done }}>
             <input type="checkbox" &checked={$props.task.done} />
@@ -246,20 +260,21 @@ function TaskItem() {
 
 ## Mounting
 
-```
+```ts
 import { mount } from "@torpor/view";
 import Main from "./Main.torp";
 
-const root = document.getElementById("root");
+const root = document.getElementById("root")!;
 mount(root, Main);
 ```
 
-`mount` also takes optional props and slots:
+`mount` also takes optional props, slots and a root context:
 
-```
+```ts
 mount(root, Main, { name: "World" });
 ```
 
-Components can also be compiled for server side rendering (the `ServerComponent`
-type in `@torpor/view/ssr`), with `hydrate` and `unmount` from the main module
-taking over on the client.
+Components are compiled by [@torpor/unplugin](../unplugin), for the client or
+for the server. A server component renders to HTML (`{ body, head }`), and
+`hydrate` takes over that HTML on the client, with the same arguments as
+`mount`. `unmount` removes a mounted component and its effects.

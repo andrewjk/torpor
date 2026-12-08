@@ -13,13 +13,13 @@ npm install @torpor/adapter-electron
 npm install -D electron
 ```
 
-Then use the adapter in your `site.config`:
+Then use the adapter in your `site.config.ts`:
 
-```javascript
+```ts
 import { electron } from "@torpor/adapter-electron";
 import { Site } from "@torpor/build";
 
-const site: Site = new Site();
+const site = new Site();
 site.adapter = electron();
 ```
 
@@ -61,7 +61,7 @@ tokens in `localStorage` or the renderer.
 
 ## Options
 
-```javascript
+```ts
 site.adapter = electron({
 	partition: "persist:torpor", // session partition (cookies/web storage)
 	host: "127.0.0.1", // loopback host for the server
@@ -86,7 +86,7 @@ mode). An explicit `window.backgroundColor` always wins.
 For runtime changes -- say a light/dark toggle inside the app -- call the
 preload's `setNativeTheme` from the renderer:
 
-```javascript
+```ts
 await window.electronAPI?.setNativeTheme("dark");
 ```
 

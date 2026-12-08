@@ -1,8 +1,7 @@
 # torpor/build
 
-A framework for building sites and apps with Torpor.
-
-Built on top of [Vite](https://vite.dev).
+A framework for building sites and apps with Torpor, built on
+[Vite](https://vite.dev).
 
 ## Installation
 
@@ -17,52 +16,111 @@ npm run dev
 
 ## Features
 
-- Configure the `Site` class in your `site.config.ts` with routes and adapters
-- Setup code-based routing (with `site.addRoute`)
-- Or file-based routing (with `site.addRouteFolder`)
-- Pages and API endpoints, with layouts and error pages
-- A `tb` command line interface:
-  - `tb --dev` -- start the dev server
-  - `tb --build` -- create a production build
-  - `tb --preview` -- preview the production build
-  - `tb --openapi [outFile]` -- generate an OpenAPI document
-- Adapters for deployment targets -- see
-  [@torpor/adapter-node](../adapters/adapter-node),
-  [@torpor/adapter-cloudflare](../adapters/adapter-cloudflare) and
-  [@torpor/adapter-electron](../adapters/adapter-electron)
-- Schema validation for endpoints (`@torpor/build/schema`)
-- Form helpers (`@torpor/build/form`) and client side navigation helpers
-  (`@torpor/build/nav`)
-- `$page` state for pages (`let { $page } = $context`) and response helpers
-  (`@torpor/build/response`)
+- **Routing:** file-based (`site.addRouteFolder`) or in code
+  (`site.addRoute`), with `[id]` and `[...rest]` segments, layouts, error
+  pages and type-safe URLs with `route()`
+- **Data:** load functions on the server (`+page.server.ts`) and the client
+  (`+page.ts`), for pages and layouts. Promise values are streamed to the
+  page after it's sent
+- **Forms:** form actions that work without JavaScript, with progressive
+  enhancement through `@torpor/ui`'s `Form`
+- **API endpoints:** `+server.ts` handlers with schema validation
+  (`@torpor/build/schema`), a typed client (`makeApi`) and OpenAPI
+  generation
+- **Requests:** folder hooks (`_hook.server.ts`), middleware, sessions,
+  flash messages, cookies and response helpers (`@torpor/build/response`)
+- **Navigation:** client-side navigation with prefetching, scroll
+  restoration and optional view transitions (`@torpor/build/nav`)
+- **Output:** prerendering, cache headers, a base path, page size budgets,
+  sitemaps and SEO helpers (`@torpor/build/discovery`), and validated
+  environment variables (`@torpor/build/env`)
+- **Page state:** `$page` (`let { $page } = $context`), with the url, status,
+  form result, flash message, error and page meta
+- **Adapters** for deployment targets:
+  [Node](../adapters/adapter-node),
+  [Cloudflare](../adapters/adapter-cloudflare) and
+  [Electron](../adapters/adapter-electron)
+- **Testing:** `runTest` (`@torpor/build/test`) runs a route and returns its
+  response
+
+See the [documentation](https://torpor.dev/build) for details.
+
+## Command line
+
+The `tb` command runs a site:
+
+- `tb --dev` starts the dev server
+- `tb --build` creates a production build
+- `tb --preview` previews the production build
+- `tb --check` type checks the site, including its `.torp` files
+- `tb --openapi [outFile]` generates an OpenAPI document
 
 ## Folder structure
 
-- /src
-  - /assets
-  - /components
-  - /lib
-  - /routes
-    - /api
+A typical site:
 
-## Maybe
-
-Ideally, sites built with torpor/build will be easy to get set up and running, with flexible overrides for complex uses.
-
-- middleware setup for auth etc
-- file-based routing by default, with programmatic overrides
-- type-safe routing and fetching
-- type-safe websocket communication
-- immediate or scheduled background tasks
-- authentication and authorization
-- localization and internationalization
-- logs and (basic) analytics
+```
+site.config.ts      the Site, its routes and its adapter
+src/
+	site.html       the HTML template
+	assets/         styles, images and other static files
+	routes/         pages, layouts and endpoints (see below)
+	views/          components
+	lib/            shared code
+```
 
 ## Routing
 
-TODO:
+Each folder in `src/routes` maps to a URL path, and each file in it handles a
+part of the request:
 
-File based routing with overrides.
+```
+routes/
+	+page.ts                → /
+	about/+page.ts          → /about
+	posts/[id]/+page.ts     → /posts/123
+	api/posts/+server.ts    → /api/posts
+```
+
+- `+page.ts`: the page's component, plus an optional client load
+- `+page.server.ts`: a server-only load and form actions
+- `+server.ts`: an HTTP endpoint with no UI
+- `_layout.ts` and `_layout.server.ts`: a layout for every route in the
+  folder and below it
+- `_error.ts`: the page shown when a request in the folder fails
+- `_hook.server.ts`: runs before and after every request below it
+
+A page endpoint exports its component:
+
+```ts
+// src/routes/posts/[id]/+page.ts
+import component from "@/views/Post.torp";
+import { type PageEndPoint } from "@torpor/build";
+
+export default {
+	component,
+} satisfies PageEndPoint<"/posts/[id]">;
+```
+
+Small sites can add routes in code instead:
+
+```ts
+// site.config.ts
+import { node } from "@torpor/adapter-node";
+import { Site, ok } from "@torpor/build";
+
+const site = new Site();
+site.adapter = node;
+
+site.addRoute("/", {
+	page: "./src/Counter.torp",
+});
+site.addRoute("/api/time", {
+	server: { get: async () => ok({ time: Date.now() }) },
+});
+
+export default site;
+```
 
 ## Layouts
 
@@ -113,10 +171,15 @@ being shown. When a page (or an error page) can't load its data -- offline, or
 the server is down -- it renders over the live layouts, which keep the last
 good page's data.
 
-## Middleware
+## Hooks and middleware
 
-TODO:
+A `_hook.server.ts` runs around every request in its folder and the folders
+below it. Its `enter` function runs first, and can return a response to stop
+the request (to redirect someone who isn't signed in, say). Its `exit`
+function runs afterwards, even when the request failed. Anything set on
+`event.appData` is available to the layouts, pages and endpoints of the same
+request.
 
-## API versioning
-
-TODO:
+A request runs the site's global middleware (`site.middleware`) first, then
+the folder hooks from the root down, then the route's own `middleware`, then
+the load, action or endpoint.

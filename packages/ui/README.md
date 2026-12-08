@@ -23,21 +23,24 @@ import {
 	AccordionTrigger,
 } from "@torpor/ui/Accordion";
 
-@render {
-	<Accordion>
-		<AccordionItem>
-			<AccordionHeader>
-				<AccordionTrigger>Header 1</AccordionTrigger>
-			</AccordionHeader>
-			<AccordionContent>Content 1</AccordionContent>
-		</AccordionItem>
-	</Accordion>
+export default function Faq() {
+	@render {
+		<Accordion>
+			<AccordionItem>
+				<AccordionHeader>
+					<AccordionTrigger>Header 1</AccordionTrigger>
+				</AccordionHeader>
+				<AccordionContent>Content 1</AccordionContent>
+			</AccordionItem>
+		</Accordion>
+	}
 }
 ```
 
 ## Components
 
 - Accordion
+- Alert
 - Breadcrumb
 - Calendar
 - Carousel
@@ -49,44 +52,53 @@ import {
 - DataGrid
 - DatePicker
 - DateRangePicker
+- DateTimePicker
 - Dialog
 - Disclosure
 - Drawer
 - FocusGroup
 - Form
-- icons
 - ListBox
 - MaskedInput
 - Menu
 - MenuBar
+- Meter
 - Modal
 - NavMenu
 - Notification
 - NumberInput
 - Pagination
+- PinInput
 - Popover
 - Progress
 - Rating
 - SegmentedControl
 - SelectBox
 - Slider
+- SortableList
 - Splitter
 - Stepper
 - TabGroup
 - TagInput
 - TimePicker
 - ToolBar
+- Tooltip
 - Tree
+- VirtualList
 
-## Motion
+See the [documentation](https://torpor.dev/ui) for each component's parts,
+props and examples.
 
-Transition helpers for use with the `transition` / `transition-in` /
-`transition-out` directives (see [torpor/view](../view)), exported from
-`@torpor/ui/motion`:
+## Utilities
 
-- `fade`
-- `grow`
-- `slide`
-
-Plus `measure`, a utility for measuring an element before it is added to the
-DOM (used by `grow` and `slide`).
+- `@torpor/ui/motion`: transition helpers for the `transition` /
+  `transition-in` / `transition-out` attributes (see [torpor/view](../view)):
+  `fade`, `grow` and `slide`, plus `measure`, which measures an element before
+  it's added to the DOM (used by `grow` and `slide`)
+- `@torpor/ui/dnd`: drag and drop helpers: `draggable` and `dropTarget` for
+  elements, and `moveItem` / `moveToSlot` to reorder a list from the result
+- `@torpor/ui/loader`: the contract for loading items from the network, used
+  by DataGrid, Tree, TagInput, ListBox, ComboBox and SelectBox
+  (`createItemLoader`)
+- `@torpor/ui/icons`: the small set of icons the components use (arrows,
+  menus and the like)

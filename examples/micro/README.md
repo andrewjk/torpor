@@ -4,10 +4,12 @@ A micro demo site built with [torpor/build](../../packages/build).
 
 This shows the absolute bare minimum required for a torpor/build site:
 
-- add a component in the src folder
-- edit site.config.ts to add the route to the component
+- a component, `src/Counter.torp`
+- `site.config.ts`, which adds a route for the component
+- `src/site.html`, the HTML template
 
-TODO: When you need more functionality, you can migrate this to a minimal site with a router, layouts and more.
+When you need more, [mini](../mini) adds a layout, an error page and routes
+in their own file, and [demo](../demo) uses file-based routing.
 
 ## Running
 

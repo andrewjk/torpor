@@ -1,6 +1,46 @@
 # torpor/unplugin
 
-An [unplugin](https://github.com/unjs/unplugin) package to compile Torpor components for Vite, Rollup, and other bundlers.
+An [unplugin](https://github.com/unjs/unplugin) package to compile Torpor
+`.torp` components for Vite, Rollup, webpack, Rspack, esbuild, Astro and
+Nuxt.
+
+Sites built with [torpor/build](../build) set this up for you. Use it
+directly to add Torpor components to another project.
+
+## Installation
+
+```bash
+npm install --save-dev @torpor/unplugin
+npm install @torpor/view
+```
+
+## Usage
+
+Import the plugin for your bundler from its subpath (`/vite`, `/rollup`,
+`/webpack`, `/rspack`, `/esbuild`, `/astro` or `/nuxt`):
+
+```ts
+// vite.config.ts
+import torpor from "@torpor/unplugin/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	plugins: [torpor()],
+});
+```
+
+Imports of `.torp` files are compiled into components, and their `@style`
+sections into scoped CSS. Packages that ship `.torp` files (like
+`@torpor/ui`) are compiled too.
+
+## Options
+
+- `server`: compile components for the server, to render HTML
+- `dev`: whether the plugin is running in a dev environment
+- `test`: compile components for the server by default, for tests (see
+  below)
+- `preserveWhitespace`: keep whitespace-only text nodes in templates, which
+  are trimmed by default
 
 ## Testing
 

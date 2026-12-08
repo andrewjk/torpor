@@ -1,6 +1,16 @@
 # torpor/examples-demo
 
-A demo site built with [torpor/build](../../packages/build).
+A demo site built with [torpor/build](../../packages/build), using
+file-based routing with a layout and an error page:
+
+- `/` walks through the basics: reactivity, `@if`, `@for`, `@switch`,
+  `@await`, two-way binding, functions and child components
+- `/party` has the [Component Party](https://component-party.dev) examples
+  written for Torpor (declaring and updating state, computed state, loops,
+  events, element references, conditionals, lifecycle and more)
+- `/bench` is a page for trying out rendering performance by hand
+
+`pnpm test` runs its tests.
 
 ## Running
 

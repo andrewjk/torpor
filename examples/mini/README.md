@@ -4,12 +4,16 @@ A mini demo site built with [torpor/build](../../packages/build).
 
 This shows a minimal but still full-featured torpor/build site:
 
-- add Layout and Error components in the src folder
-- add a component in the src folder
-- add a routes.ts file that sets up routing
-- edit site.config.ts to load routes
+- `Layout` and `Error` components in `src`, for the layout and the error
+  page
+- a page component, `src/Counter.torp`
+- `src/routes.ts`, which adds the routes in code: the page with a form
+  action, the layout, the error page and a hook, plus a JSON endpoint at
+  `/api/time`
+- `site.config.ts`, which loads the routes
 
-TODO: When your site gets more complicated, you can migrate this to a site with folder/file based routing and more.
+When a site gets more complicated, move to file-based routing in
+`src/routes`, as the [demo](../demo) does.
 
 ## Running
 

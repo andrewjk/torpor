@@ -2,12 +2,15 @@
 
 A bare demo site built with [torpor/build](../../packages/build).
 
-This shows a bare torpor/build site that just has an endpoint (no components):
+This shows a bare torpor/build site that just has an endpoint (no
+components):
 
-- add a routes.ts file that sets up routing
-- edit site.config.ts to load routes
+- `src/routes.ts` adds the routes in code
+- `site.config.ts` creates the site, loads the routes and sets the Node
+  adapter
 
-TODO: When your site gets more complicated, you can migrate this to a site with folder/file based routing and more.
+When a site grows, [mini](../mini) adds pages, a layout and an error page,
+and [demo](../demo) uses file-based routing.
 
 ## Running
 

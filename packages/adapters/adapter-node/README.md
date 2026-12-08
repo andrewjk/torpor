@@ -12,15 +12,23 @@ Install the adapter using `npm` (or your preferred package manager):
 npm install @torpor/adapter-node
 ```
 
-Then use the adapter in your `site.config`:
+Then use the adapter in your `site.config.ts`:
 
-```javascript
+```ts
 import { node } from "@torpor/adapter-node";
 import { Site } from "@torpor/build";
 
-const site: Site = new Site();
+const site = new Site();
 site.adapter = node;
 ```
+
+`tb --build` then builds a Node server, and `tb --preview` runs it.
+
+The adapter also exports the pieces it's built from, for running a fetch
+handler in your own Node server: `createNodeServer(handler)` makes an
+`http.Server` from a `(request) => Response` function, and
+`createFetchHandler` and `createUpgradeHandler` make its request and upgrade
+listeners.
 
 ## Streaming and upgrades
 
@@ -31,14 +39,18 @@ same fetch handler with the raw Node socket pair available from
 `handleUpgrade`) and return a `101` response; any other status is sent to the
 client and the socket is closed:
 
-```javascript
+```ts
+// src/routes/api/socket/+server.ts
 import { upgradePair } from "@torpor/adapter-node";
+import { type ServerEndPoint } from "@torpor/build";
 
-export async function get(event) {
-	const pair = upgradePair(event.request);
-	if (!pair) return new Response("Expected an upgrade", { status: 400 });
+export default {
+	get: async (event) => {
+		const pair = upgradePair(event.request);
+		if (!pair) return new Response("Expected an upgrade", { status: 400 });
 
-	// e.g. wss.handleUpgrade(event.request, pair.socket, pair.head, ...)
-	return new Response(null, { status: 101 });
-}
+		// e.g. wss.handleUpgrade(event.request, pair.socket, pair.head, ...)
+		return new Response(null, { status: 101 });
+	},
+} satisfies ServerEndPoint;
 ```
