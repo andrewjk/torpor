@@ -1,0 +1,108 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function ImagePage() {
+	@head {
+		<title>Image | Torpor</title>
+	}
+
+	@render {
+		<h1>Image</h1>
+		<p>
+			An image that loads the right size and format for the screen it's on. Images
+			imported with <code>?image</code> are processed at build time into several widths
+			and modern formats, and the component renders them as a
+			<code>&lt;picture&gt;</code> with a <code>srcset</code>, so the browser downloads
+			the smallest file that's sharp enough.
+		</p>
+		<p>
+			Every image gets a <code>width</code> and <code>height</code>, so the page doesn't
+			shift as it loads, and is lazy-loaded unless it has <code>priority</code>.
+		</p>
+
+		<h2>Setup</h2>
+		<p>
+			Install <code>sharp</code> as a dev dependency, which processes the images while
+			you develop and build (it isn't needed where the site runs), and add the
+			<code>images</code> plugin to your Vite config (or to
+			<code>site.vitePlugins</code> with <code>&commat;torpor/build</code>):
+		</p>
+		<CodePreview
+			code={`
+// site.config.ts
+import { images } from "@torpor/ui/vite";
+
+site.vitePlugins.push(images());
+`}
+		/>
+		<p>
+			For TypeScript, add a reference to the <code>?image</code> module types in a
+			<code>.d.ts</code> file, such as the <code>ambient.d.ts</code> that declares
+			<code>.torp</code> files:
+		</p>
+		<CodePreview code={`/// <reference types="@torpor/ui/image-env" />`} />
+
+		<h2>Usage</h2>
+		<CodePreview
+			code={`
+import { Image } from "@torpor/ui/Image";
+import hero from "./hero.jpg?image";
+
+<Image src={hero} alt="A mountain at dawn" sizes="(min-width: 1024px) 50vw, 100vw" priority />
+`}
+		/>
+		<p>
+			Set <code>sizes</code> to how wide the image is shown at each screen size; it
+			defaults to <code>100vw</code>. Images are rendered at their own size, so style
+			them to fit, e.g. <code>img &lbrace; max-width: 100%; height: auto; &rbrace;</code>.
+			A plain url works too, without the processing: <code>&lt;Image src="/logo.png"
+			alt="Logo" width=&lbrace;120&rbrace; height=&lbrace;40&rbrace; /&gt;</code>.
+		</p>
+
+		<h2>Images from a service</h2>
+		<p>
+			Images that aren't in the project, such as those from a CMS or uploads, can't be
+			processed at build time. Pass their url with a <code>loader</code>, which builds a
+			url for each width from a resizing service, and the component makes the
+			<code>srcset</code> from it. Nothing is processed by the site's server. Torpor
+			comes with a loader for Cloudflare's image transformations, which must be turned
+			on for the zone:
+		</p>
+		<CodePreview
+			code={`
+import { Image, cloudflareLoader } from "@torpor/ui/Image";
+
+<Image src={post.cover} alt={post.title} sizes="(min-width: 800px) 50vw, 100vw" loader={cloudflareLoader()} />
+`}
+		/>
+		<p>
+			A loader for another service is a function from a url and a width to a url, e.g.
+			for Imgix:
+			<code>(src, &lbrace; width, quality &rbrace;) =&gt;
+			`$&lbrace;src&rbrace;?w=$&lbrace;width&rbrace;&amp;q=$&lbrace;quality ?? 75&rbrace;&amp;auto=format`</code>.
+			It's asked for 640, 960, 1280, 1920 and 2560 pixels, or for the
+			<code>width</code> and twice that when there's a <code>width</code> and no
+			<code>sizes</code>. Set <code>widths</code> to choose them, and
+			<code>quality</code> to pass a quality.
+		</p>
+
+		<h2>Options</h2>
+		<p>
+			By default each image is made at widths of 640, 960, 1280, 1920 and 2560 pixels
+			(leaving out those wider than the image), in WebP plus its original format, at a
+			quality of 80. Change the defaults with the plugin's options, or for one image in
+			its import:
+		</p>
+		<CodePreview
+			code={`
+images({ widths: [480, 960, 1440], formats: ["avif", "webp"], quality: 70 });
+
+import thumb from "./thumb.jpg?w=200;400&format=avif;webp&quality=60&image";
+`}
+		/>
+		<p>
+			AVIF files are smaller than WebP, but much slower to make. Processed files are
+			cached in <code>node_modules/.cache/torpor-images</code>, so only new or changed
+			images are processed on each build. SVG and GIF images are used as they are.
+		</p>
+	}
+}

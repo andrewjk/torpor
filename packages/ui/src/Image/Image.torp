@@ -1,0 +1,179 @@
+import type { ClassValue, StyleValue } from "@torpor/view";
+import type { ImageData, ImageLoader } from "./ImageTypes";
+
+/** The widths a loader makes when there's no `width` to go by */
+const LOADER_WIDTHS = [640, 960, 1280, 1920, 2560];
+
+interface ImageProps {
+	/** An ID for the image */
+	id?: string;
+	/** Classes for the image */
+	class?: ClassValue;
+	/** Styles for the image */
+	style?: StyleValue;
+	/**
+	 * The image: one imported with `?image` (processed at build time into
+	 * several sizes and formats), or a url
+	 */
+	src: ImageData | string;
+	/**
+	 * A description of the image for people who can't see it. Use an empty
+	 * string for a decorative image
+	 */
+	alt: string;
+	/**
+	 * How wide the image is shown at each screen size, so the browser can pick
+	 * the smallest file that's sharp enough, e.g.
+	 * `(min-width: 1024px) 50vw, 100vw`. Defaults to `100vw`
+	 */
+	sizes?: string;
+	/**
+	 * The width to show the image at, in pixels. Defaults to the image's own
+	 * width. With only one of width and height, the other keeps the image's
+	 * aspect ratio
+	 */
+	width?: number;
+	/** The height to show the image at, in pixels */
+	height?: number;
+	/**
+	 * Load the image straight away and ahead of other images, for an image
+	 * near the top of the page (e.g. a hero image). Images are lazy-loaded
+	 * otherwise
+	 */
+	priority?: boolean;
+	/** Overrides the loading behavior: `lazy` by default, `eager` with `priority` */
+	loading?: "lazy" | "eager";
+	/**
+	 * Builds the url of a url `src` at each width, for images resized by a
+	 * service at request time (e.g. `cloudflareLoader()`), such as images
+	 * from a CMS
+	 */
+	loader?: ImageLoader;
+	/**
+	 * The widths a loader makes, in pixels. Defaults to the `width` and twice
+	 * the width when there's a `width` and no `sizes`, and to 640, 960, 1280,
+	 * 1920 and 2560 otherwise
+	 */
+	widths?: number[];
+	/** The quality a loader asks for, from 1 to 100 */
+	quality?: number;
+}
+
+/**
+ * An image that loads the right size and format for the screen it's on.
+ *
+ * Import images with `?image` to process them at build time (with `images()`
+ * from `@torpor/ui/vite`), which makes several sizes in modern formats:
+ *
+ * ```
+ * import hero from "./hero.jpg?image";
+ *
+ * <Image src={hero} alt="A mountain at dawn" sizes="(min-width: 1024px) 50vw, 100vw" />
+ * ```
+ *
+ * For images that aren't in the project (e.g. from a CMS), pass a url and a
+ * `loader`, which builds a url for each width from a resizing service:
+ *
+ * ```
+ * <Image src={post.cover} alt={post.title} loader={cloudflareLoader()} />
+ * ```
+ *
+ * The image gets a width and height, so the page doesn't shift as it loads,
+ * and is lazy-loaded unless it has `priority`.
+ */
+export default function Image($props: ImageProps) {
+	function getData(): ImageData | undefined {
+		return typeof $props.src === "string" ? undefined : $props.src;
+	}
+
+	// The widths to ask a loader for, smallest first
+	function getLoaderWidths(): number[] {
+		if ($props.widths?.length) return [...$props.widths].sort((a, b) => a - b);
+		if ($props.width !== undefined && $props.sizes === undefined) {
+			return [$props.width, $props.width * 2];
+		}
+		return LOADER_WIDTHS;
+	}
+
+	function getSrc(): string {
+		if (typeof $props.src !== "string") return $props.src.src;
+		if (!$props.loader) return $props.src;
+		const widths = getLoaderWidths();
+		return $props.loader($props.src, { width: widths[widths.length - 1], quality: $props.quality });
+	}
+
+	function getSrcset(): string | undefined {
+		if (typeof $props.src !== "string") return $props.src.srcset || undefined;
+		const loader = $props.loader;
+		if (!loader) return undefined;
+		const src = $props.src;
+		return getLoaderWidths()
+			.map((width) => `${loader(src, { width, quality: $props.quality })} ${width}w`)
+			.join(", ");
+	}
+
+	// Fill in a missing width or height from the image's aspect ratio
+	function getSize(): { width?: number; height?: number } {
+		const data = getData();
+		const width = $props.width;
+		const height = $props.height;
+		if (!data || (width !== undefined && height !== undefined)) {
+			return { width, height };
+		}
+		if (width !== undefined) {
+			return { width, height: Math.round((width * data.height) / data.width) };
+		}
+		if (height !== undefined) {
+			return { width: Math.round((height * data.width) / data.height), height };
+		}
+		return { width: data.width, height: data.height };
+	}
+
+	function getSizes(): string | undefined {
+		return getSrcset() ? ($props.sizes ?? "100vw") : $props.sizes;
+	}
+
+	function getLoading(): "lazy" | "eager" {
+		return $props.loading ?? ($props.priority ? "eager" : "lazy");
+	}
+
+	@render {
+		@if (getData()?.sources.length) {
+			<picture>
+				@for (let source of getData()!.sources) {
+					@key = source.type
+					<source type={source.type} srcset={source.srcset} sizes={getSizes()} />
+				}
+				<img
+					{$props.id}
+					class={$props.class}
+					style={$props.style}
+					src={getSrc()}
+					srcset={getSrcset()}
+					sizes={getSizes()}
+					width={getSize().width}
+					height={getSize().height}
+					alt={$props.alt}
+					loading={getLoading()}
+					decoding="async"
+					fetchpriority={$props.priority ? "high" : undefined}
+				/>
+			</picture>
+		} else {
+			<img
+				{$props.id}
+				class={$props.class}
+				style={$props.style}
+				src={getSrc()}
+				srcset={getSrcset()}
+				sizes={getSizes()}
+				width={getSize().width}
+				height={getSize().height}
+				alt={$props.alt}
+				loading={getLoading()}
+				decoding="async"
+				fetchpriority={$props.priority ? "high" : undefined}
+			/>
+		}
+	}
+}

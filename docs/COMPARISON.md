@@ -137,7 +137,7 @@ Start and Astro.
 | Server functions (RPC), see Part 3   | Partly | Yes (remote functions) | Yes (actions) | Partly        | Yes          | Partly         | Yes            | Yes (actions) |
 | Form actions, progressive            | Yes    | Yes                    | Yes           | No            | Yes          | Yes            | Partly         | Yes           |
 | Islands / partial hydration          | No     | No                     | Partly        | Partly        | No           | No             | No             | Yes           |
-| Image optimization                   | No     | Yes (enhanced-img)     | Yes           | Yes           | No           | No             | No             | Yes           |
+| Image optimization                   | Yes    | Yes (enhanced-img)     | Yes           | Yes           | No           | No             | No             | Yes           |
 | Font optimization                    | No     | No                     | Yes           | Yes           | No           | No             | No             | Yes           |
 | i18n routing                         | No     | No                     | Yes           | Yes (module)  | No           | No             | No             | Yes           |
 | Content collections / Markdown pages | No     | Via mdsvex             | Via MDX       | Yes (Content) | Via MDX      | Via MDX        | No             | Yes           |
@@ -155,11 +155,6 @@ Start and Astro.
   leave out Vercel, Netlify, Deno, Bun and AWS Lambda. Nuxt, SolidStart and
   TanStack Start get dozens of targets from Nitro. Either write the common
   ones, or emit a standard fetch handler and document wrapping it.
-- **Image handling.** There is nothing for responsive images: no `srcset`
-  generation, format conversion, size hints or lazy loading by default.
-  Astro's `<Image>`, Next's `next/image` and SvelteKit's `enhanced:img` set
-  the bar. A build-time `<Image src={import}>` in `@torpor/ui` or
-  `@torpor/build`, using Vite's asset pipeline, would cover most uses.
 
 ### Medium
 
@@ -352,10 +347,9 @@ Ordered by value for the work, with the earlier items small.
 1. Server functions: queries, forms and commands with single-flight
    refreshes (Part 3). Bigger, but the most-compared feature.
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
-3. An image component.
-4. Typed search params and loader caching, from TanStack.
-5. Devtools: move `dev-tools/` into `packages/`, then add props/state
+3. Typed search params and loader caching, from TanStack.
+4. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-6. Islands / hydrate-on-visible, from Astro, and Markdown pages.
-7. Streaming HTML for server `@await`.
-8. CSP nonces and i18n routing as demand appears.
+5. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+6. Streaming HTML for server `@await`.
+7. CSP nonces and i18n routing as demand appears.

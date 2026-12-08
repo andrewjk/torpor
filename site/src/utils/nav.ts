@@ -53,6 +53,7 @@ export const UI_LINKS: ReadonlyArray<SidebarLink> = [
 	{ label: "Drawer", href: "/ui/drawer" },
 	{ label: "FocusGroup", href: "/ui/focus-group" },
 	{ label: "Form", href: "/ui/form" },
+	{ label: "Image", href: "/ui/image" },
 	{ label: "ListBox", href: "/ui/list-box" },
 	{ label: "MaskedInput", href: "/ui/masked-input" },
 	{ label: "Menu", href: "/ui/menu" },

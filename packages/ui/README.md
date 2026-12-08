@@ -58,6 +58,7 @@ export default function Faq() {
 - Drawer
 - FocusGroup
 - Form
+- Image
 - ListBox
 - MaskedInput
 - Menu

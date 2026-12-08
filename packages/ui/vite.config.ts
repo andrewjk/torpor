@@ -21,6 +21,7 @@ const components = [
 	"dnd",
 	"FocusGroup",
 	"Form",
+	"Image",
 	"ListBox",
 	"MaskedInput",
 	"Menu",
@@ -60,14 +61,21 @@ const components = [
  */
 export default defineConfig({
 	pack: {
-		entry: Object.fromEntries(components.map((c) => [`${c}/index`, `src/${c}/index.ts`])),
+		entry: {
+			...Object.fromEntries(components.map((c) => [`${c}/index`, `src/${c}/index.ts`])),
+			// The Vite plugin for `?image` imports, which runs in Node
+			"vite/index": "src/vite/index.ts",
+		},
 		format: "esm",
 		platform: "neutral",
 		sourcemap: true,
 		exports: false,
-		dts: { entry: ["src/motion/index.ts"] },
-		deps: { neverBundle: [/\.torp$/] },
-		copy: [{ from: [...components, "utils"].map((c) => `src/${c}/**/*.torp`), flatten: false }],
+		dts: { entry: ["src/motion/index.ts", "src/vite/index.ts"] },
+		deps: { neverBundle: [/\.torp$/, /^node:/, "sharp", "vite"] },
+		copy: [
+			{ from: [...components, "utils"].map((c) => `src/${c}/**/*.torp`), flatten: false },
+			{ from: "src/Image/env.d.ts", to: "dist/Image" },
+		],
 		onSuccess: "tsx scripts/postbuild.ts",
 	},
 }) satisfies UserConfig as UserConfig;

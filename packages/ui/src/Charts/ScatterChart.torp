@@ -11,7 +11,7 @@ interface Pair {
 	label?: string;
 }
 
-interface DataSeries {
+interface ScatterSeries {
 	name: string;
 	color?: string;
 	data: Pair[];
@@ -26,7 +26,7 @@ interface ScatterChartProps {
 	style?: StyleValue;
 	/** An ARIA label describing the chart for screen readers */
 	ariaLabel?: string;
-	series: DataSeries[];
+	series: ScatterSeries[];
 	height?: number;
 	width?: number;
 	xLabel?: string;
@@ -41,7 +41,7 @@ interface ScatterChartProps {
 	showVLines?: boolean;
 }
 
-function maxOf(series: DataSeries[], field: "x" | "y"): number {
+function maxOf(series: ScatterSeries[], field: "x" | "y"): number {
 	return series.reduce(
 		(max, s) => Math.max(max, ...s.data.map((point) => point[field])),
 		0,

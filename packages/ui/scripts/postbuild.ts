@@ -14,16 +14,25 @@ async function run() {
 
 	// Loop through the component folders that were built, e.g. Accordion
 	const builtFolders = (await fs.readdir(distFolder)).filter(
-		(f) => existsSync(join(distFolder, f, "index.js")) && f !== "motion",
+		(f) => existsSync(join(distFolder, f, "index.js")) && f !== "motion" && f !== "vite",
 	);
 	for (const component of builtFolders) {
 		const componentFolder = join(sourceFolder, component);
 
 		// Generate type definitions from each component's templates
 		let typeDefs: string[] = [];
+		// The templates' type-only imports (e.g. `ClassValue`, or a props type
+		// from a sibling .ts file), which the generated types refer to
+		const typeImports = new Set<string>();
 		let torpFiles = (await fs.readdir(componentFolder)).filter((f) => f.endsWith(".torp"));
 		for (let file of torpFiles) {
-			const parsed = parse(await fs.readFile(join(componentFolder, file), "utf8"));
+			const source = await fs.readFile(join(componentFolder, file), "utf8");
+			for (const m of source.matchAll(
+				/^import type [^;]+ from "(?:@torpor\/view|\.\/[^"]+)";$/gm,
+			)) {
+				typeImports.add(m[0]);
+			}
+			const parsed = parse(source);
 			if (parsed.template) {
 				typeDefs.push(buildType(parsed.template));
 			} else {
@@ -33,6 +42,7 @@ async function run() {
 
 		// Create the d.ts file from the type definitions
 		let dts = `import { type SlotRender } from "@torpor/view";\n`;
+		dts += [...typeImports].map((line) => line + "\n").join("");
 		let exportNames: string[] = [];
 		for (let typeDef of typeDefs) {
 			const match = /export default (.+?);/.exec(typeDef);
@@ -65,6 +75,12 @@ async function run() {
 			if (tsFiles.includes(`${name}.ts`)) {
 				dts += `export { default as ${name} } from "./${name}";\n`;
 			}
+		}
+
+		// Keep type re-exports (e.g. `export type { ImageData } from
+		// "./ImageTypes"`); their files are copied into the dist folder below
+		for (const m of indexSource.matchAll(/export type \{[^}]+\} from "\.\/[^"]+";/g)) {
+			dts += m[0] + "\n";
 		}
 
 		await fs.writeFile(join(distFolder, component, "index.d.ts"), dts);

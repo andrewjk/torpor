@@ -85,6 +85,13 @@
 			"types": "./dist/Form/index.d.ts",
 			"import": "./dist/Form/index.js"
 		},
+		"./Image": {
+			"types": "./dist/Image/index.d.ts",
+			"import": "./dist/Image/index.js"
+		},
+		"./image-env": {
+			"types": "./dist/Image/env.d.ts"
+		},
 		"./ListBox": {
 			"types": "./dist/ListBox/index.d.ts",
 			"import": "./dist/ListBox/index.js"
@@ -205,7 +212,11 @@
 			"types": "./dist/motion/index.d.ts",
 			"import": "./dist/motion/index.js"
 		},
-		"./package.json": "./package.json"
+		"./package.json": "./package.json",
+		"./vite": {
+			"types": "./dist/vite/index.d.ts",
+			"import": "./dist/vite/index.js"
+		}
 	},
 	"files": [
 		"dist"
@@ -226,6 +237,14 @@
 		"@torpor/unplugin": "workspace:^",
 		"@torpor/view": "workspace:^"
 	},
+	"peerDependencies": {
+		"sharp": ">=0.33.0"
+	},
+	"peerDependenciesMeta": {
+		"sharp": {
+			"optional": true
+		}
+	},
 	"devDependencies": {
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^7.0.1",
@@ -237,6 +256,7 @@
 		"@typescript/native-preview": "7.0.0-dev.20260707.2",
 		"chalk": "^6.0.1",
 		"jsdom": "^30.1.2",
+		"sharp": "^0.35.5",
 		"tsx": "^4.23.15",
 		"typescript": "^7.0.2",
 		"vite": "catalog:",
