@@ -389,6 +389,11 @@ export function createServerLoad(
  *   are left out for every style a linked stylesheet contains. Head
  *   stylesheets block rendering, so there's no flash of unstyled content.
  *
+ * - The same for each `lazy` component the page rendered, which reports its
+ *   source path in a `<!--t-lazy:...-->` comment, so its chunk is usually
+ *   loaded by the time the page hydrates (rather than its server HTML
+ *   waiting for it).
+ *
  * In dev there's no build manifest: the inline styles stay, tagged with
  * their Vite module id, so the dev client adopts them instead of adding
  * another copy.
@@ -397,6 +402,13 @@ export function createServerLoad(
  */
 function pageAssets(ev: ServerEvent, handler: RouteHandler, styles: string): string {
 	const preloads = requestPreloads(ev);
+
+	const lazySources = new Set<string>();
+	styles = styles.replace(LAZY_RE, (_tag, source: string) => {
+		lazySources.add(source);
+		return "";
+	});
+
 	if (!preloads) {
 		return devMode
 			? styles.replace(INLINE_STYLE_RE, (tag, hash: string) =>
@@ -411,6 +423,10 @@ function pageAssets(ev: ServerEvent, handler: RouteHandler, styles: string): str
 	for (const route of routes) {
 		for (const file of preloads.routes[route] ?? []) scripts.add(file);
 		for (const file of preloads.styles.routes[route] ?? []) stylesheets.add(file);
+	}
+	for (const source of lazySources) {
+		for (const file of preloads.lazy?.[source] ?? []) scripts.add(file);
+		for (const file of preloads.styles.lazy?.[source] ?? []) stylesheets.add(file);
 	}
 
 	const linked = new Set<string>();
@@ -429,6 +445,9 @@ function pageAssets(ev: ServerEvent, handler: RouteHandler, styles: string): str
 		links + styles.replace(INLINE_STYLE_RE, (tag, hash: string) => (linked.has(hash) ? "" : tag))
 	);
 }
+
+/** The source path a server `lazy` component reports in its head. */
+const LAZY_RE = /<!--t-lazy:([^>]*?)-->/g;
 
 /** A component's inline scoped style, as rendered by the server build. */
 const INLINE_STYLE_RE = /<style id='([a-z0-9]+)'>[\s\S]*?<\/style>/g;

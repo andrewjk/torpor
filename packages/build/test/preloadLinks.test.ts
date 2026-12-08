@@ -53,6 +53,21 @@ const routes: ManifestRoute[] = [
 		subFolder: undefined,
 	},
 	{
+		path: "/charts",
+		type: PAGE_ROUTE,
+		endPoint: () =>
+			Promise.resolve({
+				default: {
+					// As rendered by a server `lazy` component
+					component: () => ({
+						body: "<p>chart</p>",
+						head: "<!--t-lazy:src/Chart.torp--><style id='chart1'>p.torp-chart1 { color: green; }</style>",
+					}),
+				},
+			}),
+		subFolder: undefined,
+	},
+	{
 		path: "/other",
 		type: PAGE_ROUTE,
 		endPoint: () =>
@@ -68,6 +83,10 @@ const preloads = {
 		"/docs/_layout": ["/assets/_layout-DDDDDDDD.js"],
 		"/docs": ["/assets/_page-EEEEEEEE.js", "/assets/shared-CCCCCCCC.js"],
 		"/other": ["/assets/_page-FFFFFFFF.js"],
+		"/charts": ["/assets/_page-HHHHHHHH.js"],
+	},
+	lazy: {
+		"src/Chart.torp": ["/assets/Chart-GGGGGGGG.js", "/assets/shared-CCCCCCCC.js"],
 	},
 	styles: {
 		entry: [],
@@ -75,15 +94,25 @@ const preloads = {
 			"/_layout": ["/assets/_layout-BBBBBBBB.css"],
 			"/docs": ["/assets/_page-EEEEEEEE.css"],
 		},
+		lazy: {
+			"src/Chart.torp": ["/assets/Chart-GGGGGGGG.css"],
+		},
 		hashes: {
 			"/assets/_layout-BBBBBBBB.css": ["layout1"],
 			"/assets/_page-EEEEEEEE.css": ["docs1"],
+			"/assets/Chart-GGGGGGGG.css": ["chart1"],
 		},
 	},
 };
 
-async function render(path: string, base = ""): Promise<string> {
-	const load = createServerLoad(new Router().addPages(routes), base, [], false, preloads);
+async function render(path: string, base = "", withPreloads = true): Promise<string> {
+	const load = createServerLoad(
+		new Router().addPages(routes),
+		base,
+		[],
+		false,
+		withPreloads ? preloads : undefined,
+	);
 	const response = await load(
 		new ServerEvent(new Request(`http://localhost${base}${path}`)),
 		template,
@@ -161,4 +190,25 @@ test("in dev, inline styles are tagged with their Vite module id", async () => {
 	).text();
 	expect(html).toContain("<style id='docs1' data-vite-dev-id='docs1.css'>");
 	expect(html).toContain("<style id='layout1' data-vite-dev-id='layout1.css'>");
+});
+
+test("a page preloads the chunks of the lazy components it rendered", async () => {
+	const html = await render("/charts");
+	expect(preloaded(html)).toEqual([
+		"/assets/clientEntry-AAAAAAAA.js",
+		"/assets/_layout-BBBBBBBB.js",
+		"/assets/shared-CCCCCCCC.js",
+		"/assets/_page-HHHHHHHH.js",
+		"/assets/Chart-GGGGGGGG.js",
+	]);
+	// Its stylesheet is linked, so its inline style is left out
+	expect(html).toContain('<link rel="stylesheet" href="/assets/Chart-GGGGGGGG.css">');
+	expect(html).not.toContain("<style id='chart1'>");
+	expect(html).not.toContain("t-lazy");
+});
+
+test("lazy markers are removed when there's no build manifest", async () => {
+	const html = await render("/charts", "", false);
+	expect(html).not.toContain("t-lazy");
+	expect(html).toContain("<style id='chart1'>");
 });

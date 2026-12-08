@@ -29,7 +29,13 @@ const manifest = {
 		imports: ["_shared-CCCCCCCC.js"],
 		dynamicImports: ["src/Repl.torp"],
 	},
-	"src/Repl.torp": { file: "assets/Repl-FFFFFFFF.js", src: "src/Repl.torp" },
+	"src/Repl.torp": {
+		file: "assets/Repl-FFFFFFFF.js",
+		src: "src/Repl.torp",
+		isDynamicEntry: true,
+		imports: ["_shared-CCCCCCCC.js", "_runtime-BBBBBBBB.js"],
+		css: ["assets/Repl-FFFFFFFF.css"],
+	},
 };
 
 const routes = [
@@ -81,4 +87,17 @@ test("each route lists the stylesheets its chunks import, and the styles in them
 		"/assets/_layout-DDDDDDDD.css": ["def456"],
 		"/assets/shared-CCCCCCCC.css": ["abc123"],
 	});
+});
+
+test("each dynamically imported module lists its chunks and stylesheets, by source path", () => {
+	const preloads = clientPreloads(manifest, "/site", routes, (file) =>
+		file === "assets/Repl-FFFFFFFF.css" ? ".a.torp-repl1 { color: red; }" : "",
+	);
+	expect(preloads.lazy).toEqual({
+		"src/Repl.torp": ["/assets/Repl-FFFFFFFF.js", "/assets/shared-CCCCCCCC.js"],
+	});
+	expect(preloads.styles.lazy).toEqual({
+		"src/Repl.torp": ["/assets/Repl-FFFFFFFF.css", "/assets/shared-CCCCCCCC.css"],
+	});
+	expect(preloads.styles.hashes["/assets/Repl-FFFFFFFF.css"]).toEqual(["repl1"]);
 });

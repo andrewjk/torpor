@@ -7,6 +7,7 @@ export interface ViteManifestChunk {
 	src?: string;
 	name?: string;
 	isEntry?: boolean;
+	isDynamicEntry?: boolean;
 	imports?: string[];
 	css?: string[];
 }
@@ -20,7 +21,8 @@ export interface ViteManifestChunk {
  * and run: a waterfall of HTML, then the entry, then the route's chunks,
  * then their imports. Each list is a chunk's file plus everything it
  * statically imports, transitively; dynamic imports are left to load when
- * they're needed.
+ * they're needed, except that each dynamically imported module gets a list
+ * too, for the `lazy` components a server render reports.
  *
  * @param manifest The parsed `.vite/manifest.json`
  * @param root The client build's resolved Vite root, which manifest keys
@@ -92,11 +94,31 @@ export default function clientPreloads(
 		}
 	}
 
+	// Dynamically imported modules, by manifest key (the source path relative
+	// to the root), which is what a server `lazy` component reports
+	const lazy: Record<string, string[]> = {};
+	const lazyStyles: Record<string, string[]> = {};
+	for (const [key, chunk] of Object.entries(manifest)) {
+		if (!chunk.isDynamicEntry) continue;
+		const files = closure(key).filter((file) => !inEntry.has(file));
+		if (files.length > 0) {
+			lazy[key] = files;
+		}
+		const styles = unique(stylesClosure(key)).filter((file) => !inEntryStyles.has(file));
+		if (styles.length > 0) {
+			lazyStyles[key] = styles;
+		}
+	}
+
 	// The component styles in each stylesheet: every scoped rule carries its
 	// component's `torp-<hash>` class, and a component's styles are bundled
 	// as one unit, so any occurrence means the whole block is there
 	const hashes: Record<string, string[]> = {};
-	for (const file of new Set([...entryStyles, ...Object.values(routeStyles).flat()])) {
+	for (const file of new Set([
+		...entryStyles,
+		...Object.values(routeStyles).flat(),
+		...Object.values(lazyStyles).flat(),
+	])) {
 		const found = new Set<string>();
 		for (const match of readStylesheet(file.slice(1)).matchAll(/\.torp-([a-z0-9]+)/g)) {
 			found.add(match[1]);
@@ -109,7 +131,8 @@ export default function clientPreloads(
 	return {
 		entry,
 		routes: preloads,
-		styles: { entry: entryStyles, routes: routeStyles, hashes },
+		lazy,
+		styles: { entry: entryStyles, routes: routeStyles, lazy: lazyStyles, hashes },
 	};
 }
 

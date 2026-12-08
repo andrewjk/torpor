@@ -319,3 +319,24 @@ test("inside @await, the server ships the fallback and the client loads it", asy
 	unmount(container);
 	container.remove();
 });
+
+test("on the server, its head reports the component's source path", async () => {
+	const serverChild = await loadChild("server");
+	const serverComponent = await importComponent(barePath, bareSource, "server");
+
+	// @torpor/unplugin tags server components with their source path
+	const tagged = (...args: any[]) => serverChild(...args);
+	(tagged as any)[Symbol.for("torp.source")] = "src/LazyChild.torp";
+	const { head } = await serverComponent({
+		Child: serverLazy(async () => tagged),
+		name: "Hi",
+	});
+	expect(head).toContain("<!--t-lazy:src/LazyChild.torp-->");
+
+	// Untagged components report nothing
+	const untagged = await serverComponent({
+		Child: serverLazy(async () => ({ default: serverChild })),
+		name: "Hi",
+	});
+	expect(untagged.head).not.toContain("t-lazy");
+});

@@ -203,7 +203,9 @@ export default function Dashboard($props: { data: number[] }) {
 			<code>&commat;await</code>, which ships its <code>with</code> branch as it does for
 			client-side data. If its code hasn't loaded by the time the page hydrates, the
 			rest of the page hydrates as usual, and the server's HTML stays as it is until the
-			code arrives and hydrates it.
+			code arrives and hydrates it. With <code>&commat;torpor/build</code>, a page links
+			the code of the lazy components it rendered in its head, so it usually arrives
+			first.
 		</p>
 	}
 }

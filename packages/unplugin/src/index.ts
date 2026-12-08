@@ -31,11 +31,15 @@ const warnedTransforms = new Set<string>();
 export const unpluginFactory: UnpluginFactory<Options | undefined> = (options) => {
 	// Whether Vite's dev server is running with HMR (set in configResolved)
 	let viteHmr = false;
+	// The project root, which server components' source paths are relative
+	// to (set in configResolved under Vite)
+	let root = process.cwd();
 	return {
 		name: "unplugin-torpor",
 		enforce: "pre",
 		vite: {
 			configResolved(config) {
+				root = config.root;
 				// (Not under Vitest, which serves modules too, but without HMR)
 				viteHmr =
 					config.command === "serve" && config.mode !== "test" && config.server.hmr !== false;
@@ -172,7 +176,7 @@ export const unpluginFactory: UnpluginFactory<Options | undefined> = (options) =
 				// client under Vite's dev server
 				const hmr =
 					viteHmr && options?.hmr !== false && !transformOptions.server && !transformOptions.test;
-				return transform(parsed.template, id, transformOptions, override, hmr);
+				return transform(parsed.template, id, transformOptions, override, hmr, root);
 			} else {
 				// Show an error component
 				let name = id
@@ -359,6 +363,7 @@ function transform(
 	options?: Options,
 	override?: "client",
 	hmr = false,
+	root = process.cwd(),
 ) {
 	// Hot reloading needs every component to have a name to rebind
 	hmr &&= template.components.every((c) => !!c.name);
@@ -406,10 +411,27 @@ function transform(
 		transformed += hmrCode(template, cleanId(id), transformed);
 	}
 
+	if (options?.server) {
+		transformed += sourceCode(transformed, cleanId(id), root);
+	}
+
 	//printTransformed(transformed);
 
 	// TODO: Compile typescript only if script lang="ts" or config.lang="ts"
 	return transformWithOxc(transformed, id.replace(/\.torp.*$/, ".ts"));
+}
+
+/**
+ * Builds the code that tags a server component with its source path,
+ * relative to the project root -- the same as its key in the client build's
+ * manifest. A server `lazy` component reports the path in the head it
+ * renders, so that @torpor/build can preload the component's client chunk.
+ */
+function sourceCode(code: string, file: string, root: string): string {
+	const name = /export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/.exec(code)?.[1];
+	if (name === undefined) return "";
+	const source = path.relative(root, file).split(path.sep).join("/");
+	return `\n${name}[Symbol.for("torp.source")] = ${JSON.stringify(source)};\n`;
 }
 
 /**
