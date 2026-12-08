@@ -146,17 +146,15 @@ Start and Astro.
 | CSP nonces / hashes                  | No     | Yes                    | Yes           | Yes (module)  | No           | No             | No             | Yes           |
 | Typed env variables                  | Partly | Yes                    | Partly        | Yes           | No           | No             | No             | Yes           |
 | Background tasks / cron              | No     | No                     | No            | Yes (Nitro)   | Yes (Nitro)  | No             | No             | No            |
-| Deployment adapters                  | 3      | Many                   | Many          | Many (Nitro)  | Many (Nitro) | Many           | Many (Nitro)   | Many          |
+| Deployment adapters                  | 4      | Many                   | Many          | Many (Nitro)  | Many (Nitro) | Many           | Many (Nitro)   | Many          |
 | OpenAPI generation                   | Yes    | No                     | No            | Partly        | No           | No             | No             | No            |
 
 ### High
 
-- **More deployment adapters.** Node, Cloudflare and Electron leave out
-  Vercel, Netlify, Deno, Bun, AWS Lambda and static hosting as a named
-  target. Nuxt, SolidStart and TanStack Start get dozens of targets from
-  Nitro. Either write the common ones, or emit a standard fetch handler and
-  document wrapping it. A static adapter on top of prerendering is the
-  cheapest win.
+- **More deployment adapters.** Node, Cloudflare, Electron and static files
+  leave out Vercel, Netlify, Deno, Bun and AWS Lambda. Nuxt, SolidStart and
+  TanStack Start get dozens of targets from Nitro. Either write the common
+  ones, or emit a standard fetch handler and document wrapping it.
 - **Image handling.** There is nothing for responsive images: no `srcset`
   generation, format conversion, size hints or lazy loading by default.
   Astro's `<Image>`, Next's `next/image` and SvelteKit's `enhanced:img` set
@@ -353,8 +351,7 @@ Ordered by value for the work, with the earlier items small.
 
 1. Server functions: queries, forms and commands with single-flight
    refreshes (Part 3). Bigger, but the most-compared feature.
-2. A static adapter, then Vercel/Netlify, or a documented fetch-handler
-   wrapper.
+2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. An image component.
 4. Typed search params and loader caching, from TanStack.
 5. Devtools: move `dev-tools/` into `packages/`, then add props/state

@@ -40,8 +40,9 @@ npm run dev
   form result, flash message, error and page meta
 - **Adapters** for deployment targets:
   [Node](../adapters/adapter-node),
-  [Cloudflare](../adapters/adapter-cloudflare) and
-  [Electron](../adapters/adapter-electron)
+  [Cloudflare](../adapters/adapter-cloudflare),
+  [Electron](../adapters/adapter-electron) and
+  [static files](../adapters/adapter-static)
 - **Testing:** `runTest` (`@torpor/build/test`) runs a route and returns its
   response
 

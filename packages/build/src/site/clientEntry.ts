@@ -41,6 +41,7 @@ router.addPages(manifest.routes);
 // and the manifest
 client.router = router;
 client.viewTransitions = manifest.viewTransitions ?? false;
+client.staticData = manifest.staticData ?? false;
 
 // Intercept clicks on links
 window.addEventListener("click", async (e) => {

@@ -5,6 +5,8 @@ import type ModulePreloads from "./ModulePreloads";
 declare const manifest: {
 	base: string;
 	viewTransitions?: boolean;
+	/** Whether page data is read from prerendered `~server.json` files */
+	staticData?: boolean;
 	middleware?: MiddlewareFunction[];
 	routes: ManifestRoute[];
 	/** The client chunks each page needs (production server builds only). */

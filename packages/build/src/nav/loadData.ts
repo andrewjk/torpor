@@ -351,11 +351,18 @@ async function requestServerData(
 	reusedLayouts: string[],
 	signal?: AbortSignal,
 ): Promise<ServerData | { error: { status: number; message: string } } | undefined> {
+	// A static site has a prerendered data file next to each page, with the
+	// data for the page and all of its layouts (the query can't change it)
 	const url = new URL(
-		document.location.origin + getBasePath() + path.replace(/\/$/, "") + "/~server",
+		document.location.origin +
+			getBasePath() +
+			path.replace(/\/$/, "") +
+			(client.staticData ? "/~server.json" : "/~server"),
 	);
-	for (let [name, value] of query) {
-		url.searchParams.append(name, value);
+	if (!client.staticData) {
+		for (let [name, value] of query) {
+			url.searchParams.append(name, value);
+		}
 	}
 
 	const headers: Record<string, string> = { [DATA_REQUEST_HEADER]: "1" };
@@ -382,7 +389,9 @@ async function requestServerData(
 		// A site without a server (e.g. a static host) responds with the page's
 		// html rather than json; there's nothing to merge
 		const type = response.headers.get("Content-Type");
-		if (type?.includes("application/x-ndjson")) {
+		// A prerendered data file holds the response as the server sent it: a
+		// single JSON object, or NDJSON frames when it had deferred values
+		if (client.staticData || type?.includes("application/x-ndjson")) {
 			return await readServerDataStream(response);
 		}
 		if (!type?.includes("application/json")) {

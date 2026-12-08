@@ -343,3 +343,16 @@ returned nothing on the client, where the same logic with plainer names
 worked. It may have been the same bug (fixed: a refilled layout slot was
 linked ahead of the layout's own blocks, which then died with the page), so
 check whether it still happens before digging in.
+
+## adapter-static has no SPA fallback page
+
+`@torpor/adapter-static` fails the build (in strict mode) when a page isn't
+prerendered, because there's nothing to serve at its url. Other static
+adapters offer a `fallback` page (e.g. `200.html` or `index.html`) that hosts
+serve for unknown urls, which then renders the page in the browser. Torpor's
+client can't do that yet: `clientEntry.ts` always starts with
+`navigate(..., withHydration = true)`, which expects server-rendered HTML in
+`#app`. A fallback would need a mount (not hydrate) path for the first
+navigation when `#app` is empty, plus the adapter writing the template with an
+empty body as the fallback file. Client loads would work; server loads would
+still need a server.

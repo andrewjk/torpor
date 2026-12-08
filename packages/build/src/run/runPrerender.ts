@@ -2,12 +2,20 @@ import { addBaseToPath, normalizeBasePath } from "../site/basePath.ts";
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { DATA_REQUEST_HEADER } from "../dataRequest";
 import ServerEvent from "../server/ServerEvent";
+import type BuildResult from "../types/BuildResult";
 import { sitemapXml } from "../discovery/sitemap";
 import prepareTemplate from "./prepareTemplate";
 import { stripGroups } from "../utils/routeSegments";
 import type Site from "../site/Site";
-import { ERROR_ROUTE, PAGE_ROUTE, PAGE_SERVER_ROUTE, LAYOUT_ROUTE } from "../types/RouteType";
+import {
+	ERROR_ROUTE,
+	LAYOUT_ROUTE,
+	PAGE_ROUTE,
+	PAGE_SERVER_ROUTE,
+	SERVER_ROUTE,
+} from "../types/RouteType";
 
 /**
  * How a `prerender` flag can appear on an endpoint: `true`/`false` to
@@ -46,6 +54,7 @@ export type PrerenderPath = {
 export async function resolvePrerenderPaths(
 	routes: RouteLike[],
 	siteFlag: boolean | Record<string, boolean> | undefined,
+	optedOut?: string[],
 ): Promise<PrerenderPath[]> {
 	const result: PrerenderPath[] = [];
 
@@ -71,7 +80,10 @@ export async function resolvePrerenderPaths(
 		const urlPath = stripGroups(route.path);
 		const resolved =
 			ownFlag ?? (await nearestLayoutFlag(routes, route)) ?? siteResolve(urlPath, siteFlag);
-		if (!resolved) continue;
+		if (!resolved) {
+			optedOut?.push(route.path);
+			continue;
+		}
 
 		// A route whose only params are optional (`[[lang]]`) prerenders
 		// without them when no params entries are declared
@@ -109,9 +121,10 @@ function paramsEntriesOf(flag: PrerenderFlag | undefined): Record<string, unknow
  * any static host can serve it.
  *
  * @param site The loaded site config
- * @returns The number of HTML files written
+ * @returns The pages that were (and weren't) prerendered, and the routes that
+ *   need a server, for the adapter's postbuild
  */
-export default async function runPrerender(site: Site): Promise<number> {
+export default async function runPrerender(site: Site): Promise<BuildResult> {
 	const serverFolder = path.join(site.outputFolder, "server");
 	const clientFolder = path.join(site.outputFolder, "client");
 	const serverEntryPath = path.join(serverFolder, "serverEntry.js");
@@ -136,8 +149,18 @@ export default async function runPrerender(site: Site): Promise<number> {
 		template = prepareTemplate(await fs.readFile(siteHtml, "utf-8"), `/assets/${clientScript}`);
 	}
 
-	const entries = await resolvePrerenderPaths(routes, site.prerender);
+	// A static site prerenders every page that doesn't opt out
+	const isStatic = !!site.adapter.static;
+	const siteFlag = site.prerender ?? (isStatic ? true : undefined);
+	const optedOut: string[] = [];
+	const entries = await resolvePrerenderPaths(routes, siteFlag, optedOut);
 	const base = normalizeBasePath(site.basePath);
+	const result: BuildResult = {
+		prerendered: [],
+		notPrerendered: optedOut.map((p) => ({ path: p, reason: "prerender is off" })),
+		endpoints: routes.filter((r) => r.type === SERVER_ROUTE).map((r) => r.path),
+		actions: await routesWithActions(routes),
+	};
 
 	// Load functions may read the environment (env() uses globalThis.adapter)
 	// @ts-ignore
@@ -145,7 +168,6 @@ export default async function runPrerender(site: Site): Promise<number> {
 
 	const failures: string[] = [];
 	const skipped: string[] = [];
-	let written = 0;
 	for (const entry of entries) {
 		// The server only answers requests under the site's base path
 		const url = `http://torpor.build${addBaseToPath(entry.path, base)}`;
@@ -161,6 +183,10 @@ export default async function runPrerender(site: Site): Promise<number> {
 			// expected on a fresh site -- skip the page rather than failing
 			// the build, so a site can ship before it's initialized
 			skipped.push(`${entry.path} (status ${response.status})`);
+			result.notPrerendered.push({
+				path: entry.path,
+				reason: `redirected with status ${response.status}`,
+			});
 			continue;
 		}
 		if (response.status < 200 || response.status > 299) {
@@ -173,7 +199,25 @@ export default async function runPrerender(site: Site): Promise<number> {
 		}
 
 		await writeFileForPath(clientFolder, entry.path, await response.text());
-		written++;
+		result.prerendered.push(entry.path);
+
+		// A static host can't answer the client's data requests, so write the
+		// page's data (for it and all of its layouts) to a file next to it
+		if (isStatic) {
+			const dataUrl = url.replace(/\/$/, "") + "/~server";
+			const dataRequest = new Request(dataUrl, { headers: { [DATA_REQUEST_HEADER]: "1" } });
+			const dataEvent = new ServerEvent(dataRequest, entry.params, new URL(dataUrl));
+			const dataResponse = await serverEntry.load(dataEvent, template);
+			const type = dataResponse.headers.get("Content-Type") ?? "";
+			if (
+				dataResponse.ok &&
+				(type.includes("application/json") || type.includes("application/x-ndjson"))
+			) {
+				await writeFileForPath(clientFolder, entry.path, await dataResponse.text(), "~server.json");
+			} else {
+				failures.push(`${entry.path}/~server (status ${await responseStatus(dataResponse)})`);
+			}
+		}
 	}
 
 	// The error page is useful on every static host, so render it whenever
@@ -238,7 +282,20 @@ export default async function runPrerender(site: Site): Promise<number> {
 		);
 	}
 
-	return written;
+	return result;
+}
+
+/** The page routes whose `+page.server` endpoint declares form actions. */
+async function routesWithActions(routes: RouteLike[]): Promise<string[]> {
+	const result: string[] = [];
+	for (const route of routes) {
+		if (route.type !== PAGE_SERVER_ROUTE) continue;
+		const endPoint = (await route.endPoint())?.default as { actions?: object } | undefined;
+		if (endPoint?.actions && Object.keys(endPoint.actions).length > 0) {
+			result.push(route.path.replace(/\/~server$/, "") || "/");
+		}
+	}
+	return result;
 }
 
 /**
@@ -250,8 +307,9 @@ async function writeFileForPath(
 	clientFolder: string,
 	routePath: string,
 	html: string,
+	name = "index.html",
 ): Promise<void> {
-	const rel = routePath === "/" ? "index.html" : routePath.slice(1) + "/index.html";
+	const rel = routePath === "/" ? name : routePath.slice(1) + "/" + name;
 	const out = path.resolve(clientFolder, rel);
 	const relSafe = path.relative(clientFolder, out);
 	if (relSafe.startsWith("..") || path.isAbsolute(relSafe)) {

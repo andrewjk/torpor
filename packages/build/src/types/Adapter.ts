@@ -1,10 +1,19 @@
 import type { Plugin } from "vite";
 import Server from "../server/Server";
 import Site from "../site/Site";
+import type BuildResult from "./BuildResult";
 
 export default interface Adapter {
+	/**
+	 * Set by adapters that deploy the build as static files (e.g.
+	 * `@torpor/adapter-static`). Every page is prerendered unless it (or
+	 * `site.prerender`) says otherwise, each prerendered page gets a
+	 * `~server.json` data file for client-side navigation, and the client
+	 * reads those files instead of requesting data from a server.
+	 */
+	static?: boolean;
 	prebuild?: (site: Site) => Promise<void> | void;
-	postbuild?: (site: Site) => Promise<void> | void;
+	postbuild?: (site: Site, result: BuildResult) => Promise<void> | void;
 	/**
 	 * Vite plugin(s) used to drive dev mode. The adapter owns where server code
 	 * runs (e.g. the default Node runtime, or workerd via miniflare) and how

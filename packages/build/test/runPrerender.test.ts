@@ -5,7 +5,14 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import runPrerender, { expandPath, resolvePrerenderPaths } from "../src/run/runPrerender";
 import Router from "../src/site/Router";
 import Site from "../src/site/Site";
-import { ERROR_ROUTE, LAYOUT_ROUTE, PAGE_ROUTE, PAGE_SERVER_ROUTE } from "../src/types/RouteType";
+import { DATA_REQUEST_HEADER } from "../src/dataRequest";
+import {
+	ERROR_ROUTE,
+	LAYOUT_ROUTE,
+	PAGE_ROUTE,
+	PAGE_SERVER_ROUTE,
+	SERVER_ROUTE,
+} from "../src/types/RouteType";
 
 // Mirrors serverEntry's routes export
 function routesOf(router: Router) {
@@ -223,7 +230,7 @@ describe("runPrerender error pages", () => {
 		const written = await runPrerender(site);
 
 		// Page entries and error pages are counted separately
-		expect(written).toBe(0);
+		expect(written.prerendered).toEqual([]);
 		expect(await fs.readFile(path.join(root, "dist", "client", "404.html"), "utf-8")).toContain(
 			"error 404",
 		);
@@ -272,5 +279,111 @@ describe("runPrerender error pages", () => {
 		await expect(
 			fs.readFile(path.join(root, "dist", "client", "500.html"), "utf-8"),
 		).rejects.toThrow();
+	});
+});
+
+describe("runPrerender for a static site", () => {
+	let tmpRoot = "";
+
+	beforeAll(async () => {
+		tmpRoot = await fs.mkdtemp(path.join(tmpdir(), "torpor-build-static-test-"));
+	});
+
+	afterAll(async () => {
+		if (tmpRoot) await fs.rm(tmpRoot, { recursive: true, force: true });
+	});
+
+	// A built site with a home page, an about page that opts out, a page that
+	// redirects, a +server endpoint and a page with form actions. Data
+	// requests answer with JSON, except /deferred, which streams NDJSON
+	async function writeStaticDist(root: string): Promise<void> {
+		await fs.mkdir(path.join(root, "dist", "server"), { recursive: true });
+		await fs.mkdir(path.join(root, "dist", "client", "assets"), { recursive: true });
+		await fs.writeFile(path.join(root, "dist", "client", "assets", "clientEntry-abc.js"), "");
+		await fs.writeFile(
+			path.join(root, "dist", "client", "site.html"),
+			'<html><head></head><body><div id="app"></div></body></html>',
+		);
+		await fs.writeFile(
+			path.join(root, "dist", "server", "serverEntry.js"),
+			`
+			const page = (prerender) => async () => ({ default: prerender === undefined ? {} : { prerender } });
+			const route = (path, type, endPoint) => ({ path, handler: { path, type, endPoint } });
+			export const router = {
+				routes: [
+					route("/", ${PAGE_ROUTE}, page()),
+					route("/about", ${PAGE_ROUTE}, page(false)),
+					route("/deferred", ${PAGE_ROUTE}, page()),
+					route("/private", ${PAGE_ROUTE}, page()),
+					route("/contact", ${PAGE_ROUTE}, page()),
+					route("/contact/~server", ${PAGE_SERVER_ROUTE}, async () => ({ default: { actions: { send() {} } } })),
+					route("/api/time", ${SERVER_ROUTE}, async () => ({ default: { get() {} } })),
+				],
+			};
+			export async function load(ev) {
+				const url = new URL(ev.request.url);
+				if (url.pathname === "/private") {
+					return new Response(null, { status: 303, headers: { location: "/login" } });
+				}
+				if (ev.request.headers.get("${DATA_REQUEST_HEADER}")) {
+					if (url.pathname === "/deferred/~server") {
+						return new Response('{"type":"data","loads":[{}]}\\n{"type":"value","id":"d0","value":1}\\n', {
+							headers: { "Content-Type": "application/x-ndjson" },
+						});
+					}
+					return new Response(JSON.stringify({ loads: [{ path: url.pathname }] }), {
+						headers: { "Content-Type": "application/json" },
+					});
+				}
+				return new Response("<p>" + url.pathname + "</p>", { headers: { "Content-Type": "text/html" } });
+			}
+			`,
+		);
+	}
+
+	test("prerenders every page by default, with a data file for each", async () => {
+		const root = path.join(tmpRoot, "static");
+		await writeStaticDist(root);
+		const site = new Site();
+		site.root = root;
+		site.adapter = { static: true, serve: () => {} };
+
+		const result = await runPrerender(site);
+
+		expect(result.prerendered).toEqual(["/", "/deferred", "/contact"]);
+		expect(result.notPrerendered).toEqual([
+			{ path: "/about", reason: "prerender is off" },
+			{ path: "/private", reason: "redirected with status 303" },
+		]);
+		expect(result.endpoints).toEqual(["/api/time"]);
+		expect(result.actions).toEqual(["/contact"]);
+
+		const client = path.join(root, "dist", "client");
+		expect(await fs.readFile(path.join(client, "contact", "index.html"), "utf-8")).toBe(
+			"<p>/contact</p>",
+		);
+		expect(JSON.parse(await fs.readFile(path.join(client, "~server.json"), "utf-8"))).toEqual({
+			loads: [{ path: "/~server" }],
+		});
+		expect(
+			JSON.parse(await fs.readFile(path.join(client, "contact", "~server.json"), "utf-8")),
+		).toEqual({ loads: [{ path: "/contact/~server" }] });
+		// Deferred values are kept as the NDJSON frames the client reads
+		expect(await fs.readFile(path.join(client, "deferred", "~server.json"), "utf-8")).toContain(
+			'{"type":"value","id":"d0","value":1}',
+		);
+	});
+
+	test("without a static adapter, nothing is prerendered by default and no data is written", async () => {
+		const root = path.join(tmpRoot, "not-static");
+		await writeStaticDist(root);
+		const site = new Site();
+		site.root = root;
+		site.adapter = { serve: () => {} };
+
+		const result = await runPrerender(site);
+
+		expect(result.prerendered).toEqual([]);
+		await expect(fs.stat(path.join(root, "dist", "client", "~server.json"))).rejects.toThrow();
 	});
 });

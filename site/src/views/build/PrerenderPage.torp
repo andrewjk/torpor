@@ -97,10 +97,28 @@ export default site;
 				prerendered site with no server), the browser does a full page load
 				instead
 			</li>
-			<li>
-				For a static host like GitHub Pages, serve <code>dist/client</code>
-				directly, adding a <code>.nojekyll</code> file
-			</li>
 		</ul>
+
+		<h2>Static sites</h2>
+		<p>
+			To deploy a whole site as static files, use
+			<code>&commat;torpor/adapter-static</code>. It prerenders every page that
+			doesn't opt out, and writes each page's server data to a
+			<code>~server.json</code> file next to it, so client-side navigation works
+			with no server. The build fails if anything still needs a server: a page that
+			isn't prerendered, a <code>+server</code> endpoint or a form action.
+		</p>
+		<CodePreview
+			code={`
+import { staticSite } from "@torpor/adapter-static";
+
+site.adapter = staticSite();
+// or staticSite({ strict: false }) to only warn about those
+`}
+		/>
+		<p>
+			Serve <code>dist/client</code> from any static host. For GitHub Pages, add a
+			<code>.nojekyll</code> file.
+		</p>
 	}
 }

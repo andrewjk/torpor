@@ -172,11 +172,11 @@ const defaultAdapter: Adapter = {
 		logAdapter(pkg, reason);
 		await adapter.prebuild?.(site);
 	},
-	async postbuild(site) {
+	async postbuild(site, result) {
 		const { adapter, pkg, reason } = await getCachedResolution();
 		if (!adapter || !pkg) return;
 		logAdapter(pkg, reason);
-		await adapter.postbuild?.(site);
+		await adapter.postbuild?.(site, result);
 	},
 };
 

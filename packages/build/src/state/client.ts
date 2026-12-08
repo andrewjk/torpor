@@ -12,6 +12,7 @@ const client: ClientState =
 		prefetchedData: {},
 		prefetchedServerData: {},
 		viewTransitions: false,
+		staticData: false,
 	});
 
 export default client;

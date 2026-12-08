@@ -19,4 +19,10 @@ export default interface ClientState {
 	prefetchedServerData: Record<string, any>;
 	/** Whether navigations run inside `document.startViewTransition` */
 	viewTransitions: boolean;
+	/**
+	 * Whether the site is served as static files (e.g. by adapter-static), so
+	 * a page's server data is read from the `~server.json` file written next
+	 * to its prerendered html rather than requested from a server
+	 */
+	staticData?: boolean;
 }

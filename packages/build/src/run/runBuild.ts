@@ -197,14 +197,15 @@ export default async function runBuild(site: Site): Promise<void> {
 	// inherited from layouts and site.prerender -- to static HTML files in
 	// the client output, plus the error page as 404.html. Any static host
 	// can then serve dist/client directly
-	const prerendered = await runPrerender(site);
+	const result = await runPrerender(site);
+	const prerendered = result.prerendered.length;
 	if (prerendered > 0) {
 		console.log(`[torpor] Prerendered ${prerendered} route${prerendered === 1 ? "" : "s"}`);
 	}
 
 	// HOOK: Postbuild
 	if (site.adapter.postbuild) {
-		await site.adapter.postbuild(site);
+		await site.adapter.postbuild(site, result);
 	}
 }
 

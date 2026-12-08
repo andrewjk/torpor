@@ -31,6 +31,7 @@ for simplicity and completeness.
 | [@torpor/adapter-node](./packages/adapters/adapter-node)             | Runs a site on Node                                            |
 | [@torpor/adapter-cloudflare](./packages/adapters/adapter-cloudflare) | Deploys a site to Cloudflare Pages                             |
 | [@torpor/adapter-electron](./packages/adapters/adapter-electron)     | Builds a site as an Electron desktop app                       |
+| [@torpor/adapter-static](./packages/adapters/adapter-static)         | Deploys a site as static files                                 |
 | [@torpor/embed](./packages/embed)                                    | Renders components authored at run time                        |
 | [@torpor/testing](./packages/testing)                                | Renders components in tests, with Testing Library queries      |
 | [@torpor/check](./packages/check)                                    | Type checks `.torp` files from the command line (`torp-check`) |

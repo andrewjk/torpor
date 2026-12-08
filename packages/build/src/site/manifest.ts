@@ -149,6 +149,7 @@ ${sitemapGlue}
 export default {
   base: ${JSON.stringify(base)},
   viewTransitions: ${!!site.viewTransitions},
+  staticData: ${!!site.adapter.static},
   dev: ${!!dev},
   ${serverRequest && hasMiddleware ? "middleware: __site.middleware ?? []," : ""}
   ${serverRequest && preloads ? `preloads: ${JSON.stringify(preloads)},` : ""}
