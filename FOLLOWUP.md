@@ -369,11 +369,10 @@ still need a server.
 - Not built: fallbacks to the default locale's page, per-locale domains,
   translated slugs.
 
-## `<Input>` renders a `getType()` attribute (`@torpor/ui`)
+## Calls in shorthand attribute position (`@torpor/view` compiler)
 
-`packages/ui/src/Form/Input.torp` uses the shorthand `{getType()}` in the
-`<input>` attributes. Shorthand attributes are meant for identifiers, so the
-server render prints `getType()="number"` instead of `type="number"`, and
-the input's type is likely lost on the client too. It should be
-`type={getType()}`; the compiler could also reject a call in shorthand
-position. Seen while checking server field issues in `examples/mini`.
+`<input {getType()} />` compiles to an attribute named `getType()` (the
+server render printed `getType()="number"`), silently dropping the value.
+`@torpor/ui`'s `<Input>` had this bug. Shorthand attributes only make sense
+for identifiers and member reads, so the compiler could reject a call (or
+any other expression) there with a clear error.

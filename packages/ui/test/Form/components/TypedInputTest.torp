@@ -1,0 +1,7 @@
+import { Input } from "../../../src/Form/index";
+
+export default function TypedInputTest() {
+	@render {
+		<Input name="count" type="number" />
+	}
+}

@@ -89,7 +89,7 @@ export default function Input($props: InputProps | undefined) {
 			id={$props?.id ?? defaultId}
 			class={["torp-input", $props?.class]}
 			{$props?.style}
-			{getType()}
+			type={getType()}
 			name={form.name}
 			&value={$state.value}
 			{$props?.placeholder}
