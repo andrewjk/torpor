@@ -1,3 +1,4 @@
+import t_fmt from "../../../../src/ssr/formatText";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
 
@@ -12,17 +13,27 @@ export default async function LazyBare(
 
 	/* User interface */
 	t_body += `<p>before</p> <![>`;
-	$props.Child;
-	t_body += `<![>`;
-	const t_props_1 = {
-		self: $props.Child,
-		name: $props.name,
-	};
-	const t_comp_1 = await $props.Child(t_props_1, $context);
-	t_body += t_comp_1.body;
-	t_head += t_comp_1.head;
-	t_body += `<!]><!>`;
-	t_body += `<!]><!> <p>after</p>`;
+	const t_try_body = t_body;
+	const t_try_head = t_head;
+	try {
+		t_body += `<![>`;
+		$props.Child;
+		t_body += `<![>`;
+		const t_props_1 = {
+			self: $props.Child,
+			name: $props.name,
+		};
+		const t_comp_1 = await $props.Child(t_props_1, $context);
+		t_body += t_comp_1.body;
+		t_head += t_comp_1.head;
+		t_body += `<!]><!>`;
+		t_body += `<!]><!>`;
+	} catch (ex) {
+		t_body = t_try_body;
+		t_head = t_try_head;
+		t_body += `<p>failed: ${t_fmt(ex.message)}</p>`;
+	}
+	t_body += `<!]><!>  <p>after</p>`;
 
 	return { body: t_body, head: t_head };
 }

@@ -106,12 +106,11 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
   boundary separately, so streaming it out of order may be a moderate step.
 - **Lazy components on the server.** `lazy` renders in full on the server,
   but inside an `@await` the boundary ships its `with` branch (a lazy
-  component could count as a server read instead). If its chunk hasn't
-  loaded when the page hydrates, the server's HTML is replaced once it has,
-  rather than hydrated: skipping a block during hydration and hydrating it
-  later would fix that, and is what hydrate-on-visible islands need too.
-  `@torpor/build` could also add `modulepreload` links for the lazy chunks a
-  server render used, so they're usually loaded before hydration.
+  component could count as a server read instead). `@torpor/build` could
+  also add `modulepreload` links for the lazy chunks a server render used,
+  so they're usually loaded before hydration. (A lazy block whose chunk
+  isn't loaded at hydration is skipped and hydrated later, which is the
+  mechanism hydrate-on-visible islands need too.)
 
 ### Low
 

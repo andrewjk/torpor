@@ -8,12 +8,22 @@ import serverLazy from "../../src/ssr/serverLazy";
 import $watch from "../../src/watch/$watch";
 import importComponent from "../importComponent";
 
+// The names of the lazy components that have mounted
+const mounted: string[] = [];
+(globalThis as any).mounted = mounted;
+
 // The component that's loaded lazily
 const childSource = `
 export default function LazyChild($props: { name: string }) {
 	let $state = $watch({ count: 0 });
+	$onmount(() => {
+		(globalThis as any).mounted.push($props.name);
+	});
 	@render {
 		<button onclick={() => $state.count++}>{$props.name} {$state.count}</button>
+		@if ($state.count > 0) {
+			<span>clicked</span>
+		}
 	}
 }
 `;
@@ -37,12 +47,16 @@ export default function Lazy($props: any) {
 }
 `;
 
-// Renders the lazy component without an @await
+// Renders the lazy component without an @await (but with a @try)
 const bareSource = `
 export default function LazyBare($props: any) {
 	@render {
 		<p>before</p>
-		<@component self={$props.Child} name={$props.name} />
+		@try {
+			<@component self={$props.Child} name={$props.name} />
+		} @catch (ex) {
+			<p>failed: {ex.message}</p>
+		}
 		<p>after</p>
 	}
 }
@@ -104,7 +118,7 @@ test("shows the @await fallback while loading, then the component", async () => 
 	// Props pass through and the component works
 	props.name = "Bye";
 	container.querySelector("button")!.click();
-	expect(text(container)).toBe("before Bye 1 after");
+	expect(text(container)).toBe("before Bye 1 clicked after");
 
 	// Once loaded, it renders straight away
 	unmount(container);
@@ -200,12 +214,55 @@ test("hydrates the server's HTML when the component has loaded", async () => {
 	const button = container.querySelector("button")!;
 	expect(button).toBe(serverButton);
 	button.click();
-	expect(text(container)).toBe("before Hi 1 after");
+	expect(text(container)).toBe("before Hi 1 clicked after");
 	unmount(container);
 	container.remove();
 });
 
-test("keeps the server's HTML while loading during hydration, then replaces it", async () => {
+test("hydrates the server's HTML once loaded, if it wasn't at hydration", async () => {
+	const clientChild = await loadChild("client");
+	const serverChild = await loadChild("server");
+	const clientComponent = await importComponent(barePath, bareSource, "client");
+	const serverComponent = await importComponent(barePath, bareSource, "server");
+
+	const ServerLazy = serverLazy(async () => ({ default: serverChild }));
+	const { body } = await serverComponent({ Child: ServerLazy, name: "Late" });
+
+	const container = document.createElement("div");
+	container.innerHTML = body;
+	document.body.appendChild(container);
+	const serverButton = container.querySelector("button");
+	const after = container.querySelector("p:last-child");
+
+	const control = controlledLoader(clientChild);
+	const props = $watch({ Child: lazy(control.loader), name: "Late" });
+	hydrate(container, clientComponent, props);
+
+	// No fallback: the server's HTML stays, and the rest of the page is hydrated
+	expect(text(container)).toBe("before Late 0 after");
+	expect(container.querySelector("p:last-child")).toBe(after);
+	expect(control.calls).toBe(1);
+	expect(mounted).not.toContain("Late");
+
+	control.resolve();
+	await settle();
+
+	// The server's button was adopted, and works
+	const button = container.querySelector("button")!;
+	expect(button).toBe(serverButton);
+	expect(container.querySelectorAll("button")).toHaveLength(1);
+	expect(mounted.filter((name) => name === "Late")).toHaveLength(1);
+	button.click();
+	expect(text(container)).toBe("before Late 1 clicked after");
+	props.name = "Later";
+	expect(text(container)).toBe("before Later 1 clicked after");
+
+	unmount(container);
+	expect(container.childNodes).toHaveLength(0);
+	container.remove();
+});
+
+test("a load that fails while the server's HTML waits goes to @catch", async () => {
 	const clientChild = await loadChild("client");
 	const serverChild = await loadChild("server");
 	const clientComponent = await importComponent(barePath, bareSource, "client");
@@ -221,21 +278,18 @@ test("keeps the server's HTML while loading during hydration, then replaces it",
 	const control = controlledLoader(clientChild);
 	const ClientLazy = lazy(control.loader);
 	hydrate(container, clientComponent, { Child: ClientLazy, name: "Hi" });
+	control.reject(new Error("offline"));
+	await settle();
+	expect(text(container)).toBe("before failed: offline after");
 
-	// No fallback: the server's HTML stays
-	expect(text(container)).toBe("before Hi 0 after");
-	expect(control.calls).toBe(1);
-
+	// The next render tries again
+	unmount(container);
+	mount(container, clientComponent, { Child: ClientLazy, name: "Hi" });
+	expect(control.calls).toBe(2);
 	control.resolve();
 	await settle();
 	expect(text(container)).toBe("before Hi 0 after");
-	expect(container.querySelectorAll("button")).toHaveLength(1);
-	container.querySelector("button")!.click();
-	expect(text(container)).toBe("before Hi 1 after");
-
-	// The rest of the page hydrated as normal
 	unmount(container);
-	expect(container.childNodes).toHaveLength(0);
 	container.remove();
 });
 

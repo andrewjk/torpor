@@ -117,7 +117,7 @@ function pushBranchRegion(region: Region, name?: string): Region {
  * has. `widenAncestorsAtAnchor` widens those to the fresh branch's first node
  * once the branch has rendered.
  */
-export function clearServerBranch(region: Region, removedFirst: ChildNode, anchor: Node): void {
+function clearServerBranch(region: Region, removedFirst: ChildNode, anchor: Node): void {
 	// Reset ancestor windows that start at the node being removed
 	let ancestor: Region | null = region.previousRegion;
 	let ancestorDepth = region.depth;
