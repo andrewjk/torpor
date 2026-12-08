@@ -1,5 +1,5 @@
 import { addBaseToPath } from "../site/basePath";
-import { requestBase } from "../site/requestBase";
+import { requestBase, requestLocale } from "../site/requestBase";
 import CookieHelper from "./CookieHelper";
 import FlashHelper from "./FlashHelper";
 import HeaderHelper from "./HeaderHelper";
@@ -24,6 +24,11 @@ export default class ServerEvent {
 	 * e.g. the user that an auth hook loaded.
 	 */
 	appData: Record<string, any> = {};
+	/**
+	 * The request's locale, from its url (`/fr/about`), when the site has
+	 * locales (`site.i18n`). Set before any middleware runs.
+	 */
+	locale: string | undefined;
 
 	adapter: any;
 
@@ -90,14 +95,16 @@ export default class ServerEvent {
 			this.response!.headers.append(header[0], header[1]);
 		}
 
-		// Redirect locations are written base-free, so that user code isn't
-		// aware of the base path. The base belongs to the site handling this
-		// request, not to module state (several sites can share a process)
+		// Redirect locations are written base-free and locale-free, so that
+		// user code isn't aware of the base path, and a redirect stays in the
+		// request's locale. The base belongs to the site handling this request,
+		// not to module state (several sites can share a process)
 		const base = requestBase(this);
-		if (base) {
+		const localize = requestLocale(this)?.localize;
+		if (base || localize) {
 			const location = this.response!.headers.get("Location");
 			if (location) {
-				const rewritten = addBaseToPath(location, base);
+				const rewritten = addBaseToPath(localize ? localize(location) : location, base);
 				if (rewritten !== location) {
 					this.response!.headers.set("Location", rewritten);
 				}

@@ -19,7 +19,7 @@ export default function setAttribute(el: Element, name: string, value: any): voi
 		if (setValueProperty(el, String(value))) return;
 	}
 
-	el.setAttribute(name, urlAttributeValue(name, value));
+	el.setAttribute(name, urlAttributeValue(name, value, el));
 }
 
 /** Sets the `value` property on a form control; returns false for other elements. */

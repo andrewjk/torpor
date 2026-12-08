@@ -7,6 +7,7 @@ import type { MergePageData, PageData } from "./types/PageData";
 import type { PageForm } from "./types/PageForm";
 import type PageEndPoint from "./types/PageEndPoint";
 import type { PageSearch } from "./types/PageEndPoint";
+import type I18nOptions from "./types/I18nOptions";
 import type PageLoadEvent from "./types/PageLoadEvent";
 import type { PageLoadReturn } from "./types/PageLoadReturn";
 import type PageProps from "./types/PageProps";
@@ -54,6 +55,7 @@ export type {
 	Budgets,
 	PageEndPoint,
 	PageSearch,
+	I18nOptions,
 	PageServerEndPoint,
 	LayoutServerEndPoint,
 	PageServerActionSchemas,

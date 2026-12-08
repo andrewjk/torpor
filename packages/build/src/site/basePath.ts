@@ -96,6 +96,20 @@ export function stripBaseFromUrl(url: URL, base: string): URL | undefined {
 }
 
 /**
+ * Takes the base off an absolute path that has it (`/app/about` becomes
+ * `/about` for "/app"), leaving other paths alone.
+ */
+export function stripBaseFromPath(path: string, base: string): string {
+	if (!base) return path;
+	if (path === base) return "/";
+	if (path.startsWith(base + "/") || path.startsWith(base + "?") || path.startsWith(base + "#")) {
+		const rest = path.slice(base.length);
+		return rest.startsWith("/") ? rest : "/" + rest;
+	}
+	return path;
+}
+
+/**
  * Adds the base to an absolute path, idempotent for paths that already
  * carry it. Relative paths ("other/page"), protocol-relative ("//...") and
  * full URLs are left alone.
@@ -118,8 +132,12 @@ export function addBaseToPath(path: string, base: string): string {
  * literal), comments, and raw-text elements (`<script>`, `<style>`,
  * `<textarea>`, `<title>`) are copied verbatim.
  */
-export function rewriteBaseInHtml(html: string, base: string): string {
-	if (!base) return html;
+export function rewriteBaseInHtml(
+	html: string,
+	base: string,
+	localize?: (path: string) => string,
+): string {
+	if (!base && !localize) return html;
 
 	let result = "";
 	let index = 0;
@@ -166,7 +184,7 @@ export function rewriteBaseInHtml(html: string, base: string): string {
 		}
 
 		const tag = html.slice(open, tagEnd + 1);
-		result += closing ? tag : rewriteTagAttributes(tag, base);
+		result += closing ? tag : rewriteTagAttributes(tag, tagName, base, localize);
 		index = tagEnd + 1;
 
 		// Raw-text elements can hold "<" and attribute-looking strings (a
@@ -210,13 +228,30 @@ function findTagEnd(html: string, start: number): number {
 	return -1;
 }
 
-/** Rewrites base-free `href`/`action`/`src` attributes within one tag. */
-function rewriteTagAttributes(tag: string, base: string): string {
+/** The elements whose links go to pages, and so get the page's locale. */
+const LOCALIZED_ELEMENTS = new Set(["a", "area", "form"]);
+
+/**
+ * Rewrites base-free `href`/`action`/`src` attributes within one tag, adding
+ * the base, and the page's locale to the links of `<a>`, `<area>` and
+ * `<form>` elements.
+ */
+function rewriteTagAttributes(
+	tag: string,
+	tagName: string,
+	base: string,
+	localize: ((path: string) => string) | undefined,
+): string {
+	const localizing = localize !== undefined && LOCALIZED_ELEMENTS.has(tagName);
 	return tag.replace(
 		/\s(href|action|src)\s*=\s*("([^"]*)"|'([^']*)')/gi,
 		(match, name: string, _quoted: string, double: string, single: string) => {
 			const value = double ?? single ?? "";
-			const rewritten = addBaseToPath(value, base);
+			const localized =
+				localizing && name.toLowerCase() !== "src"
+					? localize(stripBaseFromPath(value, base))
+					: value;
+			const rewritten = addBaseToPath(localized, base);
 			if (rewritten === value) return match;
 			return ` ${name}="${rewritten}"`;
 		},

@@ -1,4 +1,4 @@
-import { getBasePath, stripBaseFromUrl } from "../site/basePath";
+import { stripPagePrefix } from "../site/pagePrefix";
 import client from "../state/client";
 import reload from "./reload";
 
@@ -18,7 +18,6 @@ export type InvalidateMatch = string | ((url: URL) => boolean);
  */
 export default async function invalidate(match?: InvalidateMatch): Promise<boolean> {
 	const origin = document.location.origin;
-	const base = getBasePath();
 	const matches = (url: URL): boolean => {
 		if (match === undefined) return true;
 		if (typeof match === "function") return match(url);
@@ -31,14 +30,15 @@ export default async function invalidate(match?: InvalidateMatch): Promise<boole
 	for (const key of Object.keys(client.prefetchedServerData)) {
 		if (matches(new URL(key, origin))) delete client.prefetchedServerData[key];
 	}
-	// Client loads are prefetched by their full location, base path included
+	// Client loads are prefetched by their full location, base path (and
+	// locale) included
 	for (const key of Object.keys(client.prefetchedData)) {
 		const url = new URL(key, origin);
-		if (matches(stripBaseFromUrl(url, base) ?? url)) delete client.prefetchedData[key];
+		if (matches(stripPagePrefix(url)?.url ?? url)) delete client.prefetchedData[key];
 	}
 
 	const current = new URL(document.location.href);
-	if (matches(stripBaseFromUrl(current, base) ?? current)) {
+	if (matches(stripPagePrefix(current)?.url ?? current)) {
 		return await reload();
 	}
 	return false;

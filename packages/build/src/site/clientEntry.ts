@@ -20,21 +20,52 @@ import client from "../state/client";
 import type LayoutPath from "../types/LayoutPath";
 import type PageEndPoint from "../types/PageEndPoint";
 import Router from "./Router.ts";
-import { addBaseToPath, getBasePath, setBasePath } from "./basePath.ts";
+import { addBaseToPath, getBasePath, setBasePath, stripBaseFromPath } from "./basePath.ts";
+import { localizePath, splitLocale } from "./locale.ts";
+import { stripPagePrefix } from "./pagePrefix.ts";
+import { SERVER_ROUTE } from "../types/RouteType";
 
 setBasePath(manifest.base);
-
-// Markup is written base-free: the server adds the base to the links in its
-// HTML, and this adds it to the ones the client sets (dynamic attributes,
-// and pages and branches rendered on the client)
-const base = getBasePath();
-if (base) {
-	setUrlRewriter((url) => addBaseToPath(url, base));
-}
 
 // Build the router from the Site object created by the user
 const router = new Router();
 router.addPages(manifest.routes);
+
+// The document's locale, from its url, when the site has locales. Navigating
+// to another locale loads its document, so it doesn't change
+const i18n = manifest.i18n;
+if (i18n) {
+	client.i18n = i18n;
+	const stripped = stripBaseFromPath(document.location.pathname, getBasePath());
+	client.locale = splitLocale(stripped, i18n).locale ?? i18n.defaultLocale;
+	$page.locale = client.locale;
+}
+
+// Markup is written base-free (and locale-free): the server adds the base to
+// the links in its HTML, and the locale to the links to pages, and this does
+// the same for the ones the client sets (dynamic attributes, and pages and
+// branches rendered on the client)
+const base = getBasePath();
+// The elements whose links go to pages, and so get the page's locale
+const LOCALIZED_ELEMENTS = new Set(["a", "area", "form"]);
+if (base || i18n) {
+	const isPage = (pathname: string) => {
+		const match = router.match(pathname, new URLSearchParams());
+		return match !== undefined && match.handler.type !== SERVER_ROUTE;
+	};
+	setUrlRewriter((url, attribute, element) => {
+		let value = url;
+		if (
+			i18n &&
+			attribute !== "src" &&
+			element !== undefined &&
+			LOCALIZED_ELEMENTS.has(element.localName)
+		) {
+			value = localizePath(stripBaseFromPath(value, base), client.locale!, i18n, isPage);
+		}
+		return addBaseToPath(value, base);
+	});
+}
 
 // Put it in client state so that it can be accessed from navigate. We can't
 // just import it to navigate because that gets built by tsdown, without Vite
@@ -96,11 +127,17 @@ async function maybePrefetch(e: Event) {
 		}
 
 		const href = link.href;
-		const url = new URL(href);
+		const stripped = stripPagePrefix(new URL(href));
+		// Not a page of this site, or a page in another locale (which loads
+		// its own document)
+		if (!stripped || (i18n && (stripped.locale ?? i18n.defaultLocale) !== client.locale)) {
+			return;
+		}
+		const url = stripped.url;
 
 		const path = url.pathname;
 		// Nothing to warm for the page we're already on
-		if (path === document.location.pathname) {
+		if (path === $page.url.pathname) {
 			return;
 		}
 

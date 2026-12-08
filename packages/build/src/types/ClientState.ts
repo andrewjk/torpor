@@ -1,3 +1,4 @@
+import type { LocaleSettings } from "../site/locale";
 import Router from "../site/Router";
 import type LayoutPath from "./LayoutPath";
 
@@ -30,6 +31,13 @@ export default interface ClientState {
 	 * to its prerendered html rather than requested from a server
 	 */
 	staticData?: boolean;
+	/** The site's locales (`site.i18n`), when it has them */
+	i18n?: LocaleSettings;
+	/**
+	 * The locale of the document. Navigating to another locale loads its
+	 * document, so this doesn't change.
+	 */
+	locale?: string;
 }
 
 /** A page's loaded data, kept for its `staleTime`. */

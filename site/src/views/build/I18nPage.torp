@@ -1,0 +1,146 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function I18nPage() {
+	@head {
+		<title>i18n | Build | Torpor</title>
+	}
+
+	@render {
+		<h1>i18n</h1>
+		<p>
+			Set <code>site.i18n</code> to serve every page in each of your
+			site's locales, with the locale as the first part of the url:
+		</p>
+		<CodePreview
+			code={`
+site.i18n = {
+	locales: ["en", "fr", "ar"],
+	defaultLocale: "en",
+};
+`}
+		/>
+		<p>
+			With that config, the about page is at <code>/about</code> in English
+			and at <code>/fr/about</code> and <code>/ar/about</code> in French and
+			Arabic. Routes don't change: the locale is taken off the url before
+			routing (like a base path), so <code>/fr/about</code> is handled by
+			<code>routes/about</code>, and <code>$page.url.pathname</code> is
+			<code>/about</code>. Only the configured locales are matched, so
+			<code>/de/about</code> is a 404.
+		</p>
+		<ul>
+			<li>
+				<code>locales</code> &mdash; the locale codes, which are used as url
+				prefixes and in <code>&lt;html lang&gt;</code> (e.g.
+				<code>"en"</code>, <code>"pt-BR"</code>)
+			</li>
+			<li>
+				<code>defaultLocale</code> &mdash; the locale for urls without a
+				prefix. One of <code>locales</code>
+			</li>
+			<li>
+				<code>prefixDefaultLocale</code> &mdash; whether the default locale
+				has a prefix too (<code>/en/about</code>). Urls without one are then
+				redirected. Off by default
+			</li>
+			<li>
+				<code>detect</code> &mdash; whether to send visitors landing on the
+				root (<code>/</code>) to their preferred locale: the one they last
+				chose, from a cookie, then their browser's
+				<code>Accept-Language</code>. Off by default
+			</li>
+		</ul>
+
+		<h2>The current locale</h2>
+		<p>
+			The request's locale is <code>$page.locale</code> in components, and
+			<code>locale</code> on the events passed to load functions, actions,
+			endpoints, hooks and middleware:
+		</p>
+		<CodePreview
+			code={`
+export default {
+	load: async ({ locale }) => {
+		return ok({ posts: await getPosts(locale) });
+	},
+} satisfies PageServerEndPoint;
+`}
+		/>
+		<p>
+			Each page's <code>&lt;html&gt;</code> element gets its locale's
+			<code>lang</code> and <code>dir</code> (<code>rtl</code> for Arabic,
+			Hebrew, etc), and its head gets
+			<code>&lt;link rel="alternate" hreflang&gt;</code> tags for its
+			translations, so search engines can match them up. Set
+			<code>site.origin</code> to give those links your public origin.
+		</p>
+
+		<h2>Links</h2>
+		<p>
+			Write links without the locale. Links to pages in
+			<code>&lt;a&gt;</code>, <code>&lt;area&gt;</code> and
+			<code>&lt;form&gt;</code> elements get the current locale added, in
+			server-rendered HTML and on the client, as do redirects. Links to
+			endpoints and files (<code>src</code> attributes, <code>/api/...</code>)
+			are left alone. So, on a French page, <code>&lt;a href="/about"&gt;</code>
+			links to <code>/fr/about</code>.
+		</p>
+		<p>
+			Links that already have a locale are kept, which is how you link to
+			another one. <code>localeUrl</code> from
+			<code>&commat;torpor/build/nav</code> builds them, for a language
+			switcher:
+		</p>
+		<CodePreview
+			code={`
+import { localeUrl } from "@torpor/build/nav";
+
+export default function LanguageSwitcher() {
+	let { $page } = $context;
+
+	@render {
+		<nav>
+			<a href={localeUrl($page.url.pathname, "en")}>English</a>
+			<a href={localeUrl($page.url.pathname, "fr")}>Français</a>
+		</nav>
+	}
+}
+`}
+		/>
+		<p>
+			Navigating to another locale loads the page from the server, rather
+			than rendering it on the client. In code, <code>load("/about")</code>
+			stays in the current locale.
+		</p>
+
+		<h2>Translating text</h2>
+		<p>
+			Torpor handles the urls and the locale; translating your text is up
+			to a message library. <a href="https://inlang.com/m/gerre34r/library-inlang-paraglideJs">Paraglide</a>
+			compiles messages to functions, so only the ones a page uses are
+			shipped. Pass it the page's locale:
+		</p>
+		<CodePreview
+			code={`
+import { m } from "../paraglide/messages.js";
+
+export default function Greeting() {
+	let { $page } = $context;
+
+	@render {
+		<h1>{m.hello_world({}, { locale: $page.locale })}</h1>
+	}
+}
+`}
+		/>
+
+		<h2>Prerendering and sitemaps</h2>
+		<p>
+			Prerendered pages are rendered in every locale
+			(<code>about/index.html</code>, <code>fr/about/index.html</code>, etc),
+			and sitemaps list every page in every locale. The root redirect for
+			<code>detect</code> and <code>prefixDefaultLocale</code> needs a server,
+			so on a static host, link to the locales from the root page instead.
+		</p>
+	}
+}

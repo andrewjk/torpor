@@ -67,6 +67,10 @@ site.addRoute("/api/time", {
 				redirects) gets it added automatically
 			</li>
 			<li>
+				<code>site.i18n</code> &mdash; the site's locales, served at urls
+				like <code>/fr/about</code>. See <a href="/build/i18n">i18n</a>
+			</li>
+			<li>
 				<code>site.output</code> &mdash; the build output folder, relative
 				to the project root (or absolute). Defaults to <code>"dist"</code>.
 				Set it when several apps build from the same source root, so they
@@ -87,7 +91,8 @@ site.addRoute("/api/time", {
 			<li>
 				<code>site.origin</code> &mdash; the site's absolute origin (e.g.
 				<code>"https://example.com"</code>), used by the build-time sitemap
-				from <code>site.sitemap</code>. See <a href="/build/discovery">Discovery</a>
+				from <code>site.sitemap</code> and the <code>hreflang</code> links of
+				<code>site.i18n</code>. See <a href="/build/discovery">Discovery</a>
 			</li>
 			<li>
 				<code>site.budgets</code> &mdash; limits on what each page ships. The

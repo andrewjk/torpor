@@ -44,11 +44,29 @@ import {
 } from "../validation/endpoint.ts";
 import { findMissingSlotLayout, warnMissingSlotContent } from "./layoutSlots.ts";
 import { rewriteBaseInHtml, stripBaseFromUrl } from "./basePath.ts";
+import {
+	LOCALE_COOKIE,
+	type LocaleSettings,
+	localePrefix,
+	localeUrl,
+	localizePath,
+	preferredLocale,
+	splitLocale,
+	textDirection,
+} from "./locale.ts";
 import findErrorRoute from "./findErrorRoute.ts";
 import mergeHead from "./mergeHead.ts";
 import pageOf from "./requestPage.ts";
 import { etagOf, finishCaching } from "./responseCaching.ts";
-import { requestBase, requestPreloads, setRequestBase, setRequestPreloads } from "./requestBase.ts";
+import {
+	type RequestLocale,
+	requestBase,
+	requestLocale,
+	requestPreloads,
+	setRequestBase,
+	setRequestLocale,
+	setRequestPreloads,
+} from "./requestBase.ts";
 import type Router from "./Router.ts";
 
 /**
@@ -106,7 +124,14 @@ export function createServerLoad(
 	dev = false,
 	// The client chunks each page needs, from the build (see clientPreloads)
 	preloads?: ModulePreloads,
+	options: {
+		/** The site's locales (`site.i18n`), normalized */
+		i18n?: LocaleSettings;
+		/** The site's origin (`site.origin`) */
+		origin?: string;
+	} = {},
 ): ServerLoad {
+	const { i18n, origin } = options;
 	// The base path is carried by this handler's closure (and tagged onto each
 	// request for response finalization), not module state: several sites
 	// with different bases can share one process
@@ -173,6 +198,11 @@ export function createServerLoad(
 			const response = await renderErrorPage(ev, ev.url, template, router, 404, "Not found");
 			return response ?? notFound();
 		}
+		// The locale is stripped too (it was read into `ev.locale` before the
+		// middleware ran), so routing and user code are locale-free
+		if (i18n) {
+			url.pathname = splitLocale(url.pathname, i18n).pathname;
+		}
 		const path = url.pathname;
 		const query = url.searchParams;
 		// A HEAD request is routed like a GET, so it gets the same status and
@@ -210,6 +240,7 @@ export function createServerLoad(
 		// any route (and gets the error page) still sees this url
 		const page = pageOf(ev);
 		page.url = url;
+		page.locale = ev.locale;
 		if (path.endsWith("/_error")) {
 			page.status = parseErrorStatus(query.get("status"));
 			page.error = { message: query.get("message") ?? "" };
@@ -335,7 +366,81 @@ export function createServerLoad(
 		return routeResponse ?? notFound();
 	};
 
+	/** Whether a (locale-free) path is a page, whose links get the locale. */
+	function isPage(pathname: string): boolean {
+		const match = router.match(pathname, new URLSearchParams());
+		return match !== undefined && match.handler.type !== SERVER_ROUTE;
+	}
+
+	/**
+	 * Reads the request's locale from its url, into `ev.locale`, and returns
+	 * the redirect for a url that isn't in its canonical form: the default
+	 * locale's prefix when it doesn't have one (`/en/about` to `/about`), a
+	 * missing prefix when every locale has one, and a visitor landing on the
+	 * root with a preferred locale (when detecting).
+	 */
+	function resolveLocale(ev: ServerEvent, i18n: LocaleSettings): Response | undefined {
+		const url = stripBaseFromUrl(ev.url, basePath);
+		if (!url) return undefined;
+		const split = splitLocale(url.pathname, i18n);
+		const locale = split.locale ?? i18n.defaultLocale;
+		ev.locale = locale;
+		setRequestLocale(ev, {
+			locale,
+			i18n,
+			origin,
+			localize: (path) => localizePath(path, locale, i18n, isPage),
+		});
+
+		// Remember the locale the visitor chose (a url with a locale in it),
+		// for the next time they land on the root
+		if (
+			i18n.detect &&
+			split.locale !== undefined &&
+			ev.cookies.get(LOCALE_COOKIE) !== split.locale
+		) {
+			ev.cookies.set(LOCALE_COOKIE, split.locale, {
+				path: basePath || "/",
+				maxAge: 60 * 60 * 24 * 365,
+				sameSite: "lax",
+			});
+		}
+
+		// Only page loads are redirected, not form posts or data requests
+		const method = ev.request.method;
+		if ((method !== "GET" && method !== "HEAD") || ev.request.headers.has(DATA_REQUEST_HEADER)) {
+			return undefined;
+		}
+		const redirect = (status: number, location: string) =>
+			new Response(null, { status, headers: { Location: location } });
+		if (split.locale === i18n.defaultLocale && localePrefix(locale, i18n) === "") {
+			return redirect(308, split.pathname + url.search);
+		}
+		if (split.locale === undefined && isPage(split.pathname)) {
+			const detecting = i18n.detect && (i18n.prefixDefaultLocale || split.pathname === "/");
+			if (detecting) {
+				ev.headers.set("Vary", "Accept-Language, Cookie");
+			}
+			const preferred = detecting
+				? preferredLocale(
+						ev.request.headers.get("Accept-Language"),
+						ev.cookies.get(LOCALE_COOKIE),
+						i18n,
+					)
+				: i18n.defaultLocale;
+			if (i18n.prefixDefaultLocale || preferred !== i18n.defaultLocale) {
+				return redirect(307, localeUrl(split.pathname, preferred) + url.search);
+			}
+		}
+		return undefined;
+	}
+
 	return async function load(ev: ServerEvent, template?: string): Promise<Response> {
+		if (i18n) {
+			const redirect = resolveLocale(ev, i18n);
+			if (redirect) return redirect;
+		}
+
 		// Global middleware, from `site.middleware`: runs for every request
 		// before routing, including ones that won't match a route
 		// (maintenance mode, legacy url redirects, etc)
@@ -354,6 +459,7 @@ export function createServerLoad(
 					// which case the error is rethrown for the server adapters
 					try {
 						const url = stripBaseFromUrl(ev.url, basePath) ?? ev.url;
+						if (i18n) url.pathname = splitLocale(url.pathname, i18n).pathname;
 						const match = router.match(url.pathname, url.searchParams);
 						if (match?.handler.type !== SERVER_ROUTE) {
 							pageOf(ev).url = url;
@@ -1127,13 +1233,21 @@ async function loadView(
 		}
 
 		styles += head;
+		const locale = requestLocale(ev);
+		if (locale && (status ?? 200) < 400) {
+			headData += alternateLinks(ev, url, locale);
+		}
 		html = rewriteBaseInHtml(
 			mergeHead(template, pageAssets(ev, handler, styles) + headData).replace(
 				"%COMPONENT_BODY%",
 				body,
 			),
 			requestBase(ev),
+			locale?.localize,
 		);
+		if (locale) {
+			html = setDocumentLocale(html, locale.locale);
+		}
 	} catch (error) {
 		// TODO: Show a proper Error component
 		html = '<span style="color: red">Script syntax error</span><p>' + error + "</p>";
@@ -1408,7 +1522,13 @@ async function loadClientAndServerData(
 	loads?: (Record<string, any> | null)[],
 ) {
 	if (clientEndPoint?.load) {
-		const clientParams = buildClientParams(url, params, data, serverParams.search);
+		const clientParams = buildClientParams(
+			url,
+			params,
+			data,
+			serverParams.search,
+			serverParams.locale,
+		);
 		const clientResponse = await clientEndPoint.load(clientParams);
 		if (clientResponse) {
 			if (clientResponse.ok) {
@@ -1441,11 +1561,13 @@ function buildClientParams(
 	params: Record<string, any>,
 	data: Record<string, any>,
 	search: Record<string, any>,
+	locale: string | undefined,
 ) {
 	return {
 		url,
 		params,
 		search,
+		locale,
 		data,
 	};
 }
@@ -1495,6 +1617,7 @@ function buildServerParams(
 		// Validated by the page's `search` schema when it's been checked (page
 		// renders and data requests), and the raw values otherwise
 		search: values.search ?? searchParamsToRecord(logicalUrl.searchParams),
+		locale: ev.locale,
 		// Shared by the whole request, so that hooks, middleware, loads and
 		// actions all see the same data
 		appData: ev.appData,
@@ -1522,6 +1645,31 @@ function buildServerParams(
 		waitUntil: (promise) => ev.waitUntil(promise),
 		adapter: ev.adapter,
 	};
+}
+
+/**
+ * The `<link rel="alternate" hreflang>` tags for a page in each of the site's
+ * locales (and `x-default`, for the default locale), so search engines can
+ * match its translations up. They're absolute urls, on the site's origin when
+ * it's set.
+ */
+function alternateLinks(ev: ServerEvent, url: URL, locale: RequestLocale): string {
+	const { i18n } = locale;
+	const base = (locale.origin ?? ev.url.origin) + requestBase(ev);
+	const href = (l: string) => escapeHtml(base + localizePath(url.pathname, l, i18n));
+	return (
+		i18n.locales
+			.map((l) => `<link rel="alternate" hreflang="${escapeHtml(l)}" href="${href(l)}">`)
+			.join("") + `<link rel="alternate" hreflang="x-default" href="${href(i18n.defaultLocale)}">`
+	);
+}
+
+/** Sets the `lang` and `dir` of a page's `<html>` element to its locale's. */
+function setDocumentLocale(html: string, locale: string): string {
+	return html.replace(/<html\b([^>]*)>/i, (_, attributes: string) => {
+		const rest = attributes.replace(/\s(lang|dir)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+		return `<html lang="${escapeHtml(locale)}" dir="${textDirection(locale)}"${rest}>`;
+	});
 }
 
 /**

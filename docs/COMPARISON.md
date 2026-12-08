@@ -139,7 +139,7 @@ Start and Astro.
 | Islands / partial hydration          | Partly | No                     | Partly        | Partly        | No           | No             | No             | Yes           |
 | Image optimization                   | Yes    | Yes (enhanced-img)     | Yes           | Yes           | No           | No             | No             | Yes           |
 | Font optimization                    | No     | No                     | Yes           | Yes           | No           | No             | No             | Yes           |
-| i18n routing                         | No     | No                     | Yes           | Yes (module)  | No           | No             | No             | Yes           |
+| i18n routing                         | Yes    | No                     | Yes           | Yes (module)  | No           | No             | No             | Yes           |
 | Content collections / Markdown pages | No     | Via mdsvex             | Via MDX       | Yes (Content) | Via MDX      | Via MDX        | No             | Yes           |
 | Incremental regeneration (ISR)       | No     | Yes (Vercel)           | Yes           | Yes           | Partly       | No             | Partly         | Partly        |
 | WebSockets / realtime                | No     | No (experimental)      | No            | Yes (Nitro)   | Yes (Nitro)  | No             | Partly         | No            |
@@ -168,10 +168,11 @@ Start and Astro.
   would be pages (or layouts) that don't hydrate at all, apart from their
   `lazy` islands. `hydrate: "media"` and hydrating on interaction (with the
   event replayed) are also missing.
-- **i18n.** No locale routing, negotiation or message formatting. The build
-  README lists it under "Maybe". Astro's i18n routing (prefix strategies,
-  fallbacks) is a small, clear model to copy. Message formatting can stay a
-  library choice.
+- **i18n.** `site.i18n` gives locale-prefixed urls, `$page.locale`,
+  localized links, cookie and `Accept-Language` detection, `hreflang` links
+  and per-locale prerendering. Missing next to Astro: fallbacks (showing the
+  default locale's page for a missing translation), per-locale domains and
+  translated slugs. Message formatting is left to a library (Paraglide).
 - **Content and Markdown.** No way to write pages in Markdown, and no typed
   content collections. Astro's content layer (schemas, loaders,
   `getCollection`) is the best design here. Even `+page.md` support would
@@ -346,4 +347,4 @@ Ordered by value for the work, with the earlier items small.
 4. Pages that don't hydrate apart from their `lazy` islands, from Astro, and
    Markdown pages.
 5. Streaming HTML for server `@await`.
-6. CSP nonces and i18n routing as demand appears.
+6. CSP nonces, and i18n fallbacks and domains, as demand appears.

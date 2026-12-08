@@ -1,5 +1,6 @@
 import type ServerLoadEvent from "../types/ServerLoadEvent";
 import { addBaseToPath } from "../site/basePath";
+import { type LocaleSettings, localizePath } from "../site/locale";
 
 /**
  * A runtime sitemap config, set on `site.sitemap`: the endpoint reads urls
@@ -10,7 +11,10 @@ export type SitemapOptions = {
 	path?: string;
 	/** The site origin, e.g. "https://example.com". Overrides `site.origin`. */
 	origin?: string;
-	/** Returns base-free paths for the pages to list, e.g. ["/posts/a"] */
+	/**
+	 * Returns base-free paths for the pages to list, e.g. ["/posts/a"]. When
+	 * the site has locales, each is listed in every locale.
+	 */
 	get: (event: ServerLoadEvent) => string[] | Promise<string[]>;
 };
 
@@ -23,8 +27,12 @@ export async function sitemapResponse(
 	options: SitemapOptions,
 	basePath: string,
 	event: ServerLoadEvent,
+	i18n?: LocaleSettings,
 ): Promise<Response> {
-	const paths = await options.get(event);
+	let paths = await options.get(event);
+	if (i18n) {
+		paths = i18n.locales.flatMap((locale) => paths.map((p) => localizePath(p, locale, i18n)));
+	}
 	const xml = sitemapXml(options.origin ?? "", basePath, paths);
 	return new Response(xml, {
 		headers: { "Content-Type": "application/xml" },

@@ -1,4 +1,5 @@
 import { addBaseToPath, normalizeBasePath } from "../site/basePath.ts";
+import { type LocaleSettings, localizePath, normalizeI18n } from "../site/locale.ts";
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -107,6 +108,20 @@ export async function resolvePrerenderPaths(
 	return result;
 }
 
+/**
+ * The prerender entries for each of the site's locales (`/about`, `/fr/about`,
+ * ...), when it has them.
+ */
+function localizeEntries<T extends { path: string }>(
+	entries: T[],
+	i18n: LocaleSettings | undefined,
+): T[] {
+	if (!i18n) return entries;
+	return i18n.locales.flatMap((locale) =>
+		entries.map((entry) => ({ ...entry, path: localizePath(entry.path, locale, i18n) })),
+	);
+}
+
 function paramsEntriesOf(flag: PrerenderFlag | undefined): Record<string, unknown>[] | undefined {
 	return typeof flag === "object" && flag !== null ? flag.params : undefined;
 }
@@ -153,7 +168,10 @@ export default async function runPrerender(site: Site): Promise<BuildResult> {
 	const isStatic = !!site.adapter.static;
 	const siteFlag = site.prerender ?? (isStatic ? true : undefined);
 	const optedOut: string[] = [];
-	const entries = await resolvePrerenderPaths(routes, siteFlag, optedOut);
+	const entries = localizeEntries(
+		await resolvePrerenderPaths(routes, siteFlag, optedOut),
+		normalizeI18n(site.i18n),
+	);
 	const base = normalizeBasePath(site.basePath);
 	const result: BuildResult = {
 		prerendered: [],

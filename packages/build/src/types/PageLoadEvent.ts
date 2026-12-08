@@ -25,6 +25,11 @@ export default interface PageLoadEvent<
 	 */
 	search: Search;
 	/**
+	 * The page's locale, from its url (e.g. `"fr"` for `/fr/about`), when the
+	 * site has locales (`site.i18n`).
+	 */
+	locale?: string;
+	/**
 	 * Data loaded by the layouts above, accumulated top down. Loads may add to
 	 * it, and the merged result is passed into the page as `$props.data`.
 	 */

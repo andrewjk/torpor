@@ -1,4 +1,4 @@
-import { getBasePath, stripBaseFromUrl } from "../site/basePath.ts";
+import { stripPagePrefix } from "../site/pagePrefix.ts";
 import $page from "../state/$page.ts";
 
 /**
@@ -13,8 +13,9 @@ import $page from "../state/$page.ts";
  * position, undoing the jump.
  */
 export default function isSamePageNavigation(location: Location): boolean {
-	const url = stripBaseFromUrl(new URL(location.href), getBasePath());
+	const stripped = stripPagePrefix(new URL(location.href));
 	// Not under the site's base path: not the page that's showing
-	if (!url) return false;
+	if (!stripped) return false;
+	const { url } = stripped;
 	return url.pathname === $page.url.pathname && url.search === $page.url.search;
 }

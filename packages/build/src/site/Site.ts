@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import type I18nOptions from "../types/I18nOptions";
 import fpath from "node:path";
 import { type Plugin, type UserConfig } from "vite";
 import type Adapter from "../types/Adapter";
@@ -115,6 +116,12 @@ export default class Site {
 	 * gets it added. Server code and markup stay base-free.
 	 */
 	basePath: string = "";
+	/**
+	 * The site's locales, e.g. `{ locales: ["en", "fr"], defaultLocale: "en" }`.
+	 * Every page is served in each locale, at `/fr/about` etc. (see
+	 * `I18nOptions`), with the locale in `$page.locale`.
+	 */
+	i18n?: I18nOptions;
 	/**
 	 * Wraps client-side navigations in the View Transitions API -- where the
 	 * browser supports it -- so pages cross-fade by default and can be
@@ -253,6 +260,7 @@ export default class Site {
 		this.env = other.env;
 		this.middleware = other.middleware;
 		this.basePath = other.basePath;
+		this.i18n = other.i18n;
 		this.viewTransitions = other.viewTransitions;
 		this.prerender = other.prerender;
 		this.sitemap = other.sitemap;

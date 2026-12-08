@@ -4,6 +4,7 @@ import { Plugin } from "vite";
 import type { ResolvedOpenApiOptions } from "../openapi/types";
 import { OPEN_API_STATE_KEY } from "../openapi/plugin";
 import { normalizeBasePath, normalizeOrigin } from "./basePath";
+import { normalizeI18n } from "./locale";
 import Site from "./Site";
 import type ModulePreloads from "../types/ModulePreloads";
 import { SERVER_ROUTE } from "../types/RouteType";
@@ -49,6 +50,7 @@ export default function manifest(
 
 				// Validate here, so bad config fails the build
 				const base = normalizeBasePath(site.basePath);
+				const i18n = normalizeI18n(site.i18n);
 				if (site.sitemap && !site.origin) {
 					throw new Error(
 						`site.sitemap requires site.origin to be set (it is the host of the urls)`,
@@ -131,7 +133,7 @@ setEnvSchema(__site.env);`
 						? `
 import { sitemapResponse } from "@torpor/build/discovery";
 async function __sitemapGet(event) {
-	return await sitemapResponse(__site.sitemap, ${JSON.stringify(base)}, event);
+	return await sitemapResponse(__site.sitemap, ${JSON.stringify(base)}, event, ${JSON.stringify(normalizeI18n(site.i18n) ?? null)} ?? undefined);
 }
 `
 						: "";
@@ -151,6 +153,8 @@ export default {
   base: ${JSON.stringify(base)},
   viewTransitions: ${!!site.viewTransitions},
   staticData: ${!!site.adapter.static},
+  ${i18n ? `i18n: ${JSON.stringify(i18n)},` : ""}
+  ${serverRequest && site.origin ? `origin: ${JSON.stringify(normalizeOrigin(site.origin))},` : ""}
   dev: ${!!dev},
   ${serverRequest && hasMiddleware ? "middleware: __site.middleware ?? []," : ""}
   ${serverRequest && preloads ? `preloads: ${JSON.stringify(preloads)},` : ""}

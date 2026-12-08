@@ -19,7 +19,7 @@ export default function applyProps(
 					}
 				} else {
 					$run(function setAttribute() {
-						el.setAttribute(name, urlAttributeValue(name, value));
+						el.setAttribute(name, urlAttributeValue(name, value, el));
 					});
 				}
 			}

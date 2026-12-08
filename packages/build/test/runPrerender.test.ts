@@ -387,3 +387,64 @@ describe("runPrerender for a static site", () => {
 		await expect(fs.stat(path.join(root, "dist", "client", "~server.json"))).rejects.toThrow();
 	});
 });
+
+describe("runPrerender with i18n", () => {
+	let tmpRoot = "";
+
+	beforeAll(async () => {
+		tmpRoot = await fs.mkdtemp(path.join(tmpdir(), "torpor-build-i18n-test-"));
+	});
+
+	afterAll(async () => {
+		if (tmpRoot) await fs.rm(tmpRoot, { recursive: true, force: true });
+	});
+
+	test("prerenders every page in every locale", async () => {
+		const root = path.join(tmpRoot, "site");
+		await fs.mkdir(path.join(root, "dist", "server"), { recursive: true });
+		await fs.mkdir(path.join(root, "dist", "client", "assets"), { recursive: true });
+		await fs.writeFile(path.join(root, "dist", "client", "assets", "clientEntry-abc.js"), "");
+		await fs.writeFile(
+			path.join(root, "dist", "client", "site.html"),
+			'<html><head></head><body><div id="app"></div></body></html>',
+		);
+		await fs.writeFile(
+			path.join(root, "dist", "server", "serverEntry.js"),
+			`
+			const page = async () => ({ default: { prerender: true } });
+			const route = (path, type, endPoint) => ({ path, handler: { path, type, endPoint } });
+			export const router = {
+				routes: [route("/", ${PAGE_ROUTE}, page), route("/about", ${PAGE_ROUTE}, page)],
+			};
+			export async function load(ev) {
+				const url = new URL(ev.request.url);
+				if (ev.request.headers.get("${DATA_REQUEST_HEADER}")) {
+					return new Response(JSON.stringify({ loads: [{}] }), {
+						headers: { "Content-Type": "application/json" },
+					});
+				}
+				return new Response("<p>" + url.pathname + "</p>", { headers: { "Content-Type": "text/html" } });
+			}
+			`,
+		);
+		const site = new Site();
+		site.root = root;
+		site.i18n = { locales: ["en", "fr"], defaultLocale: "en" };
+
+		const result = await runPrerender(site);
+
+		expect([...result.prerendered].sort()).toEqual(["/", "/about", "/fr", "/fr/about"]);
+		const client = path.join(root, "dist", "client");
+		const files = await Promise.all(
+			["index.html", "about/index.html", "fr/index.html", "fr/about/index.html"].map((f) =>
+				fs.readFile(path.join(client, f), "utf-8").catch(() => undefined),
+			),
+		);
+		expect(files.map((f) => f?.match(/<p>(.*?)<\/p>/)?.[1])).toEqual([
+			"/",
+			"/about",
+			"/fr",
+			"/fr/about",
+		]);
+	});
+});

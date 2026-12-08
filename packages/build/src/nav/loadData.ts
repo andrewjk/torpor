@@ -1,7 +1,7 @@
 import { type DeferredMeta, setAtPath } from "../deferred.ts";
 import { DATA_REUSE_HEADER, DATA_REQUEST_HEADER } from "../dataRequest.ts";
 import { readResponseBody } from "../response/read.ts";
-import { getBasePath } from "../site/basePath";
+import { pagePrefix } from "../site/pagePrefix";
 import type LayoutPath from "../types/LayoutPath";
 import type PageEndPoint from "../types/PageEndPoint";
 import type RouteHandler from "../types/RouteHandler";
@@ -457,7 +457,7 @@ async function requestServerData(
 	// data for the page and all of its layouts (the query can't change it)
 	const url = new URL(
 		document.location.origin +
-			getBasePath() +
+			pagePrefix() +
 			path.replace(/\/$/, "") +
 			(client.staticData ? "/~server.json" : "/~server"),
 	);
@@ -723,7 +723,7 @@ function mergeClientLoad(result: ClientLoadResult, data: Record<string, any>): C
 }
 
 function clientLocation(path: string): string {
-	return document.location.origin + getBasePath() + path;
+	return document.location.origin + pagePrefix() + path;
 }
 
 function isRedirect(response: Response): boolean {

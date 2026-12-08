@@ -37,6 +37,8 @@ npm run dev
 - **Output:** prerendering, cache headers, a base path, page size budgets,
   sitemaps and SEO helpers (`@torpor/build/discovery`), and validated
   environment variables (`@torpor/build/env`)
+- **i18n:** locale urls (`/fr/about`) from `site.i18n`, with `$page.locale`,
+  localized links, locale detection and `hreflang` links
 - **Page state:** `$page` (`let { $page } = $context`), with the url, status,
   search params, form result, flash message, error and page meta
 - **Adapters** for deployment targets:

@@ -48,6 +48,11 @@ export default interface ServerLoadEvent<
 	 * file; type it with `PageSearch<typeof endpoint>`.
 	 */
 	search: Record<string, any>;
+	/**
+	 * The page's locale, from its url (e.g. `"fr"` for `/fr/about`), when the
+	 * site has locales (`site.i18n`).
+	 */
+	locale?: string;
 	// TODO: Maybe we should find a better name for the data that is set set in
 	// pages, and just call this data?
 	/**

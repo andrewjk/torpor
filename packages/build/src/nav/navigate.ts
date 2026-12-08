@@ -3,7 +3,8 @@ import { type Component, type SlotRender } from "@torpor/view";
 import { mount, unmount } from "@torpor/view";
 import $page from "../state/$page";
 import client from "../state/client";
-import { getBasePath, stripBaseFromUrl } from "../site/basePath";
+import { localePrefix } from "../site/locale";
+import { stripPagePrefix } from "../site/pagePrefix";
 import findErrorRoute from "../site/findErrorRoute";
 import type LayoutPath from "../types/LayoutPath";
 import type PageEndPoint from "../types/PageEndPoint";
@@ -69,7 +70,7 @@ export default function navigate(
 ): Promise<NavigationResult> {
 	const navigation: PageNavigation = {
 		from: withHydration ? null : $page.url,
-		to: stripBaseFromUrl(rawUrl, getBasePath()) ?? rawUrl,
+		to: stripPagePrefix(rawUrl)?.url ?? rawUrl,
 		type,
 	};
 	if (!withHydration) {
@@ -167,10 +168,35 @@ async function renderNavigation(
 		return { type: "failed" };
 	}
 
-	// The base path is stripped before matching (routes are base-free), but
-	// kept in browser state: the caller pushes the original URL. When the
-	// url doesn't carry the base there will be no matching route anyway
-	const url = stripBaseFromUrl(rawUrl, getBasePath()) ?? rawUrl;
+	// The base path (and the locale) are stripped before matching (routes are
+	// base-free), but kept in browser state: the caller pushes the original
+	// URL. When the url doesn't carry the base there will be no matching
+	// route anyway
+	const stripped = stripPagePrefix(rawUrl);
+	const url = stripped?.url ?? rawUrl;
+	const { i18n } = client;
+	if (i18n && stripped) {
+		// A locale-free path from code (`load("/about")`) stays in the page's
+		// locale; a link without one is in the default locale
+		const locale =
+			stripped.locale ??
+			(navigation.type === "goto"
+				? client.locale
+				: i18n.prefixDefaultLocale
+					? undefined
+					: i18n.defaultLocale);
+		// Another locale is another document (its links and cached templates
+		// are in its own locale), as is a url the server redirects (one with
+		// the default locale's prefix, or without one when every locale has
+		// one)
+		if (
+			locale === undefined ||
+			locale !== client.locale ||
+			(stripped.locale !== undefined && localePrefix(stripped.locale, i18n) === "")
+		) {
+			return { type: "server-only" };
+		}
+	}
 	const path = url.pathname;
 	const query = url.searchParams;
 
@@ -573,7 +599,7 @@ async function renderNavigation(
 			// Scroll back to the top when moving to a different page; keep the
 			// scroll position for same-page navigations (query changes,
 			// re-renders after form actions)
-			const current = stripBaseFromUrl(new URL(document.location.href), getBasePath())?.pathname;
+			const current = stripPagePrefix(new URL(document.location.href))?.url.pathname;
 			if (current !== path) {
 				window.scrollTo(0, 0);
 			}

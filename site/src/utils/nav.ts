@@ -95,6 +95,7 @@ export const BUILD_LINKS: ReadonlyArray<SidebarLink> = [
 	{ label: "Caching", href: "/build/caching" },
 	{ label: "Navigation", href: "/build/navigation" },
 	{ label: "Prerendering", href: "/build/prerendering" },
+	{ label: "i18n", href: "/build/i18n" },
 	{ label: "Discovery", href: "/build/discovery" },
 ];
 

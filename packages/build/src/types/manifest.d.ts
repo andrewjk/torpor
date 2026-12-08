@@ -1,4 +1,5 @@
 import type MiddlewareFunction from "../server/types/MiddlewareFunction";
+import type { LocaleSettings } from "../site/locale";
 import type ManifestRoute from "./ManifestRoute";
 import type ModulePreloads from "./ModulePreloads";
 
@@ -7,6 +8,10 @@ declare const manifest: {
 	viewTransitions?: boolean;
 	/** Whether page data is read from prerendered `~server.json` files */
 	staticData?: boolean;
+	/** The site's locales (`site.i18n`), normalized */
+	i18n?: LocaleSettings;
+	/** The site's origin (`site.origin`), for server builds */
+	origin?: string;
 	middleware?: MiddlewareFunction[];
 	routes: ManifestRoute[];
 	/** The client chunks each page needs (production server builds only). */

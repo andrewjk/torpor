@@ -356,3 +356,23 @@ client can't do that yet: `clientEntry.ts` always starts with
 navigation when `#app` is empty, plus the adapter writing the template with an
 empty body as the fallback file. Client loads would work; server loads would
 still need a server.
+
+## i18n gaps (`site.i18n`)
+
+- `load("/fr/x")` from an English page returns false: switching locale needs a
+  document load, and `load()` has no document fallback. Use a link, or
+  `location.href`.
+- The error page is prerendered once (`404.html`), in the default locale, not
+  per locale.
+- On a static host there's no root redirect, so `detect` and
+  `prefixDefaultLocale` do nothing for `/`.
+- Not built: fallbacks to the default locale's page, per-locale domains,
+  translated slugs.
+
+## Failing tests not related to i18n (seen 2026-12-08)
+
+- `packages/create-build/template/src/views/Counter.test.ts`: can't resolve
+  `@torpor/testing` from the template folder.
+- `packages/embed/test/integrations.test.ts` "records the modules an embed
+  imports, with local bindings": EmbedCompileError, `SlotRender` declared
+  twice.

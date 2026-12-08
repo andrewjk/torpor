@@ -114,3 +114,21 @@ describe("normalizeOrigin", () => {
 		expect(() => normalizeBasePath("app")).toThrow();
 	});
 });
+
+describe("sitemapResponse with i18n", () => {
+	test("lists every page in every locale", async () => {
+		const res = await sitemapResponse(
+			{ origin: "https://example.com", get: async () => ["/", "/about"] },
+			"",
+			{} as never,
+			{ locales: ["en", "fr"], defaultLocale: "en", prefixDefaultLocale: false, detect: false },
+		);
+		const locs = [...(await res.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+		expect(locs).toEqual([
+			"https://example.com/",
+			"https://example.com/about",
+			"https://example.com/fr",
+			"https://example.com/fr/about",
+		]);
+	});
+});

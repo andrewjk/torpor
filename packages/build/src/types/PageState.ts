@@ -18,6 +18,11 @@ export default interface PageState {
 	 */
 	search?: Record<string, any>;
 	/**
+	 * The page's locale, from its url (e.g. `"fr"` for `/fr/about`), when the
+	 * site has locales (`site.i18n`). The url (`$page.url`) has it taken out.
+	 */
+	locale?: string;
+	/**
 	 * Static data the page declares for its layouts, from `meta` on the
 	 * page's endpoint (`+page.ts`), e.g. `meta: { bare: true }`. Replaced on
 	 * every navigation, so a layout can branch on it (`$page.meta.bare`)

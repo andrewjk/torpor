@@ -1,5 +1,6 @@
 import type ServerEvent from "../server/ServerEvent";
 import type ModulePreloads from "../types/ModulePreloads";
+import type { LocaleSettings } from "./locale";
 
 /**
  * The base path of the site handling a request.
@@ -22,6 +23,28 @@ export function setRequestBase(ev: ServerEvent, base: string): void {
 /** The base path of the site handling `ev` ("" when unset). */
 export function requestBase(ev: ServerEvent): string {
 	return bases.get(ev) ?? "";
+}
+
+/** The locale of a request, for sites with locales. */
+export type RequestLocale = {
+	locale: string;
+	i18n: LocaleSettings;
+	/** The site's origin, for the hreflang links to the page in each locale */
+	origin: string | undefined;
+	/** Puts the request's locale into a base-free path (see `localizePath`) */
+	localize: (path: string) => string;
+};
+
+const locales = new WeakMap<ServerEvent, RequestLocale>();
+
+/** Records the locale of a request, when the site has locales. */
+export function setRequestLocale(ev: ServerEvent, value: RequestLocale): void {
+	locales.set(ev, value);
+}
+
+/** The locale of a request, when the site has locales. */
+export function requestLocale(ev: ServerEvent): RequestLocale | undefined {
+	return locales.get(ev);
 }
 
 const preloads = new WeakMap<ServerEvent, ModulePreloads>();

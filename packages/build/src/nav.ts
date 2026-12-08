@@ -2,6 +2,7 @@ import makeApi from "./nav/api";
 import { afterNavigate, beforeNavigate } from "./nav/lifecycle";
 import invalidate from "./nav/invalidate";
 import load from "./nav/load";
+import localeUrl from "./nav/localeUrl";
 import reload from "./nav/reload";
 import route from "./nav/route";
 import setSearch, { searchString } from "./nav/search";
@@ -20,6 +21,7 @@ export {
 	load,
 	reload,
 	route,
+	localeUrl,
 	setSearch,
 	searchString,
 	invalidate,
