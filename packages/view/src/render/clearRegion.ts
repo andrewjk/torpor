@@ -1,9 +1,23 @@
 import devContext from "../dev/devContext";
 import type Region from "../types/Region";
+import context from "./context";
 
-export default function clearRegion(region: Region): void {
+/**
+ * Clears a region: releases it and its child regions (running their effect
+ * cleanups) and removes its nodes, after any animations in it have finished.
+ *
+ * @param region The region to clear
+ * @param exits Whether to play the exit transitions of the region's own
+ *   elements first: when an `@if`/`@for` block removes it, but not when an
+ *   ancestor is removed, or the app is unmounted or navigated away from
+ */
+export default function clearRegion(region: Region, exits = false): void {
 	// DEV:
 	devContext.onRegionCleared(region);
+
+	// Exit transitions are waited for, as they are; the animations below that
+	// were already running (enter transitions) are reversed
+	const exitAnimations = exits ? startExits(region) : null;
 
 	// Clear child regions and collect animations that take place within this
 	// region and its children
@@ -31,13 +45,20 @@ export default function clearRegion(region: Region): void {
 	}
 
 	// Wait for animations, if any, then clear the region's nodes
-	if (animations !== undefined) {
-		animations.forEach((a) => {
-			a.reverse();
-			a.play();
-		});
+	if (animations !== undefined || exitAnimations !== null) {
+		const waitFor: Animation[] = [];
+		if (animations !== undefined) {
+			for (const a of animations) {
+				a.reverse();
+				a.play();
+				waitFor.push(a);
+			}
+		}
+		if (exitAnimations !== null) {
+			waitFor.push(...exitAnimations);
+		}
 		// eslint-disable-next-line no-floating-promises
-		Promise.all(animations.map((a) => a.finished)).then(() => clearNodes(region));
+		Promise.all(waitFor.map((a) => a.finished)).then(() => clearNodes(region));
 	} else {
 		clearNodes(region);
 	}
@@ -123,6 +144,7 @@ function releaseRegion(region: Region) {
 	region.previousRegion = null;
 	region.nextRegion = null;
 	region.animations = null;
+	region.exits = undefined;
 	// Detach any error boundary: the region (and the effects that could
 	// route errors to it) is being released, and its boundary effect is
 	// destroyed with its owning region
@@ -189,4 +211,61 @@ function releaseRegion(region: Region) {
 		}
 	}
 	region.effects.length = 0;
+}
+
+/**
+ * Starts the exit transitions of a region's own elements, and returns their
+ * animations (or null if there are none). Elements of child regions that only
+ * group a component's content (`transparent`) are the region's own; those of
+ * nested `@if`/`@for` blocks aren't.
+ */
+function startExits(region: Region): Animation[] | null {
+	// `animate` adds the animations it starts to the active region's
+	const collector = { animations: null } as Region;
+	const savedRegion = context.activeRegion;
+	context.activeRegion = collector;
+	runExits(region);
+	// Whether the latest region at each depth is the cleared region, or a
+	// transparent region within it
+	const own: boolean[] = [];
+	own[region.depth] = true;
+	let child = region.nextRegion;
+	while (child !== null && child.depth > region.depth) {
+		const isOwn = own[child.depth - 1] === true;
+		if (isOwn) {
+			runExits(child);
+		}
+		own[child.depth] = isOwn && child.transparent === true;
+		child = child.nextRegion;
+	}
+	context.activeRegion = savedRegion;
+	return collector.animations !== null ? Array.from(collector.animations) : null;
+}
+
+function runExits(region: Region): void {
+	const exits = region.exits;
+	if (exits === undefined) return;
+	region.exits = undefined;
+	for (const exit of exits) {
+		if (!exit.el.isConnected) continue;
+		// An element that is still running its enter transition reverses it
+		// (with the region's other animations), which is smoother than
+		// starting the exit from the end. One that finished drops it, so that
+		// its exit isn't fighting the enter's held end state
+		let entering = false;
+		if (region.animations !== null) {
+			for (const a of region.animations) {
+				if ((a.effect as KeyframeEffect | null)?.target !== exit.el) continue;
+				if (a.playState === "running") {
+					entering = true;
+				} else {
+					a.cancel();
+					region.animations.delete(a);
+				}
+			}
+		}
+		if (!entering) {
+			exit.start();
+		}
+	}
 }

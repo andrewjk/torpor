@@ -14,23 +14,25 @@ import context from "./context";
  * `context.runAnimations`, which stays null until `addAnimation` installs it.
  */
 export default function runAnimations(): void {
-	// Set the active region for each animation so it will get attached to
-	// the right one and set it back afterwards
-	// Don't await animations
 	for (let animation of context.stashedAnimations) {
-		context.activeRegion = animation.region;
-		$run(function runMountSideEffectsAnimation() {
-			if (animation.in !== undefined) {
-				// eslint-disable-next-line no-floating-promises
-				animate(animation.el, true, animation.in.keyframes, animation.in.options);
-			}
-			if (animation.out !== undefined) {
-				return () => {
-					// eslint-disable-next-line no-floating-promises
-					animate(animation.el, false, animation.out!.keyframes, animation.out!.options);
-				};
-			}
-		});
+		if (animation.in !== undefined) {
+			context.activeRegion = animation.region;
+			$run(function runMountSideEffectsAnimation() {
+				void animate(animation.el, true, animation.in!.keyframes, animation.in!.options);
+			});
+		}
+		if (animation.out !== undefined) {
+			// Started by `clearRegion` when the block the element is in is
+			// removed, before its nodes are, which waits for it to finish
+			const el = animation.el;
+			const out = animation.out;
+			(animation.region.exits ??= []).push({
+				el,
+				start: () => {
+					void animate(el, false, out.keyframes, out.options);
+				},
+			});
+		}
 	}
 	context.stashedAnimations.length = 0;
 }

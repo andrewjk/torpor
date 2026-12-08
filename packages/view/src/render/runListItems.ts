@@ -121,7 +121,7 @@ export default function runListItems(
 	const playMoves = measureMoves !== null && oldItems.length > 0 ? measureMoves(oldItems) : null;
 	const newItems = reconcile(region, parent, anchor, oldItems, newSpecs, create, update, noWatch);
 	if (playMoves !== null) {
-		playMoves();
+		playMoves(newItems);
 	}
 	return newItems;
 }
@@ -253,7 +253,7 @@ function reconcile(
 	// 3. New middle exhausted → clear remaining old middle (common: truncate / remove).
 	else if (newStart > newEnd) {
 		for (let i = oldStart; i <= oldEnd; i++) {
-			clearRegion(oldItems[i]!);
+			clearRegion(oldItems[i]!, true);
 		}
 	}
 	// 4. Messy middle — LIS-based reconciliation (moves + mounts + clears).
@@ -281,7 +281,7 @@ function reconcile(
 			const lastOld = oldItems[oldEnd];
 			let before = (lastOld?.endNode?.nextSibling ?? anchor) as Node | null;
 			for (let i = oldEnd; i >= oldStart; i--) {
-				clearRegion(oldItems[i]!);
+				clearRegion(oldItems[i]!, true);
 			}
 			for (let i = newStart; i <= newEnd; i++) {
 				newItems[i] = mountSpec(newSpecs[i]!, region, before, anchor, create, noWatch);
@@ -306,7 +306,7 @@ function reconcile(
 					}
 					newItems[newIdx] = oldItem;
 				} else {
-					clearRegion(oldItem);
+					clearRegion(oldItem, true);
 				}
 			}
 

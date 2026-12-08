@@ -82,7 +82,7 @@ export default function runControlBranch(
 		return null;
 	}
 	if (!firstRender && region.nextRegion !== null && region.nextRegion.depth > region.depth) {
-		clearRegion(region.nextRegion);
+		clearRegion(region.nextRegion, true);
 	}
 
 	return pushBranchRegion(region, name);

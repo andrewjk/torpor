@@ -105,16 +105,8 @@ import { fade, slide } from "@torpor/ui/motion"
 `}
 		/>
 		<p>
-			An item that leaves with a <code>transition</code> keeps its place until its
-			animation ends, and the items after it jump up when it's removed. A leave transition
-			that collapses the item, like <code>grow</code>, moves them up smoothly instead:
+			An item that leaves with a <code>transition</code> is taken out of the layout at its
+			current place while its animation plays, so the items after it move up straight away.
 		</p>
-		<CodePreview
-			code={`
-import { grow } from "@torpor/ui/motion"
-
-<li transition-move transition={(e) => grow(e)}>...</li>
-`}
-		/>
 	}
 }

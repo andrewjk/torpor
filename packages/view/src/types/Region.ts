@@ -53,4 +53,19 @@ export default interface Region {
 	 * layouts into, which the layout engine holds on to (see `t_hmr_apply`)
 	 */
 	layoutSlot?: boolean;
+
+	/**
+	 * Starts the exit transitions (`transition`, `transition-out`) of the
+	 * region's elements. Run by `clearRegion` when the `@if`/`@for` block the
+	 * elements are in is removed, which then waits for them before removing
+	 * the nodes
+	 */
+	exits?: { el: HTMLElement; start: () => void }[];
+
+	/**
+	 * Set on regions that only group a component's content (a dev build's
+	 * hot-reload wrapper), whose elements count as part of the region they're
+	 * in for exit transitions
+	 */
+	transparent?: boolean;
 }

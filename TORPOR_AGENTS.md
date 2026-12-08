@@ -797,10 +797,15 @@ raw keyframes; see `@torpor/ui/motion` (`fade`, `grow`, `slide`, `measure`):
 <div transition={fade, { duration: 2000 }}>Hello 2</div>
 ```
 
+A leave transition holds the `@if` branch or `@for` item in the DOM until it
+finishes. Exits are local: only elements of the block being removed play
+theirs, not those of nested blocks, and nothing plays on unmount.
+
 `transition-move` on an element in a keyed `@for` item animates it from its old
 position to its new one when items are reordered, added or removed (FLIP; the
 translate is added to the element's own transform). Bare, a duration in ms, or
-Web Animations API options; not rendered as an attribute:
+Web Animations API options; a leaving item is positioned absolutely while it
+leaves, so the others move straight away; not rendered as an attribute:
 
 ```torp
 @for (let todo of $state.todos) {

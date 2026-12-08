@@ -58,6 +58,7 @@ export function t_hmr_wrap(id: string, component: Component): Component {
 		current: component,
 		wrapper: (props, $context, slots, parent, anchor) => {
 			const region = newRegion(devContext.enabled ? `HMR ${id}` : undefined);
+			region.transparent = true;
 			const oldRegion = pushRegion(region, true);
 			const instance: HmrInstance = { props, context: $context, slots, region, states: [] };
 			renderInstance(record, instance, parent, anchor, undefined);
@@ -193,6 +194,7 @@ function rerenderInstance(record: HmrRecord, instance: HmrInstance): boolean {
 	};
 	try {
 		const newInstanceRegion = newRegion(region.name);
+		newInstanceRegion.transparent = true;
 		const previous = regionPlacePrevious(place);
 		if (previous === null) return false;
 		context.activeRegion = place.owner ?? previous;

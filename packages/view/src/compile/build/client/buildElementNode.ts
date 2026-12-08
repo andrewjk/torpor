@@ -629,7 +629,7 @@ function buildTransitionAttribute(
 			return;
 		} else {
 			b.append(`const ${exitVarName} = (${value})(${varName});`);
-			b.append(`t_animate(${varName}, null, ${entryVarName});`);
+			b.append(`t_animate(${varName}, undefined, ${exitVarName});`);
 		}
 	} else {
 		// TODO: Add an error

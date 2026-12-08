@@ -154,10 +154,10 @@ export default interface Context {
 	/**
 	 * Measures a keyed list's items that animate moves (`transition-move`)
 	 * before it is reconciled, and returns a function that animates them to
-	 * where they end up. Installed by `animateMove` on first use (null until
+	 * where they end up, given the list's new items. Installed by `animateMove` on first use (null until
 	 * then), so that apps which never use `transition-move` don't bundle it.
 	 */
-	measureMoves: ((items: ListItem[]) => (() => void) | null) | null;
+	measureMoves: ((items: ListItem[]) => ((newItems: ListItem[]) => void) | null) | null;
 
 	/** The node that is actively being hydrated. */
 	hydrationNode: ChildNode | null;
