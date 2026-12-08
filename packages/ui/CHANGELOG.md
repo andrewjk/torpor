@@ -1,5 +1,11 @@
 # @torpor/ui
 
+## 1.5.11
+
+<sub>2026-12-08</sub>
+
+- _(patch)_ Updated dependency `@torpor/unplugin` v1.3.0
+
 ## 1.5.10
 
 <sub>2026-12-07</sub>

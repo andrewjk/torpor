@@ -1,5 +1,12 @@
 # @torpor/unplugin
 
+## 1.3.0
+
+<sub>2026-12-08</sub>
+
+- _(minor)_ Feat: swap edited components in place under Vite's dev server instead of reloading the page
+- _(patch)_ Fix: npm install failed in projects that alias vite to the Vite+ core, as @torpor/create-build does
+
 ## 1.2.22
 
 <sub>2026-12-07</sub>

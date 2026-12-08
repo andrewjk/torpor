@@ -1,5 +1,11 @@
 # @torpor/build
 
+## 1.12.12
+
+<sub>2026-12-08</sub>
+
+- _(patch)_ Updated dependency `@torpor/unplugin` v1.3.0
+
 ## 1.12.11
 
 <sub>2026-12-07</sub>

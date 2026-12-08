@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/testing",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "Render torpor components in tests, and query them with Testing Library",
 	"keywords": [
 		"torpor",
@@ -41,7 +41,7 @@
 		"@testing-library/dom": "^10.4.2"
 	},
 	"peerDependencies": {
-		"@torpor/view": ">=1.8.0",
+		"@torpor/view": ">=1.9.0",
 		"vitest": "*",
 		"vite-plus": "*"
 	},

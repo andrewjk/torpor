@@ -1,5 +1,12 @@
 # @torpor/create-build
 
+## 1.1.0
+
+<sub>2026-12-08</sub>
+
+- _(minor)_ Feat: set up component tests in the template, with @torpor/testing and Vite+
+- _(patch)_ Fix: the template's check script crashed in the type-aware linter
+
 ## 1.0.2
 
 <sub>2026-11-23</sub>

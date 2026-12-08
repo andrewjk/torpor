@@ -1,5 +1,16 @@
 # @torpor/view
 
+## 1.9.0
+
+<sub>2026-12-08</sub>
+
+- _(minor)_ Feat: hot-reload edited components in place, keeping their $watch state
+- _(minor)_ Feat: transition-move animates keyed @for items to their new places when they move
+- _(minor)_ Feat: defineCustomElement registers a component as a custom element for non-Torpor pages
+- _(minor)_ Feat: capitalized top-level consts, like a lazy component, can be used as component tags
+- _(minor)_ Feat: lazy() makes a code-split component that loads on first render, with preload()
+- _(patch)_ Fix: leave transitions play before @if/@for content is removed, and lone transition-out works
+
 ## 1.8.1
 
 <sub>2026-12-07</sub>
