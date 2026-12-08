@@ -17,6 +17,21 @@ export type InvalidateMatch = string | ((url: URL) => boolean);
  * @param match The urls to invalidate, without the site's base path
  */
 export default async function invalidate(match?: InvalidateMatch): Promise<boolean> {
+	const matches = clearCachedData(match);
+	const current = new URL(document.location.href);
+	if (matches(stripPagePrefix(current)?.url ?? current)) {
+		return await reload();
+	}
+	return false;
+}
+
+/**
+ * Clears the cached and prefetched data of the pages that match, without
+ * reloading. Returns the matcher, for checking the current page.
+ *
+ * @param match The urls to clear, without the site's base path
+ */
+export function clearCachedData(match?: InvalidateMatch): (url: URL) => boolean {
 	const origin = document.location.origin;
 	const matches = (url: URL): boolean => {
 		if (match === undefined) return true;
@@ -36,10 +51,5 @@ export default async function invalidate(match?: InvalidateMatch): Promise<boole
 		const url = new URL(key, origin);
 		if (matches(stripPagePrefix(url)?.url ?? url)) delete client.prefetchedData[key];
 	}
-
-	const current = new URL(document.location.href);
-	if (matches(stripPagePrefix(current)?.url ?? current)) {
-		return await reload();
-	}
-	return false;
+	return matches;
 }

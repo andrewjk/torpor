@@ -1,5 +1,10 @@
 import { type ServerComponent, type ServerSlotRender } from "@torpor/view/ssr";
-import { DATA_REUSE_HEADER, DATA_REQUEST_HEADER } from "../dataRequest.ts";
+import {
+	DATA_REUSE_HEADER,
+	DATA_REQUEST_HEADER,
+	REFRESH_HEADER,
+	REFRESHED_HEADER,
+} from "../dataRequest.ts";
 import { type DeferredMeta, jsonForScript, splitDeferred } from "../deferred.ts";
 import formDataToRecord from "../form/formDataToRecord.ts";
 import badRequest from "../response/badRequest.ts";
@@ -218,6 +223,22 @@ export function createServerLoad(
 		}
 		const path = url.pathname;
 		const query = url.searchParams;
+
+		// Loads the server data of the page a client action asked to refresh
+		// (see `REFRESH_HEADER`), as a data request for it would
+		const refresh = async (refreshPath: string): Promise<Response | undefined> => {
+			const pageUrl = new URL(refreshPath, url);
+			if (pageUrl.origin !== url.origin) return;
+			const pageRoute = router.match(pageUrl.pathname, pageUrl.searchParams);
+			if (!pageRoute) return;
+			return await loadPageData(
+				ev,
+				pageUrl,
+				pageRoute.handler,
+				pageRoute.params ?? {},
+				reusedLayoutPaths(ev),
+			);
+		};
 		// A HEAD request is routed like a GET, so it gets the same status and
 		// headers; `load` drops the body
 		const method = ev.request.method === "HEAD" ? "GET" : ev.request.method;
@@ -322,7 +343,7 @@ export function createServerLoad(
 								ev,
 								url,
 								template,
-								await runAction(ev, url, handler, serverEndPoint, params, query, template),
+								await runAction(ev, url, handler, serverEndPoint, params, query, template, refresh),
 								true,
 							);
 						}
@@ -340,7 +361,7 @@ export function createServerLoad(
 								ev,
 								url,
 								template,
-								await runAction(ev, url, handler, serverEndPoint, params, query, template),
+								await runAction(ev, url, handler, serverEndPoint, params, query, template, refresh),
 								true,
 							);
 						}
@@ -1417,6 +1438,7 @@ async function runAction(
 	params: Record<string, any>,
 	query: URLSearchParams,
 	template: string | undefined,
+	refresh?: (refreshPath: string) => Promise<Response | undefined>,
 ) {
 	// The action name rides in the query, so look for a `?/name` key rather
 	// than taking the first key -- the url may carry ordinary load query
@@ -1507,6 +1529,14 @@ async function runAction(
 					// (Not empty, as some servers and proxies drop empty headers)
 					result.headers.set("X-Torpor-Form-Redirect", "1");
 					result.headers.set("Location", location);
+					return result;
+				}
+
+				// Send the refreshed page's data back with the result, so the
+				// client doesn't have to ask for it
+				const refreshPath = ev.request.headers.get(REFRESH_HEADER);
+				if (refreshPath && refresh) {
+					return (await withRefreshedData(result, refreshPath, refresh)) ?? result;
 				}
 
 				return result;
@@ -1552,6 +1582,52 @@ async function runAction(
 	}
 
 	return notFound();
+}
+
+/**
+ * Combines a successful client action's result with the server data of the
+ * page it asked to refresh: `{ form, data }`, with the action's status and
+ * headers (cookies included). Returns undefined to send the result as it is:
+ * when the action failed or sent a file, or the refresh can't be sent in one
+ * response (a load redirected or failed, or the data has deferred values that
+ * stream), the client asks for the data separately, as before.
+ */
+async function withRefreshedData(
+	result: Response,
+	refreshPath: string,
+	refresh: (refreshPath: string) => Promise<Response | undefined>,
+): Promise<Response | undefined> {
+	if (result.status < 200 || result.status > 299 || result.headers.has("Content-Disposition")) {
+		return;
+	}
+	let data: Response | undefined;
+	try {
+		data = await refresh(refreshPath);
+	} catch (error) {
+		// The separate data request will render the error, as it would have
+		console.error("Refreshing the page's data after an action failed", error);
+		return;
+	}
+	if (!data?.ok || !data.headers.get("Content-Type")?.includes("application/json")) {
+		return;
+	}
+	let form: unknown;
+	if (result.headers.get("Content-Type")?.includes("application/json")) {
+		try {
+			form = await result.clone().json();
+		} catch {
+			// Not actually json: send the result as it is
+			return;
+		}
+	}
+	const headers = new Headers(result.headers);
+	headers.set("Content-Type", "application/json");
+	headers.delete("Content-Length");
+	headers.set(REFRESHED_HEADER, "1");
+	return new Response(JSON.stringify({ form, data: await data.json() }), {
+		status: result.status,
+		headers,
+	});
 }
 
 /**

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { DATA_REUSE_HEADER, REFRESH_HEADER, REFRESHED_HEADER } from "../src/dataRequest";
 import navigate from "../src/nav/navigate";
 import { action, command, query } from "../src/nav/serverCalls";
 import { normalizeI18n } from "../src/site/locale";
@@ -22,6 +23,8 @@ afterEach(() => {
 	navigateMock.mockReset();
 	client.i18n = undefined;
 	client.locale = undefined;
+	client.layoutStack = [];
+	client.prefetchedServerData = {};
 });
 
 const jsonResponse = (body: unknown, status = 200) =>
@@ -99,6 +102,43 @@ describe("action", () => {
 		await action<PageServerEndPoint>("/posts").default();
 		expect(client.loadCache.size).toBe(0);
 		expect(navigateMock).toHaveBeenCalledTimes(1);
+	});
+
+	test("asks for the current page's data, and keeps what comes back for the reload", async () => {
+		window.history.replaceState(null, "", "/todos?filter=all");
+		client.layoutStack = [{ path: "/_layout", data: {}, reuse: true, slotRegion: null }];
+		fetchMock.mockResolvedValue(
+			new Response(
+				JSON.stringify({ form: { added: true }, data: { loads: [null, { count: 1 }] } }),
+				{
+					status: 200,
+					headers: { "Content-Type": "application/json", [REFRESHED_HEADER]: "1" },
+				},
+			),
+		);
+		let primed: unknown;
+		navigateMock.mockImplementation(async () => {
+			// What the reload's data request will find, instead of fetching
+			primed = client.prefetchedServerData["/todos?filter=all"];
+			return { type: "rendered" };
+		});
+
+		const result = await action<PageServerEndPoint>("/todos").add();
+
+		const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>;
+		expect(headers[REFRESH_HEADER]).toBe("/todos?filter=all");
+		expect(headers[DATA_REUSE_HEADER]).toBe('["/_layout"]');
+		expect(result).toEqual({ ok: true, status: 200, data: { added: true } });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(primed).toEqual({ loads: [null, { count: 1 }] });
+		window.history.replaceState(null, "", "/");
+	});
+
+	test("doesn't ask for the page's data with refresh: false", async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+		await action<PageServerEndPoint>("/posts").save({ refresh: false });
+		const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>;
+		expect(headers[REFRESH_HEADER]).toBeUndefined();
 	});
 
 	test("doesn't reload with refresh: false", async () => {

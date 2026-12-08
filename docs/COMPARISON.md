@@ -239,8 +239,10 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   twice.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called
-  from code with `action`. After an action, the client re-runs the page's
-  loads with a second request.
+  from code with `action`. A successful action's response carries the
+  page's refreshed server data, so the page re-renders without a second
+  request (single-flight). Loads that stream deferred values still take a
+  second request.
 - **Server-only imports blocked:** a client import of a `.server` or
   `~server` file fails the build.
 
@@ -268,9 +270,10 @@ job.
 - **Typed action forms.** A page's `actions` map is keyed by string, so an
   action's schema doesn't type its event, and `action` takes loosely typed
   form values.
-- **Single-flight mutations.** A mutation's response carries the refreshed
-  data for the queries on the page, saving the second request Torpor's form
-  actions make. SvelteKit and SolidStart both do this.
+- **Refreshing chosen queries.** Torpor's single-flight refresh covers the
+  page's loads. SvelteKit and SolidStart can also name the queries a
+  mutation refreshes, which needs cached queries first. A `command` doesn't
+  refresh anything in the same response.
 - **Batching.** SvelteKit's `query.batch` turns many calls in one tick (one
   per list row, say) into one request. That solves the N+1 problem that
   calling the server from components otherwise creates.
@@ -288,8 +291,9 @@ job.
 
 Build on the calls rather than adding a second system:
 
-- **Refreshing:** an action or command can name the queries to refresh, and
-  their new data comes back in the same response.
+- **Refreshing:** once queries are cached, an action or command can name
+  the ones to refresh, and their new data comes back in the same response,
+  as the page's loads already do.
 - **Transport:** the existing data-request and streaming code, so a query can
   return deferred promises.
 - **Forms:** an action's pending state and field issues are exposed through
@@ -361,8 +365,9 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Single-flight refreshes, cached queries and pending state around the
-   typed server calls (Part 3). Bigger, but the most-compared feature.
+1. Cached queries and pending state around the typed server calls, then
+   refreshing chosen queries (Part 3). Bigger, but the most-compared
+   feature.
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.

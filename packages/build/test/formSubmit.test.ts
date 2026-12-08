@@ -189,3 +189,30 @@ test("a submit clears every page's cached data", async () => {
 
 	expect(client.loadCache.size).toBe(0);
 });
+
+test("a submit asks for the page's data, and the re-render uses what comes back", async () => {
+	const { default: client } = await import("../src/state/client");
+	const { default: $page } = await import("../src/state/$page");
+	const { REFRESH_HEADER, REFRESHED_HEADER } = await import("../src/dataRequest");
+	window.history.replaceState(null, "", "/posts");
+	fetchMock.mockResolvedValue(
+		new Response(JSON.stringify({ form: { saved: true }, data: { loads: [{ count: 2 }] } }), {
+			status: 200,
+			headers: { "Content-Type": "application/json", [REFRESHED_HEADER]: "1" },
+		}),
+	);
+	let primed: unknown;
+	navigateMock.mockImplementation(async () => {
+		primed = client.prefetchedServerData["/posts"];
+		return { type: "rendered" };
+	});
+
+	await submit();
+
+	const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+	expect((options.headers as Record<string, string>)[REFRESH_HEADER]).toBe("/posts");
+	expect($page.form).toEqual({ saved: true });
+	expect(primed).toEqual({ loads: [{ count: 2 }] });
+	expect(fetchMock).toHaveBeenCalledTimes(1);
+	window.history.replaceState(null, "", "/");
+});

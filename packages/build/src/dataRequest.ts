@@ -21,3 +21,20 @@ export const DATA_REQUEST_HEADER = "X-Torpor-Data";
  * in `loads` is `null`), avoiding redundant work and repeated side effects.
  */
 export const DATA_REUSE_HEADER = "X-Torpor-Reuse";
+
+/**
+ * Set on a client action request (from `<Form>` or `action`) to the url of the
+ * page to refresh afterwards: its path and query, without the base path or
+ * locale. When the action succeeds, the server loads that page's server data
+ * in the same request and sends it back with the action's result (see
+ * `REFRESHED_HEADER`), saving the client a second request. Layouts named in
+ * `DATA_REUSE_HEADER` are skipped, as for a data request.
+ */
+export const REFRESH_HEADER = "X-Torpor-Refresh";
+
+/**
+ * Set on an action response that carries refreshed page data. Its JSON body is
+ * `{ form, data }`: the action's own JSON body (if any), and the page's server
+ * data as a data request would return it (`{ loads: [...] }`).
+ */
+export const REFRESHED_HEADER = "X-Torpor-Refreshed";

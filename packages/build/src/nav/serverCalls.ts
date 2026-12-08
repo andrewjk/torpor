@@ -1,3 +1,4 @@
+import { REFRESHED_HEADER } from "../dataRequest.ts";
 import { addBaseToPath, getBasePath } from "../site/basePath";
 import { localizePath } from "../site/locale";
 import client from "../state/client";
@@ -7,7 +8,9 @@ import type ServerLoadEvent from "../types/ServerLoadEvent";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
 import { type ApiQueryFor, type ApiRequestBody, type ApiResult, request } from "./api";
 import { redirectTo } from "./formSubmit";
-import invalidate from "./invalidate";
+import { clearCachedData } from "./invalidate";
+import { readRefreshed, refreshHeaders } from "./refresh";
+import reload from "./reload";
 import { fillRoute } from "./route";
 
 // ---------------------------------------------------------------------------
@@ -270,6 +273,7 @@ async function submitAction(
 	options: ActionOptions<unknown> = {},
 ): Promise<ActionResult<unknown>> {
 	const target = `${url}?/${encodeURIComponent(name)}`;
+	const refresh = options.refresh ?? true;
 	const response = await fetch(target, {
 		method: "POST",
 		credentials: "same-origin",
@@ -277,13 +281,17 @@ async function submitAction(
 		body: toFormData(options.form),
 		// Asks for the action's own response rather than the re-rendered page
 		// a submit without javascript gets (see formSubmit)
-		headers: { ...(options.init?.headers as Record<string, string>), "X-Torpor-Form-Submit": "1" },
+		headers: {
+			...(options.init?.headers as Record<string, string>),
+			"X-Torpor-Form-Submit": "1",
+			// Ask for the page's refreshed data with the result
+			...(refresh ? refreshHeaders() : {}),
+		},
 	});
 	if (response.status >= 500) {
 		throw new Error(`Action ${name} at ${url} failed: ${response.status}`);
 	}
 
-	const refresh = options.refresh ?? true;
 	if (response.headers.has("X-Torpor-Form-Redirect")) {
 		// The action redirected, and the server passed the location on
 		// instead of a 3xx that fetch would follow
@@ -293,16 +301,24 @@ async function submitAction(
 		return { ok: true, status: response.status, data: undefined, location };
 	}
 
-	const data = response.headers.get("Content-Type")?.includes("application/json")
-		? ((await response.json()) as unknown)
-		: undefined;
+	// The action's result, and the page's refreshed data when it came back
+	// with it (read after clearing the caches, which would drop it)
+	let refreshed: Response | undefined;
+	let data: unknown;
+	if (response.ok && response.headers.has(REFRESHED_HEADER)) {
+		refreshed = response;
+	} else if (response.headers.get("Content-Type")?.includes("application/json")) {
+		data = await response.json();
+	}
 	if (!response.ok) {
 		return { ok: false, status: response.status, data: data as ActionFailure | undefined };
 	}
 	// The action may have changed anything, so no page's cached data can be
 	// trusted any more
 	if (refresh) {
-		await invalidate();
+		clearCachedData();
+		if (refreshed) data = (await readRefreshed(refreshed))?.form;
+		await reload();
 	} else {
 		client.loadCache.clear();
 	}

@@ -4,6 +4,7 @@ import navigate from "./navigate";
 import type { NavigationResult } from "./navigate";
 import { navigateDocument, pushEntry } from "./history";
 import handleNavigationFailure from "./navigationFailure";
+import { readRefreshed, refreshHeaders } from "./refresh";
 
 /**
  * The detail of the `torpor:submit-failed` window event.
@@ -45,6 +46,8 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		// headers (e.g. Vite's dev server in front of workerd)
 		headers: {
 			"X-Torpor-Form-Submit": "1",
+			// Ask for the page's refreshed data with the result
+			...refreshHeaders(),
 		},
 	};
 	let response: Response;
@@ -90,8 +93,12 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		(response.status >= 400 && response.status <= 499)
 	) {
 		// Put the response into `$page.form`, and it will be put into `$props`
-		// when the page is re-rendered
-		if (response.headers.get("Content-Type") === "application/json") {
+		// when the page is re-rendered. When the page's data came back with
+		// it, the re-render uses that rather than asking again
+		const refreshed = await readRefreshed(response);
+		if (refreshed) {
+			$page.form = refreshed.form as typeof $page.form;
+		} else if (response.headers.get("Content-Type") === "application/json") {
 			$page.form = await response.json();
 		}
 		await navigate(new URL(document.location.href), false, "form");

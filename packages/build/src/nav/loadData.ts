@@ -426,7 +426,7 @@ async function loadServerData(
 }
 
 /** The `/~server` request cache key: the page path and its query. */
-function serverDataKey(path: string, query: URLSearchParams): string {
+export function serverDataKey(path: string, query: URLSearchParams): string {
 	return path + (query.size > 0 ? `?${query}` : "");
 }
 

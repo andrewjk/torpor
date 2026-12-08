@@ -153,6 +153,13 @@ export default function NewPost($props: { form?: { saved?: boolean } }) {
 			field types, and <code>seeOther</code> to redirect after a successful
 			submission.
 		</p>
+		<p>
+			With JavaScript, a successful action's response also carries the page's
+			refreshed server data, so the page re-renders in one request rather than
+			loading its data again afterwards. Layouts keep their data, as on a
+			reload. When a load streams deferred values, or fails or redirects, the
+			data is loaded with a second request instead.
+		</p>
 
 		<h2>Calling actions from code</h2>
 		<p>
