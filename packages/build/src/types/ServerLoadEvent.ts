@@ -41,6 +41,13 @@ export default interface ServerLoadEvent<
 	 * output.
 	 */
 	params: Params;
+	/**
+	 * The url's search params, validated and parsed by the page's `search`
+	 * schema (on its `+page.ts` endpoint) when it declares one, or the raw
+	 * values otherwise. Loosely typed here, since the schema is in another
+	 * file; type it with `PageSearch<typeof endpoint>`.
+	 */
+	search: Record<string, any>;
 	// TODO: Maybe we should find a better name for the data that is set set in
 	// pages, and just call this data?
 	/**

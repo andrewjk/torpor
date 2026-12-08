@@ -1,8 +1,10 @@
 import makeApi from "./nav/api";
 import { afterNavigate, beforeNavigate } from "./nav/lifecycle";
+import invalidate from "./nav/invalidate";
 import load from "./nav/load";
 import reload from "./nav/reload";
 import route from "./nav/route";
+import setSearch, { searchString } from "./nav/search";
 import type { SubmitFailureDetail } from "./nav/formSubmit";
 import type { NavigationFailureDetail } from "./nav/navigationFailure";
 import { DATA_REUSE_HEADER, DATA_REQUEST_HEADER } from "./dataRequest";
@@ -18,6 +20,9 @@ export {
 	load,
 	reload,
 	route,
+	setSearch,
+	searchString,
+	invalidate,
 	makeApi,
 	beforeNavigate,
 	afterNavigate,
@@ -26,6 +31,8 @@ export {
 };
 export type { ApiMethods, ApiQuery, ApiQueryValue } from "./nav/api";
 export type { NavigationFailureDetail, SubmitFailureDetail };
+export type { InvalidateMatch } from "./nav/invalidate";
+export type { SetSearchOptions } from "./nav/search";
 export type {
 	default as PageNavigation,
 	BeforeNavigation,

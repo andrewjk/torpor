@@ -34,6 +34,12 @@ await reload();
 			navigation. They also return <code>false</code> when a
 			<code>beforeNavigate</code> handler cancels the navigation.
 		</p>
+		<p>
+			<code>setSearch</code> changes the current page's search params, and
+			<code>invalidate</code> clears data a page kept with
+			<code>staleTime</code>. See
+			<a href="/build/loading-data">Loading data</a>.
+		</p>
 
 		<h2>Navigation lifecycle</h2>
 		<p>
@@ -168,6 +174,10 @@ export default function Breadcrumb() {
 		/>
 		<ul>
 			<li><code>$page.url</code> &mdash; the current URL</li>
+			<li>
+				<code>$page.search</code> &mdash; the URL's search params, validated by
+				the page's <code>search</code> schema if it has one
+			</li>
 			<li>
 				<code>$page.navigating</code> &mdash; the navigation in flight, or
 				<code>null</code> (see Navigation lifecycle, above)

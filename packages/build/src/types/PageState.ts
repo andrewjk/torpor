@@ -11,6 +11,13 @@ export default interface PageState {
 	navigating?: PageNavigation | null;
 	form?: Record<string, string | number>;
 	/**
+	 * The url's search params: validated and parsed by the page's `search`
+	 * schema when its endpoint (`+page.ts`) declares one, or the raw values
+	 * otherwise (one string per param, or an array when a param is repeated).
+	 * Type it with `PageSearch<typeof endpoint>`.
+	 */
+	search?: Record<string, any>;
+	/**
 	 * Static data the page declares for its layouts, from `meta` on the
 	 * page's endpoint (`+page.ts`), e.g. `meta: { bare: true }`. Replaced on
 	 * every navigation, so a layout can branch on it (`$page.meta.bare`)

@@ -129,11 +129,11 @@ Start and Astro.
 | ------------------------------------ | ------ | ---------------------- | ------------- | ------------- | ------------ | -------------- | -------------- | ------------- |
 | File-based routing                   | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes (opt-in)   | Yes            | Yes           |
 | Typed route paths                    | Yes    | Partly                 | Yes           | Yes           | No           | Yes            | Yes            | No            |
-| Typed, validated search params       | No     | No                     | No            | No            | No           | No             | Yes            | No            |
+| Typed, validated search params       | Yes    | No                     | No            | No            | No           | No             | Yes            | No            |
 | Route groups / optional segments     | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
 | Navigation lifecycle hooks           | Yes    | Yes                    | Partly        | Yes           | Partly       | Yes            | Yes            | Yes           |
 | Pending navigation state             | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
-| Loader data caching (staleTime etc.) | No     | No                     | Yes           | Yes           | Yes          | No             | Yes            | n/a           |
+| Loader data caching (staleTime etc.) | Partly | No                     | Yes           | Yes           | Yes          | No             | Yes            | n/a           |
 | Server functions (RPC), see Part 3   | Partly | Yes (remote functions) | Yes (actions) | Partly        | Yes          | Partly         | Yes            | Yes (actions) |
 | Form actions, progressive            | Yes    | Yes                    | Yes           | No            | Yes          | Yes            | Partly         | Yes           |
 | Islands / partial hydration          | No     | No                     | Partly        | Partly        | No           | No             | No             | Yes           |
@@ -166,17 +166,6 @@ Start and Astro.
   region-based hydration may make "hydrate this subtree when visible"
   feasible without a separate islands architecture: `lazy` already skips a
   block whose code isn't loaded at hydration and hydrates it later.
-- **Loader caching.** Client navigation re-runs loads on every visit apart
-  from reused layouts and prefetches, with no `staleTime`, background
-  revalidation or manual invalidation by key. TanStack Router's loader cache
-  (and TanStack Query under it) and Nuxt's `useFetch` keys are the models.
-  `$async`/`$refresh` in view could make this feel native.
-- **Typed, validated search params.** TanStack Router validates search params
-  with a schema, types them, and gives update helpers
-  (`navigate({ search: (prev) => ... })`). In Torpor, search params are raw
-  `URLSearchParams` on `$page.url`. A `search` schema on a page endpoint,
-  reusing `@torpor/build/schema`, would make filter/sort/pagination state
-  safe and shareable.
 - **i18n.** No locale routing, negotiation or message formatting. The build
   README lists it under "Maybe". Astro's i18n routing (prefix strategies,
   fallbacks) is a small, clear model to copy. Message formatting can stay a
@@ -311,14 +300,16 @@ most to teach.
 
 ### From TanStack Router and Start
 
-- **Search params as typed state.** See above. This is their biggest
-  difference, and it fits Torpor's `route()` typing.
+- **Search params as typed state.** Torpor now has a `search` schema on
+  page endpoints, `$page.search`, and `setSearch()`. `route()` doesn't take
+  search params yet.
 - **Route context.** Each route can add to a typed context that its
   children and loaders receive (`beforeLoad` returns it). Torpor's loads get
   their parents' merged data, but it isn't typed per route.
 - **Preloading by intent, with a cache.** Preload on hover or touch, then
-  keep the result for `preloadStaleTime`. Torpor prefetches on hover already,
-  but drops prefetched data on the next commit.
+  keep the result for `preloadStaleTime`. Torpor prefetches on hover, and a
+  page's `staleTime` keeps prefetched and loaded data, but there's no
+  background revalidation (stale-while-revalidate) yet.
 - **Server function middleware.** Composable middleware with typed context,
   shared by server functions and routes, on both client and server.
 - **Pending UI thresholds.** `pendingMs` and `pendingMinMs` keep a spinner
@@ -347,9 +338,8 @@ Ordered by value for the work, with the earlier items small.
 1. Server functions: queries, forms and commands with single-flight
    refreshes (Part 3). Bigger, but the most-compared feature.
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
-3. Typed search params and loader caching, from TanStack.
-4. Devtools: move `dev-tools/` into `packages/`, then add props/state
+3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.
-5. Islands / hydrate-on-visible, from Astro, and Markdown pages.
-6. Streaming HTML for server `@await`.
-7. CSP nonces and i18n routing as demand appears.
+4. Islands / hydrate-on-visible, from Astro, and Markdown pages.
+5. Streaming HTML for server `@await`.
+6. CSP nonces and i18n routing as demand appears.

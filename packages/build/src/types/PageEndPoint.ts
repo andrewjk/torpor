@@ -2,15 +2,32 @@ import { type Component } from "@torpor/view";
 import type { ExactRouteParams, ParseRouteParams, RouteParamsOf } from "./ParseRouteParams";
 import type PageLoadEvent from "./PageLoadEvent";
 import type { PageLoadReturn } from "./PageLoadReturn";
+import type { StandardSchemaV1 } from "./StandardSchema";
+
+/**
+ * The search params type for a page, from its `search` schema's output (a
+ * loose record without one).
+ */
+type SearchOf<SearchSchema> = [SearchSchema] extends [never]
+	? Record<string, any>
+	: [SearchSchema] extends [StandardSchemaV1]
+		? LooseIfUnknown<StandardSchemaV1.InferOutput<SearchSchema>>
+		: Record<string, any>;
+
+/** A schema with an unknown output (e.g. the default `StandardSchemaV1`) gives a loose record. */
+type LooseIfUnknown<T> = unknown extends T ? Record<string, any> : T;
 
 /**
  * For +page. Annotate with a route path to get typed params, and with a data
  * shape to flag loads that return keys the page doesn't expect, e.g.
- * `PageEndPoint<"/posts/[id]", PageData<typeof server>>`.
+ * `PageEndPoint<"/posts/[id]", PageData<typeof server>>`. Annotate with a
+ * search schema's type to get typed search params, e.g.
+ * `PageEndPoint<"/posts", Record<string, any>, typeof search>`.
  */
 export default interface PageEndPoint<
 	Route extends string | undefined = undefined,
 	Data = Record<string, any>,
+	SearchSchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
 > {
 	/**
 	 * Builds the route path for the page in a type-safe manner. The params
@@ -46,9 +63,30 @@ export default interface PageEndPoint<
 	 */
 	meta?: Record<string, any>;
 	/**
+	 * A standard schema (zod, valibot, arktype etc) for the url's search
+	 * params, which validates and parses them (e.g. turning `?page=2` into a
+	 * number) for `$page.search` and the `search` of client and server loads.
+	 * Search params that don't match get the error page, with a 400 status;
+	 * give the schema defaults or fallbacks (e.g. zod's `.catch()`) to accept
+	 * them instead. The schema is passed the raw values: one string per
+	 * param, or an array when a param is repeated.
+	 */
+	search?: SearchSchema;
+	/**
+	 * How long the page's loaded data stays fresh on the client, in
+	 * milliseconds. Within that time, coming back to the same url (with the
+	 * back button, or a link) shows the data it loaded before without loading
+	 * it again, as does a link that was prefetched. Defaults to 0, so every
+	 * visit loads. Clear it early with `invalidate()`; form actions clear it
+	 * for every page.
+	 */
+	staleTime?: number;
+	/**
 	 * Loads data for the page.
 	 */
-	load?: (event: PageLoadEvent<Route>) => PageLoadReturn<Data> | Promise<PageLoadReturn<Data>>;
+	load?: (
+		event: PageLoadEvent<Route, Record<string, any>, SearchOf<SearchSchema>>,
+	) => PageLoadReturn<Data> | Promise<PageLoadReturn<Data>>;
 	/**
 	 * Marks the page for prerendering: `tb build` renders it to a static HTML
 	 * file at build time. Layout flags apply to every route below them, and
@@ -88,4 +126,12 @@ interface PropertyMetaElement {
 	content: string;
 }
 
-export type { HeadElement };
+/**
+ * The search params type of a page endpoint, from its `search` schema, e.g.
+ * `let search = $page.search as PageSearch<typeof endpoint>`.
+ */
+type PageSearch<EndPoint> = EndPoint extends { search?: infer SearchSchema }
+	? SearchOf<Exclude<SearchSchema, undefined>>
+	: Record<string, any>;
+
+export type { HeadElement, PageSearch };

@@ -6,6 +6,7 @@ import type { Jsonify } from "./types/Jsonify";
 import type { MergePageData, PageData } from "./types/PageData";
 import type { PageForm } from "./types/PageForm";
 import type PageEndPoint from "./types/PageEndPoint";
+import type { PageSearch } from "./types/PageEndPoint";
 import type PageLoadEvent from "./types/PageLoadEvent";
 import type { PageLoadReturn } from "./types/PageLoadReturn";
 import type PageProps from "./types/PageProps";
@@ -52,6 +53,7 @@ export type {
 	BuildResult,
 	Budgets,
 	PageEndPoint,
+	PageSearch,
 	PageServerEndPoint,
 	LayoutServerEndPoint,
 	PageServerActionSchemas,

@@ -10,6 +10,7 @@ import type PageEndPoint from "../types/PageEndPoint";
 import type PageNavigation from "../types/PageNavigation";
 import type { NavigationType } from "../types/PageNavigation";
 import parseErrorStatus from "../utils/parseErrorStatus";
+import searchParamsToRecord from "../utils/searchParamsToRecord";
 import formSubmit from "./formSubmit";
 import { navigateDocument, replaceEntryUrl } from "./history";
 import { runAfterNavigate, runBeforeNavigate } from "./lifecycle";
@@ -232,6 +233,9 @@ async function renderNavigation(
 	// Pass the data into $props
 	// TODO: Don't load if this is the first time -- it should have been passed
 	// to us, somehow...
+	// A reload or the render after a form action wants fresh data, not what
+	// a `staleTime` kept
+	const useCache = navigation.type !== "reload" && navigation.type !== "form";
 	const result = await loadData(
 		handler,
 		params,
@@ -241,6 +245,7 @@ async function renderNavigation(
 		clientEndPoint,
 		false,
 		signal,
+		useCache,
 	);
 	if (isSuperseded(id, signal)) return SUPERSEDED;
 	if (result === undefined) {
@@ -249,6 +254,7 @@ async function renderNavigation(
 		return { type: "redirect" };
 	}
 	let data = result.data;
+	$page.search = result.search ?? searchParamsToRecord(query);
 	// Whether this navigation is an error page rendered over the layouts
 	// already on screen (their data can't load), in which case the reused
 	// layouts' props are left pointing at the last good page's data
@@ -295,6 +301,7 @@ async function renderNavigation(
 			clientEndPoint,
 			false,
 			signal,
+			false,
 		);
 		if (isSuperseded(id, signal)) return SUPERSEDED;
 		if (errorResult === undefined) {

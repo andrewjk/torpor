@@ -2,6 +2,7 @@ import { type ServerComponent, type ServerSlotRender } from "@torpor/view/ssr";
 import { DATA_REUSE_HEADER, DATA_REQUEST_HEADER } from "../dataRequest.ts";
 import { type DeferredMeta, jsonForScript, splitDeferred } from "../deferred.ts";
 import formDataToRecord from "../form/formDataToRecord.ts";
+import badRequest from "../response/badRequest.ts";
 import forbidden from "../response/forbidden.ts";
 import notFound from "../response/notFound.ts";
 import ok from "../response/ok.ts";
@@ -33,6 +34,7 @@ import type ServerHook from "../types/ServerHook.ts";
 import type ServerLoadEvent from "../types/ServerLoadEvent.ts";
 import searchParamsToRecord from "../utils/searchParamsToRecord.ts";
 import parseErrorStatus from "../utils/parseErrorStatus.ts";
+import validateSearch from "../validation/search.ts";
 import validate from "../validation/validate.ts";
 import ValidationError from "../validation/ValidationError.ts";
 import {
@@ -718,7 +720,16 @@ async function loadPageData(
 					}
 				}
 			}
-			const serverParams = buildServerParams(ev, pageUrl, params, query ? { query } : {});
+			// The page's search schema is on its client endpoint (`+page.ts`)
+			const clientEndPoint: PageEndPoint | undefined = (await resolveModule(handler))?.default;
+			const searchResult = await validateSearch(clientEndPoint?.search, pageUrl.searchParams);
+			if (!searchResult.ok) {
+				return badRequest(searchResult.message);
+			}
+			const serverParams = buildServerParams(ev, pageUrl, params, {
+				...(query ? { query } : {}),
+				search: searchResult.search,
+			});
 
 			for (const layout of handler.layouts ?? []) {
 				// A reused layout keeps its cached data on the client, so skip its
@@ -945,9 +956,21 @@ async function loadView(
 		}
 	}
 
+	// Validate the search params against the page's `search` schema. Ones
+	// that don't match get the error page, except in a form re-render, whose
+	// url is the POST's (see above)
+	const searchResult = await validateSearch(clientEndPoint.search, url.searchParams);
+	if (!searchResult.ok && !fromForm) {
+		return badRequest(searchResult.message);
+	}
+	pageOf(ev).search = searchResult.search;
+
 	// The folder hooks already ran around this render (see `handle`, and
 	// `renderErrorPage`), and their appData is on the event
-	const serverParams = buildServerParams(ev, url, params, query ? { query } : {});
+	const serverParams = buildServerParams(ev, url, params, {
+		...(query ? { query } : {}),
+		search: searchResult.search,
+	});
 	// Promise-valued server data, streamed to the client after the critical
 	// data (see the embedding block below)
 	let deferredEntries: LoadDeferredEntry[] = [];
@@ -1385,7 +1408,7 @@ async function loadClientAndServerData(
 	loads?: (Record<string, any> | null)[],
 ) {
 	if (clientEndPoint?.load) {
-		const clientParams = buildClientParams(url, params, data);
+		const clientParams = buildClientParams(url, params, data, serverParams.search);
 		const clientResponse = await clientEndPoint.load(clientParams);
 		if (clientResponse) {
 			if (clientResponse.ok) {
@@ -1413,10 +1436,16 @@ async function loadClientAndServerData(
 	loads?.push(serverData);
 }
 
-function buildClientParams(url: URL, params: Record<string, any>, data: Record<string, any>) {
+function buildClientParams(
+	url: URL,
+	params: Record<string, any>,
+	data: Record<string, any>,
+	search: Record<string, any>,
+) {
 	return {
 		url,
 		params,
+		search,
 		data,
 	};
 }
@@ -1457,12 +1486,15 @@ function buildServerParams(
 	ev: ServerEvent,
 	url: URL,
 	params: Record<string, any>,
-	values: { json?: unknown; form?: unknown; query?: unknown } = {},
+	values: { json?: unknown; form?: unknown; query?: unknown; search?: Record<string, any> } = {},
 ): ServerLoadEvent {
 	const logicalUrl = requestUrl(url);
 	return {
 		url: logicalUrl,
 		params,
+		// Validated by the page's `search` schema when it's been checked (page
+		// renders and data requests), and the raw values otherwise
+		search: values.search ?? searchParamsToRecord(logicalUrl.searchParams),
 		// Shared by the whole request, so that hooks, middleware, loads and
 		// actions all see the same data
 		appData: ev.appData,

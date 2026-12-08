@@ -17,6 +17,7 @@ export default function pageOf(ev: ServerEvent): PageState {
 			status: 404,
 			url: ev.url,
 			navigating: null,
+			search: {},
 			form: undefined,
 			flash: undefined,
 			meta: undefined,

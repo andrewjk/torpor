@@ -6,6 +6,9 @@ import type LayoutPath from "../types/LayoutPath";
 import type PageEndPoint from "../types/PageEndPoint";
 import type RouteHandler from "../types/RouteHandler";
 import client from "../state/client";
+import type { LoadCacheEntry } from "../types/ClientState";
+import searchParamsToRecord from "../utils/searchParamsToRecord";
+import validateSearch, { type SearchResult } from "../validation/search";
 
 /**
  * The result of loading a route's data. `error` is set when a load function
@@ -14,6 +17,8 @@ import client from "../state/client";
  */
 export type LoadDataResult = {
 	data: Record<string, any>;
+	/** The page's search params, validated by its `search` schema (if any). */
+	search?: Record<string, any>;
 	error?: {
 		status: number;
 		message: string;
@@ -38,8 +43,21 @@ export default async function loadData(
 	clientEndPoint: PageEndPoint | undefined,
 	prefetch = false,
 	signal?: AbortSignal,
+	cache = true,
 ): Promise<LoadDataResult | void> {
-	let data = {};
+	let data: Record<string, any> = {};
+
+	// Validate the search params first: invalid params are a bad request, and
+	// no load runs with them
+	// (Only awaited with a schema, so a page without one starts its data
+	// request in the same tick, as a prefetch it lands on expects)
+	const searchResult: SearchResult = clientEndPoint?.search
+		? await validateSearch(clientEndPoint.search, query)
+		: { ok: true, search: searchParamsToRecord(query) };
+	const search = searchResult.search;
+	if (!searchResult.ok) {
+		return { data, search, error: { status: 400, message: searchResult.message } };
+	}
 
 	// Work out up front which layouts are already rendered (their data is
 	// reused), so the data request can skip loading them. A prefetch also skips
@@ -53,6 +71,41 @@ export default async function loadData(
 		const reuse = !prefetch && rendered;
 		return { layout, index, layoutPath, previous, rendered, reuse };
 	});
+
+	// A page with a `staleTime` keeps its loaded data for that long, so a
+	// repeat visit (back/forward, a link back to it) renders without loading
+	const staleTime = clientEndPoint?.staleTime ?? 0;
+	const cacheKey = serverDataKey(path, query);
+	if (staleTime > 0 && cache) {
+		const entry = readLoadCache(cacheKey, layouts);
+		if (entry) {
+			if (prefetch) return { data, search };
+			// The data request a prefetch warmed isn't needed now
+			delete client.prefetchedServerData[cacheKey];
+			for (const { index, layoutPath, previous, rendered, reuse } of layouts) {
+				const stackLayout: LayoutPath = {
+					path: layoutPath,
+					data: {},
+					reuse,
+					slotRegion: null,
+				};
+				if (reuse && previous) {
+					stackLayout.slotRegion = previous.slotRegion;
+					stackLayout.slotAnchor = previous.slotAnchor;
+					stackLayout.context = previous.context;
+					stackLayout.props = previous.props;
+				}
+				Object.assign(
+					stackLayout.data,
+					rendered && previous ? previous.data : entry.layouts[index].data,
+				);
+				Object.assign(data, stackLayout.data);
+				newLayoutStack.push(stackLayout);
+			}
+			Object.assign(data, entry.page);
+			return { data, search };
+		}
+	}
 
 	// A page can opt out of the data request when it has no server load of its
 	// own and every layout is already rendered (e.g. a tab switch under a
@@ -79,7 +132,7 @@ export default async function loadData(
 		return;
 	}
 	if ("error" in server) {
-		return { data, error: server.error };
+		return { data, search, error: server.error };
 	}
 
 	for (const { layout, index, layoutPath, previous, rendered, reuse } of layouts) {
@@ -115,10 +168,11 @@ export default async function loadData(
 				query,
 				params,
 				stackLayout.data,
+				search,
 				prefetch,
 			);
 			if (loaded?.redirect) return;
-			if (loaded?.error) return { data, error: loaded.error };
+			if (loaded?.error) return { data, search, error: loaded.error };
 			const serverData = server.loads?.[index];
 			if (serverData) Object.assign(stackLayout.data, serverData);
 		}
@@ -134,14 +188,62 @@ export default async function loadData(
 		query,
 		params,
 		data,
+		search,
 		prefetch,
 	);
 	if (loaded?.redirect) return;
-	if (loaded?.error) return { data, error: loaded.error };
+	if (loaded?.error) return { data, search, error: loaded.error };
 	const pageServerData = server.loads?.[handler.layouts?.length ?? 0];
 	if (pageServerData) Object.assign(data, pageServerData);
 
-	return { data };
+	if (staleTime > 0) {
+		writeLoadCache(cacheKey, staleTime, newLayoutStack, {
+			...loaded?.data,
+			...pageServerData,
+		});
+	}
+
+	return { data, search };
+}
+
+/**
+ * Reads a page's cached data, if it's still fresh and has data for every
+ * layout that isn't already on screen.
+ */
+function readLoadCache(
+	key: string,
+	layouts: { index: number; layoutPath: string; rendered: boolean }[],
+): LoadCacheEntry | undefined {
+	const entry = client.loadCache.get(key);
+	if (!entry) return;
+	if (Date.now() - entry.time >= entry.staleTime) {
+		client.loadCache.delete(key);
+		return;
+	}
+	const complete = layouts.every(
+		({ index, layoutPath, rendered }) => rendered || entry.layouts[index]?.path === layoutPath,
+	);
+	return complete ? entry : undefined;
+}
+
+function writeLoadCache(
+	key: string,
+	staleTime: number,
+	layoutStack: LayoutPath[],
+	page: Record<string, any>,
+): void {
+	const now = Date.now();
+	// Drop the expired entries while we're here, so the cache doesn't grow
+	// with every url visited
+	for (const [cachedKey, entry] of client.loadCache) {
+		if (now - entry.time >= entry.staleTime) client.loadCache.delete(cachedKey);
+	}
+	client.loadCache.set(key, {
+		time: now,
+		staleTime,
+		layouts: layoutStack.map((layout) => ({ path: layout.path, data: { ...layout.data } })),
+		page,
+	});
 }
 
 /** The path of a layout with its `[param]` segments substituted. */
@@ -552,6 +654,7 @@ async function runClientLoad(
 	query: URLSearchParams,
 	params: Record<string, string>,
 	data: Record<string, any>,
+	search: Record<string, any>,
 	prefetch: boolean,
 ): Promise<ClientLoadResult | undefined> {
 	if (!endPoint?.load) return;
@@ -564,11 +667,11 @@ async function runClientLoad(
 		// Only a prefetch warms the cache. A navigation runs its own load
 		// directly, so a result is never left behind for a later visit.
 		if (!prefetch) {
-			const result = await loadClientResponse(endPoint.load, query, params, data);
+			const result = await loadClientResponse(endPoint.load, query, params, data, search);
 			return mergeClientLoad(result, data);
 		}
 
-		const promise = loadClientResponse(endPoint.load, query, params, data);
+		const promise = loadClientResponse(endPoint.load, query, params, data, search);
 		prefetchedData[clientKey] = promise;
 		pending = promise;
 		// A failed prefetch mustn't poison the navigation that follows it
@@ -591,13 +694,14 @@ async function loadClientResponse(
 	query: URLSearchParams,
 	params: Record<string, string>,
 	data: Record<string, any>,
+	search: Record<string, any>,
 ): Promise<ClientLoadResult> {
 	const clientUrl = new URL(document.location.href);
 	for (let [name, value] of query) {
 		clientUrl.searchParams.append(name, value);
 	}
 	try {
-		const response = await load({ url: clientUrl, params, data });
+		const response = await load({ url: clientUrl, params, data, search });
 		if (!response) return {};
 		if (isRedirect(response)) return { redirect: true };
 		if (!response.ok) return { error: await errorOf(response) };

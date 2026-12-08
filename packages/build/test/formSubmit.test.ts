@@ -179,3 +179,13 @@ test("a redirect that a newer navigation supersedes does nothing", async () => {
 	expect(window.history.length).toBe(before);
 	expect(document.location.href).toBe(href);
 });
+
+test("a submit clears every page's cached data", async () => {
+	const { default: client } = await import("../src/state/client");
+	client.loadCache.set("/posts", { time: Date.now(), staleTime: 60_000, layouts: [], page: {} });
+	fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+	await submit();
+
+	expect(client.loadCache.size).toBe(0);
+});

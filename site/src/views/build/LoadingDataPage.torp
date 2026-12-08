@@ -191,8 +191,94 @@ export default {
 			<code>data</code> (from the layouts above), <code>appData</code> (set by
 			<a href="/build/hooks">hooks</a>), <code>request</code>, <code>cookies</code>
 			and <code>headers</code>. Client loads receive <code>url</code>,
-			<code>params</code> and <code>data</code>.
+			<code>params</code> and <code>data</code>. Both receive
+			<code>search</code>, the page's search params (see below).
 		</p>
+
+		<h2>Search params</h2>
+		<p>
+			Give a page endpoint a <code>search</code> schema to validate and parse
+			its URL's search params, e.g. turning <code>?page=2</code> into a number.
+			The result is <code>$page.search</code> and the <code>search</code> of
+			every client and server load for the page. Search params that don't match
+			render the error page with a 400 status, so give the schema defaults or
+			fallbacks (e.g. zod's <code>.catch()</code>) for anything optional:
+		</p>
+		<CodePreview
+			code={`
+// routes/posts/+page.ts
+import { type PageEndPoint } from "@torpor/build";
+
+const search = z.object({
+	page: z.coerce.number().catch(1),
+	sort: z.enum(["new", "top"]).catch("new"),
+});
+
+export default {
+	search,
+	load: async ({ search }) => {
+		// search is { page: number; sort: "new" | "top" }
+		return Response.json(await getPosts(search.page, search.sort));
+	},
+} satisfies PageEndPoint<"/posts", Record<string, any>, typeof search>;
+`}
+		/>
+		<p>
+			Without a schema, <code>search</code> holds the raw values: one string
+			per param, or an array when a param is repeated. To type
+			<code>$page.search</code> in a component, use
+			<code>PageSearch&lt;typeof endpoint&gt;</code>. Change the search params
+			with <code>setSearch</code> from <code>&#64;torpor/build/nav</code>:
+		</p>
+		<CodePreview
+			code={`
+import { setSearch } from "@torpor/build/nav";
+
+// Merge into the current search params
+await setSearch({ sort: "top" });
+
+// Or build them from the current ones, replacing the history entry
+await setSearch((current) => ({ ...current, page: current.page + 1 }), { replace: true });
+`}
+		/>
+		<p>
+			<code>searchString(values)</code> builds a query string for links, e.g.
+			<code>searchString(&#123; page: 2 &#125;)</code> gives
+			<code>"?page=2"</code>.
+		</p>
+
+		<h2>Keeping data on the client</h2>
+		<p>
+			By default every client-side visit to a page loads its data again. Set
+			<code>staleTime</code> (in milliseconds) on a page endpoint to keep the
+			data it loaded for that long: going back to the page, or following a link
+			to the same URL (search params included), renders the kept data without
+			loading. A prefetched link keeps its data too.
+		</p>
+		<CodePreview
+			code={`
+export default {
+	staleTime: 60_000,
+	load: async () => Response.json(await getPosts()),
+} satisfies PageEndPoint;
+`}
+		/>
+		<p>
+			<code>reload()</code> and the render after a form action always load
+			fresh data, and every form action clears all kept data. Clear it
+			yourself with <code>invalidate</code>, which reloads the current page if
+			it matches:
+		</p>
+		<CodePreview
+			code={`
+import { invalidate } from "@torpor/build/nav";
+
+await invalidate("/posts"); // a path
+await invalidate("/posts?page=2"); // a path and its search params
+await invalidate((url) => url.pathname.startsWith("/posts")); // a test
+await invalidate(); // everything
+`}
+		/>
 
 		<h2>Query strings</h2>
 		<p>

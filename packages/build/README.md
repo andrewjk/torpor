@@ -22,7 +22,8 @@ npm run dev
   `route()`
 - **Data:** load functions on the server (`+page.server.ts`) and the client
   (`+page.ts`), for pages and layouts. Promise values are streamed to the
-  page after it's sent
+  page after it's sent. Typed, validated search params, and data kept on the
+  client for a page's `staleTime`
 - **Forms:** form actions that work without JavaScript, with progressive
   enhancement through `@torpor/ui`'s `Form`
 - **API endpoints:** `+server.ts` handlers with schema validation
@@ -37,7 +38,7 @@ npm run dev
   sitemaps and SEO helpers (`@torpor/build/discovery`), and validated
   environment variables (`@torpor/build/env`)
 - **Page state:** `$page` (`let { $page } = $context`), with the url, status,
-  form result, flash message, error and page meta
+  search params, form result, flash message, error and page meta
 - **Adapters** for deployment targets:
   [Node](../adapters/adapter-node),
   [Cloudflare](../adapters/adapter-cloudflare),

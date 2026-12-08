@@ -1,4 +1,5 @@
 import $page from "../state/$page";
+import client from "../state/client";
 import navigate from "./navigate";
 import type { NavigationResult } from "./navigate";
 import { navigateDocument, pushEntry } from "./history";
@@ -61,6 +62,10 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 		handleSubmitFailure(form, action, error);
 		return;
 	}
+
+	// The action may have changed anything, so no page's cached data can be
+	// trusted any more
+	client.loadCache.clear();
 
 	if (
 		response.status === 200 &&

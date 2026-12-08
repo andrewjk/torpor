@@ -11,6 +11,7 @@ const client: ClientState =
 		// TODO: Probably expire after 30 seconds or something?
 		prefetchedData: {},
 		prefetchedServerData: {},
+		loadCache: new Map(),
 		viewTransitions: false,
 		staticData: false,
 	});

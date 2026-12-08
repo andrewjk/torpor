@@ -17,6 +17,11 @@ export default interface ClientState {
 	 * is only ever served to the one navigation it was loaded for.
 	 */
 	prefetchedServerData: Record<string, any>;
+	/**
+	 * The loaded data of pages with a `staleTime`, keyed by page path (+
+	 * query), reused by later visits until it goes stale or is invalidated.
+	 */
+	loadCache: Map<string, LoadCacheEntry>;
 	/** Whether navigations run inside `document.startViewTransition` */
 	viewTransitions: boolean;
 	/**
@@ -25,4 +30,16 @@ export default interface ClientState {
 	 * to its prerendered html rather than requested from a server
 	 */
 	staticData?: boolean;
+}
+
+/** A page's loaded data, kept for its `staleTime`. */
+export interface LoadCacheEntry {
+	/** When the data was loaded (`Date.now()`). */
+	time: number;
+	/** How long the data stays fresh, in milliseconds. */
+	staleTime: number;
+	/** Each layout's path and data, in stack order. */
+	layouts: { path: string; data: Record<string, any> }[];
+	/** The page's own data (its client load and server data). */
+	page: Record<string, any>;
 }

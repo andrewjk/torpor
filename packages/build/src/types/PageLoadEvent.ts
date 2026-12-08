@@ -9,6 +9,7 @@ import type { RouteParamsOf } from "./ParseRouteParams";
 export default interface PageLoadEvent<
 	Route extends string | undefined = undefined,
 	Data = Record<string, any>,
+	Search = Record<string, any>,
 > {
 	/**
 	 * The URL for the server function.
@@ -18,6 +19,11 @@ export default interface PageLoadEvent<
 	 * Route params from the URL and route path.
 	 */
 	params: RouteParamsOf<Route>;
+	/**
+	 * The url's search params, validated and parsed by the page's `search`
+	 * schema when it declares one (the raw values otherwise).
+	 */
+	search: Search;
 	/**
 	 * Data loaded by the layouts above, accumulated top down. Loads may add to
 	 * it, and the merged result is passed into the page as `$props.data`.
