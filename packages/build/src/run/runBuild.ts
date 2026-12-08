@@ -8,12 +8,14 @@ import { checkApiCalls, checkRoutes, reportRouteIssues } from "../site/checkRout
 import { checkLayoutSlots } from "../site/checkLayoutSlots";
 import { normalizeBasePath } from "../site/basePath.ts";
 import manifest from "../site/manifest.ts";
+import { isServerFileName, isServerRoute } from "../site/serverOnly";
 import tsconfigAliases, { type AliasEntry } from "../utils/tsconfigAliases";
 import { addTorporPackageConfig } from "../utils/torporPackages";
 import { siteEntryPaths } from "../utils/entryPaths";
 import clientPreloads, { type ViteManifestChunk } from "./clientPreloads";
 import pageSizes, { formatPageSizes, overBudget } from "./pageSizes";
 import runPrerender from "./runPrerender";
+import serverImportGuard from "./serverImportGuard";
 
 // TODO: Don't cache index.html in dev?
 // TODO: Don't reload layouts during client routing
@@ -80,6 +82,7 @@ export default async function runBuild(site: Site): Promise<void> {
 	// relative to
 	let clientRoot = site.root;
 	clientConfig.plugins = [
+		serverImportGuard(site),
 		manifest(site),
 		torpor(),
 		...site.vitePlugins,
@@ -113,9 +116,9 @@ export default async function runBuild(site: Site): Promise<void> {
 		...(hasSiteHtml ? [siteHtml] : []),
 		clientScript,
 		...site.routes
-			.filter((r) => r.file && !/server\.(ts|js)$/.test(r.file))
+			.filter((r) => r.file && !isServerRoute(r))
 			.map((r) => path.resolve(site.root, r.file!)),
-		...site.inputs.filter((f) => !/server\.(ts|js)$/.test(f)),
+		...site.inputs.filter((f) => !isServerFileName(f)),
 	];
 	clientConfig.build.ssrManifest = true;
 	// The build manifest says which chunks each route needs, so pages can
@@ -134,7 +137,7 @@ export default async function runBuild(site: Site): Promise<void> {
 				JSON.parse(await fs.readFile(manifestFile, "utf-8")) as Record<string, ViteManifestChunk>,
 				clientRoot,
 				site.routes
-					.filter((r) => r.file && !/server\.(ts|js)$/.test(r.file))
+					.filter((r) => r.file && !isServerRoute(r))
 					.map((r) => ({ path: r.path, file: path.resolve(site.root, r.file!) })),
 				(file) => readFileSync(path.join(clientFolder, file), "utf-8"),
 			)

@@ -101,6 +101,10 @@ routes can use both, e.g. `site.addRoute("/(app)/admin", { page })`.
 - `_error.ts`: the page shown when a request in the folder fails
 - `_hook.server.ts`: runs before and after every request below it
 
+Server files never go to the browser: if client code imports one (or any
+other `*.server.ts` file), the build fails and names both files. Put what both
+sides need, like a schema, in a separate file. `import type` is fine.
+
 A page endpoint exports its component:
 
 ```ts

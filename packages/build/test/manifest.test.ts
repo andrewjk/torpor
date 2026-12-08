@@ -86,6 +86,19 @@ describe("manifest plugin", () => {
 		expect(code).toContain(`path: "/about/~server", type: 1, endPoint: () => load`);
 	});
 
+	test("client build: a code route's server file is never imported, whatever its name", async () => {
+		await fs.writeFile(
+			path.join(tmpRoot, "src/posts-data.ts"),
+			"export default { load: async () => undefined };",
+		);
+		const site = buildSite();
+		site.addRoute("/posts", { page: "src/routes/+page.ts", pageServer: "src/posts-data.ts" });
+		const plugin = manifest(site, false);
+		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		expect(code).not.toContain("posts-data");
+		expect(code).toContain(`path: "/posts/~server", type: 1, endPoint: () => load`);
+	});
+
 	test("server build (ssr): includes server.ts files as imports", () => {
 		const site = buildSite();
 		const plugin = manifest(site, true);

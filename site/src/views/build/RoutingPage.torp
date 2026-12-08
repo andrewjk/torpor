@@ -50,6 +50,26 @@ export default function RoutingPage() {
 			</li>
 		</ul>
 
+		<h2>Server-only files</h2>
+		<p>
+			Server files (<code>+page.server.ts</code>, <code>+server.ts</code>,
+			<code>_layout.server.ts</code>, <code>_hook.server.ts</code>, the files given
+			to <code>addRoute</code> as <code>pageServer</code>, <code>server</code> and
+			so on, and any other <code>*.server.ts</code> file) never go to the browser.
+			If client code imports one, the build fails (and dev shows an error) naming
+			both files, rather than bundling server code and secrets into the page's
+			JavaScript. Put what both sides need, like a schema, in a separate file and
+			import it from there. Type-only imports are fine:
+		</p>
+		<CodePreview
+			code={`
+// +page.ts
+import type server from "./+page.server"; // fine: removed when compiled
+import { schema } from "./+page.server"; // fails the build
+import { schema } from "./schema"; // fine
+`}
+		/>
+
 		<h2>Pages</h2>
 		<p>
 			A <code>+page.ts</code> exports the component to render, imported from

@@ -356,3 +356,15 @@ client can't do that yet: `clientEntry.ts` always starts with
 navigation when `#app` is empty, plus the adapter writing the template with an
 empty body as the fallback file. Client loads would work; server loads would
 still need a server.
+
+## Source tags break `?raw` imports of `.torp` files
+
+The site's `tb --build` fails at prerender with `ReferenceError: ExampleBasic
+is not defined`. In a server build, `@torpor/unplugin` (`sourceCode()` in
+`packages/unplugin/src/index.ts`) appends
+`Name[Symbol.for("torp.source")] = "..."` to a transformed `.torp` module. It
+also runs for `ExampleBasic.torp?raw` imports (the docs show example source),
+where its `export default function` regex matches inside the raw string, so
+the line refers to a function that doesn't exist in that module. Skip `?raw`
+(and other query) ids, or only tag modules that were actually compiled. Came
+in with 17d7eed90 (lazy preloads), not yet released.

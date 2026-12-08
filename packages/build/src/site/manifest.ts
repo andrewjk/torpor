@@ -7,6 +7,7 @@ import { normalizeBasePath, normalizeOrigin } from "./basePath";
 import Site from "./Site";
 import type ModulePreloads from "../types/ModulePreloads";
 import { SERVER_ROUTE } from "../types/RouteType";
+import { isServerRoute } from "./serverOnly";
 
 export const MANIFEST_MODULE_ID = "@torpor/build/manifest";
 
@@ -169,7 +170,7 @@ export default {
 							typeof (r.endPoint as Record<string, unknown> | undefined)?.load === "function";
 						endPoint = haveLoad ? "() => load" : "undefined";
 					}
-				} else if (serverRequest || !/server\.(ts|js)$/.test(r.file)) {
+				} else if (serverRequest || !isServerRoute(r)) {
 					const filePath = path.join(site.root, r.file);
 					// NOTE: No `@vite-ignore` here, so that Vite processes the import:
 					// in dev the module runner transforms the file on the fly, and in

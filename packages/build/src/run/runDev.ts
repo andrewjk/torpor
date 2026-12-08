@@ -26,6 +26,7 @@ import tsconfigAliases, { type AliasEntry } from "../utils/tsconfigAliases";
 import { addTorporPackageConfig } from "../utils/torporPackages";
 import { detectSourceMode, siteEntryPaths } from "../utils/entryPaths";
 import devPlugin from "./devPlugin.ts";
+import serverImportGuard from "./serverImportGuard.ts";
 import { clearStaleDepCache, defaultDepCacheDir } from "./depCache";
 import { configDependencyFiles, loadSite } from "./loadSite.ts";
 import { reportStaleTorpCopies } from "./staleTorpCopies";
@@ -87,6 +88,7 @@ export default async function runDev(site: Site, configVite?: ViteDevServer): Pr
 	const devPlugins = normalizePlugins(adapterDev ?? devPlugin(site, sourceMode));
 
 	config.plugins = [
+		serverImportGuard(site),
 		manifest(site, true, true),
 		torpor({ dev: true }),
 		...devPlugins,
