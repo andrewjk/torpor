@@ -373,6 +373,3 @@ still need a server.
 
 - `packages/create-build/template/src/views/Counter.test.ts`: can't resolve
   `@torpor/testing` from the template folder.
-- `packages/embed/test/integrations.test.ts` "records the modules an embed
-  imports, with local bindings": EmbedCompileError, `SlotRender` declared
-  twice.

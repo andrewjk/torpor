@@ -127,7 +127,7 @@ test("records the modules an embed imports, with local bindings", () => {
 	const plain = compileArtifact(
 		"plain",
 		`
-import { type SlotRender } from "@torpor/view";
+import { type Component } from "@torpor/view";
 export default function Plain() {
 	@render {
 		<p>hi</p>
