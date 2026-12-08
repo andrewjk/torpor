@@ -368,8 +368,3 @@ still need a server.
   `prefixDefaultLocale` do nothing for `/`.
 - Not built: fallbacks to the default locale's page, per-locale domains,
   translated slugs.
-
-## Failing tests not related to i18n (seen 2026-12-08)
-
-- `packages/create-build/template/src/views/Counter.test.ts`: can't resolve
-  `@torpor/testing` from the template folder.
