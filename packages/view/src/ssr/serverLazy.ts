@@ -1,8 +1,13 @@
 import type ServerComponent from "../types/ServerComponent";
 import type ServerSlotRender from "../types/ServerSlotRender";
+import { SERVER_ASYNC_TIMEOUT } from "./$serverAsync";
+import { currentServerAwait, type ServerPromiseEntry, withServerAwait } from "./serverAwaitState";
 
 /** Set on server components by @torpor/unplugin, to their source path */
 const SOURCE: unique symbol = Symbol.for("torp.source");
+
+/** The key of a lazy component's read in an `@await` boundary */
+const LAZY_KEY = "lazy component";
 
 type LazyServerComponent<P> = ServerComponent<P> & {
 	preload: () => Promise<ServerComponent<P>>;
@@ -17,6 +22,11 @@ type LazyServerComponent<P> = ServerComponent<P> & {
  * source path (from @torpor/unplugin's server build), which @torpor/build
  * replaces with links that preload the component's client chunk, so it's
  * usually loaded by the time the page hydrates.
+ *
+ * Inside an `@await`, loading it counts as a server read (like a
+ * `source: "server"` `$async`), so the boundary renders its content rather
+ * than its `with` branch. It adds no value to the boundary's payload: the
+ * client's `lazy` hydrates the content without one.
  */
 export default function lazy<P = any>(
 	loader: () => Promise<{ default: ServerComponent<P> } | ServerComponent<P>>,
@@ -41,8 +51,34 @@ export default function lazy<P = any>(
 		$context?: Record<PropertyKey, any>,
 		$slots?: Record<string, ServerSlotRender>,
 	): Promise<{ body: string; head: string }> {
+		// The boundary this renders in, read before anything is awaited (when
+		// another render may have become the current one)
+		const boundary = currentServerAwait();
+		if (boundary !== null && !boundary.isRoot && boundary.phase === "collect") {
+			const exists = boundary.promises.some(
+				(entry) => entry.owner === component && entry.key === LAZY_KEY,
+			);
+			if (!exists) {
+				const entry: ServerPromiseEntry = {
+					owner: component,
+					key: LAZY_KEY,
+					promise: load(),
+					timeout: SERVER_ASYNC_TIMEOUT,
+				};
+				entry.promise.then(
+					(value) => {
+						entry.result = { ok: true, value };
+					},
+					(error) => {
+						entry.result = { ok: false, error };
+					},
+				);
+				boundary.promises.push(entry);
+			}
+		}
+
 		const render = await load();
-		const result = await render($props, $context, $slots);
+		const result = await withServerAwait(boundary, () => render($props, $context, $slots));
 		const source: string | undefined = (render as any)[SOURCE];
 		return {
 			body: `<![><!^0><![>${result.body}<!]><!><!]><!>`,

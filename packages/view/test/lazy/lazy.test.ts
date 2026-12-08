@@ -293,29 +293,108 @@ test("a load that fails while the server's HTML waits goes to @catch", async () 
 	container.remove();
 });
 
-test("inside @await, the server ships the fallback and the client loads it", async () => {
+test("inside @await, the server renders it and the client hydrates it", async () => {
 	const clientChild = await loadChild("client");
 	const serverChild = await loadChild("server");
 	const clientComponent = await importComponent(import.meta.filename, source, "client");
 	const serverComponent = await importComponent(import.meta.filename, source, "server");
 
-	// Like a client-side `$async`, a lazy component doesn't hold up a server
-	// `@await`
+	// Loading it counts as a server read, so the boundary ships its content
+	const ServerLazy = serverLazy(async () => ({ default: serverChild }));
+	const { body } = await serverComponent({ Child: ServerLazy, name: "Hi" });
+	expect(body).toContain("<!--t-await:[]-->");
+
+	const container = document.createElement("div");
+	container.innerHTML = body;
+	document.body.appendChild(container);
+	expect(text(container)).toBe("before Hi 0 after");
+	const serverButton = container.querySelector("button");
+
+	const ClientLazy = lazy(async () => ({ default: clientChild }));
+	await ClientLazy.preload();
+	hydrate(container, clientComponent, { Child: ClientLazy, name: "Hi" });
+
+	const button = container.querySelector("button")!;
+	expect(button).toBe(serverButton);
+	button.click();
+	expect(text(container)).toBe("before Hi 1 clicked after");
+	unmount(container);
+	container.remove();
+});
+
+test("inside @await, the server's HTML waits for the code without a fallback", async () => {
+	const clientChild = await loadChild("client");
+	const serverChild = await loadChild("server");
+	const clientComponent = await importComponent(import.meta.filename, source, "client");
+	const serverComponent = await importComponent(import.meta.filename, source, "server");
+
 	const ServerLazy = serverLazy(async () => ({ default: serverChild }));
 	const { body } = await serverComponent({ Child: ServerLazy, name: "Hi" });
 
 	const container = document.createElement("div");
 	container.innerHTML = body;
 	document.body.appendChild(container);
-	expect(text(container)).toBe("before loading after");
+	const serverButton = container.querySelector("button");
 
 	const control = controlledLoader(clientChild);
 	hydrate(container, clientComponent, { Child: lazy(control.loader), name: "Hi" });
-	expect(text(container)).toBe("before loading after");
+	expect(text(container)).toBe("before Hi 0 after");
 
 	control.resolve();
 	await settle();
-	expect(text(container)).toBe("before Hi 0 after");
+	const button = container.querySelector("button")!;
+	expect(button).toBe(serverButton);
+	button.click();
+	expect(text(container)).toBe("before Hi 1 clicked after");
+	unmount(container);
+	container.remove();
+});
+
+const serverDataPath = path.join(import.meta.dirname, "lazy-server-data.test.ts");
+const serverDataSource = `
+export default function LazyServerData($props: any) {
+	let $state = $watch({
+		get greeting() {
+			return $async(async () => "Hello", { source: "server" });
+		},
+	});
+	@render {
+		@await {
+			<p>{$state.greeting}</p>
+			<@component self={$props.Child} name={$props.name} />
+		} with {
+			<p>loading</p>
+		}
+	}
+}
+`;
+
+test("inside @await, it works alongside server-sourced values", async () => {
+	const clientChild = await loadChild("client");
+	const serverChild = await loadChild("server");
+	const clientComponent = await importComponent(serverDataPath, serverDataSource, "client");
+	const serverComponent = await importComponent(serverDataPath, serverDataSource, "server");
+
+	// Only the $async value is in the payload
+	const { body } = await serverComponent({
+		Child: serverLazy(async () => ({ default: serverChild })),
+		name: "Hi",
+	});
+	expect(body).toContain('<!--t-await:["Hello"]-->');
+
+	const container = document.createElement("div");
+	container.innerHTML = body;
+	document.body.appendChild(container);
+	const serverButton = container.querySelector("button");
+
+	const control = controlledLoader(clientChild);
+	hydrate(container, clientComponent, { Child: lazy(control.loader), name: "Hi" });
+	expect(text(container)).toBe("Hello Hi 0");
+
+	control.resolve();
+	await settle();
+	expect(text(container)).toBe("Hello Hi 0");
+	expect(container.querySelector("button")).toBe(serverButton);
 	unmount(container);
 	container.remove();
 });

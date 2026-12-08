@@ -104,11 +104,6 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
   the `with` (fallback) markup first, then send each boundary's content as it
   resolves. Torpor's sentinel-based server `@await` already renders each
   boundary separately, so streaming it out of order may be a moderate step.
-- **Lazy components on the server.** `lazy` renders in full on the server,
-  but inside an `@await` the boundary ships its `with` branch (a lazy
-  component could count as a server read instead). (A lazy block whose
-  chunk isn't loaded at hydration is skipped and hydrated later, which is
-  the mechanism hydrate-on-visible islands need too.)
 
 ### Low
 
@@ -181,7 +176,8 @@ Start and Astro.
   slow, personalised parts. For content-heavy sites built with Torpor (docs,
   blogs, marketing pages) this matters more than most features here. Torpor's
   region-based hydration may make "hydrate this subtree when visible"
-  feasible without a separate islands architecture.
+  feasible without a separate islands architecture: `lazy` already skips a
+  block whose code isn't loaded at hydration and hydrates it later.
 - **Loader caching.** Client navigation re-runs loads on every visit apart
   from reused layouts and prefetches, with no `staleTime`, background
   revalidation or manual invalidation by key. TanStack Router's loader cache

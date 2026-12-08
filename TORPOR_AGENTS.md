@@ -1022,8 +1022,8 @@ const Chart = lazy(() => import("./Chart.torp")); // or a loader returning the c
   `@await` it renders nothing until loaded. Once loaded, renders are
   immediate. `preload()` starts the import early and returns its promise.
 - A failed import is thrown to `@try`/`@catch`; the next render retries.
-- SSR renders it in full (inside `@await`, the boundary ships `with`, as for
-  client `$async`). If the chunk isn't loaded at hydration, the rest of the
+- SSR renders it in full (inside `@await`, its load counts as a server read,
+  so the boundary renders its content, with no payload value). If the chunk isn't loaded at hydration, the rest of the
   page hydrates and the lazy block's server HTML stays (not interactive)
   until the chunk loads, then is hydrated in place. `@torpor/build` adds
   `modulepreload`/stylesheet links for the lazy chunks a page rendered (the
