@@ -1,6 +1,7 @@
 import ok from "../response/ok";
 import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
+import type ServerLoadEvent from "../types/ServerLoadEvent";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
 import { action, command, isOptimistic, override, query, queryRef } from "./serverCalls";
 import type { ActionCalls, ActionFailure, EndpointRoute } from "./serverCalls";
@@ -22,6 +23,20 @@ const post = {
 	patch: async (event) => ok({ title: (await event.json()).title }),
 	del: async () => new Response(null, { status: 204 }),
 } satisfies ServerEndPoint<"/api/posts/[id]", typeof postSchema>;
+
+// An endpoint can answer batched queries together
+const getUsers = async (events: ServerLoadEvent<"/api/users/[id]">[]) =>
+	events.map((event) => ok({ id: event.params.id }));
+const user = {
+	get: async (event) => (await getUsers([event]))[0],
+	getBatch: getUsers,
+} satisfies ServerEndPoint<"/api/users/[id]">;
+expectType<Equals<EndpointRoute<typeof user>, "/api/users/[id]">>();
+async function batchedUser(): Promise<void> {
+	const result = await query<typeof user>("/api/users/[id]", { params: { id: 1 }, batch: true });
+	expectType<Equals<typeof result, { id: string } | Response>>();
+}
+void batchedUser;
 
 const time = {
 	get: async () => ok({ time: 1 }),
@@ -63,6 +78,8 @@ async function queries(): Promise<void> {
 	await query<typeof post>("/api/posts/[id]", { params: { slug: "a" } });
 	// @ts-expect-error -- the query is typed by the get schema
 	await query<typeof post>("/api/posts/[id]", { params: { id: 5 }, query: { sort: "up" } });
+
+	await query<typeof post>("/api/posts/[id]", { params: { id: 5 }, batch: true });
 
 	// An unannotated endpoint takes any path
 	await query<typeof unannotated>("/anything");

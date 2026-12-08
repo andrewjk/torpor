@@ -4,6 +4,8 @@ import {
 	DATA_REQUEST_HEADER,
 	FORM_ACTION_HEADER,
 	QUERIES_HEADER,
+	QUERY_BATCH_HEADER,
+	QUERY_BATCH_PATH,
 	REFRESH_HEADER,
 	REFRESHED_HEADER,
 } from "../dataRequest.ts";
@@ -244,7 +246,7 @@ export function createServerLoad(
 		// Runs the `get` handler of a query a client call asked to refresh (see
 		// `QUERIES_HEADER`), as a request for it would: with the folder hooks
 		// and route middleware of its route, so their guards still apply
-		const runQuery = async (key: string): Promise<Response | undefined> => {
+		const runQuery = async (key: string, batch?: BatchGet): Promise<Response | undefined> => {
 			const queryUrl = new URL(key, url);
 			if (queryUrl.origin !== url.origin) return;
 			const match = router.match(queryUrl.pathname, queryUrl.searchParams);
@@ -262,13 +264,22 @@ export function createServerLoad(
 					},
 					{ hooks: Array.isArray(endPoint?.middleware) ? endPoint.middleware : [], arg: ev },
 				],
-				async () => await loadData(ev, queryUrl, queryHandler, "get", queryParams),
+				async () => await loadData(ev, queryUrl, queryHandler, "get", queryParams, batch),
 				{ event: ev },
 			);
 			if (error) throw error;
 			return response;
 		};
 		const refreshers: Refreshers = { page: refresh, query: runQuery };
+
+		// A batch of client queries (`query` with `batch: true`), run together
+		if (
+			ev.request.method === "POST" &&
+			path === QUERY_BATCH_PATH &&
+			ev.request.headers.has(QUERY_BATCH_HEADER)
+		) {
+			return await runQueryBatch(ev, runQuery);
+		}
 
 		// A HEAD request is routed like a GET, so it gets the same status and
 		// headers; `load` drops the body
@@ -821,6 +832,7 @@ async function loadData(
 	handler: RouteHandler,
 	functionName: string,
 	params: Record<string, any>,
+	batch?: BatchGet,
 ) {
 	const mod = await resolveModule(handler);
 	const serverEndPoint: ServerEndPoint | undefined = mod?.default;
@@ -859,6 +871,13 @@ async function loadData(
 			: {};
 
 		const serverParams = buildServerParams(ev, url, params, values);
+
+		// In a batch of queries, an endpoint with a `getBatch` handler answers
+		// its queries together
+		const getBatch = (serverEndPoint as { getBatch?: unknown }).getBatch;
+		if (batch && functionName === "get" && typeof getBatch === "function") {
+			return (await batch(getBatch as GetBatchHandler, serverParams)) || ok();
+		}
 
 		// If there was no response returned from the handler (such as errors
 		// or a redirect), send an ok response
@@ -1651,6 +1670,117 @@ async function runAction(
 	return notFound();
 }
 
+/** An endpoint's `getBatch` handler, loosely typed. */
+type GetBatchHandler = (
+	events: any[],
+) => readonly (Response | undefined | void)[] | Promise<readonly (Response | undefined | void)[]>;
+
+/**
+ * Hands a batched query's validated event to its endpoint's `getBatch`
+ * handler, resolving with its response once the batch has run.
+ */
+type BatchGet = (handler: GetBatchHandler, event: unknown) => Promise<Response | undefined | void>;
+
+/** The most queries a batch can hold. */
+const MAX_BATCHED_QUERIES = 100;
+
+/**
+ * Runs a batch of client queries (see `QUERY_BATCH_HEADER`): each through its
+ * route's hooks and middleware, as a request for it would, at the same time.
+ * Queries to an endpoint with a `getBatch` handler wait until every query in
+ * the batch has reached its handler (or finished without it), then that
+ * endpoint answers them all in one call. Responds with `{ results }`, each
+ * query's status and JSON body by its url; a body that isn't JSON (or a
+ * redirect) is left out (`raw: true`) for the client to ask for itself.
+ */
+async function runQueryBatch(
+	ev: ServerEvent,
+	runQuery: (key: string, batch?: BatchGet) => Promise<Response | undefined>,
+): Promise<Response> {
+	let body: unknown;
+	try {
+		body = await ev.request.json();
+	} catch {
+		return badRequest("A query batch must be a JSON array of urls");
+	}
+	const keys = [...new Set(siteKeys(body))].slice(0, MAX_BATCHED_QUERIES);
+
+	// The endpoints' batches, run once every query has arrived (or finished)
+	const groups = new Map<
+		GetBatchHandler,
+		{ event: unknown; resolve: (r: unknown) => void; reject: (e: unknown) => void }[]
+	>();
+	let waiting = keys.length;
+	const arrived = () => {
+		if (--waiting > 0) return;
+		for (const [handler, calls] of groups) {
+			Promise.resolve()
+				.then(() => handler(calls.map((call) => call.event)))
+				.then(
+					(responses) => calls.forEach((call, i) => call.resolve(responses[i])),
+					(error) => calls.forEach((call) => call.reject(error)),
+				);
+		}
+		groups.clear();
+	};
+
+	const results: Record<string, unknown> = {};
+	await Promise.all(
+		keys.map(async (key) => {
+			let counted = false;
+			const count = () => {
+				if (counted) return;
+				counted = true;
+				arrived();
+			};
+			const batch: BatchGet = (handler, event) =>
+				new Promise((resolve, reject) => {
+					let calls = groups.get(handler);
+					if (!calls) groups.set(handler, (calls = []));
+					calls.push({ event, resolve: resolve as (r: unknown) => void, reject });
+					count();
+				});
+			let response: Response | undefined;
+			try {
+				response = await runQuery(key, batch);
+			} catch (error) {
+				console.error(`The batched query ${key} failed`, error);
+				results[key] = { status: 500 };
+				return;
+			} finally {
+				count();
+			}
+			results[key] = await batchResult(response);
+		}),
+	);
+	// (Not `Response.json`, whose body the Node adapter can't read)
+	return new Response(JSON.stringify({ results }), {
+		headers: { "Content-Type": "application/json" },
+	});
+}
+
+/** A batched query's result: its status, and its JSON body when it has one. */
+async function batchResult(response: Response | undefined): Promise<unknown> {
+	if (!response) return { status: 404 };
+	const type = response.headers.get("Content-Type") ?? "";
+	if (response.status >= 300 && response.status <= 399)
+		return { status: response.status, raw: true };
+	if (!type.includes("application/json")) {
+		return response.ok ? { status: response.status, raw: true } : { status: response.status };
+	}
+	try {
+		return { status: response.status, data: await response.json() };
+	} catch {
+		return { status: response.status, raw: true };
+	}
+}
+
+/** The site paths in a list of urls from the client. */
+function siteKeys(keys: unknown): string[] {
+	if (!Array.isArray(keys)) return [];
+	return keys.filter((key): key is string => typeof key === "string" && /^\/(?![/\\])/.test(key));
+}
+
 /** Loads the data a client action or command asked to have sent back with it. */
 type Refreshers = {
 	/** Loads a page's server data, as a data request does. */
@@ -1762,10 +1892,7 @@ function queryKeys(header: string | null): string[] {
 	} catch {
 		return [];
 	}
-	if (!Array.isArray(keys)) return [];
-	return keys
-		.filter((key): key is string => typeof key === "string" && /^\/(?![/\\])/.test(key))
-		.slice(0, MAX_REFRESHED_QUERIES);
+	return siteKeys(keys).slice(0, MAX_REFRESHED_QUERIES);
 }
 
 /**

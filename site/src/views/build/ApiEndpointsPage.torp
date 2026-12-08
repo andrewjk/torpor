@@ -175,6 +175,51 @@ let $state = $watch({
 });
 `}
 		/>
+		<h3>Batching queries</h3>
+		<p>
+			Components that each read a query, one per row of a list say, would
+			make a request each. With <code>batch: true</code>, the batched queries
+			made before the current task ends go to the server in one request. Each
+			still runs through its route's hooks and middleware and is cached on
+			its own URL. A batched query that's alone is sent as a plain request.
+		</p>
+		<CodePreview
+			code={`
+let $state = $watch({
+	get author() {
+		return $async(() =>
+			query<typeof user>("/api/users/[id]", { params: { id: $props.authorId }, batch: true }),
+		);
+	},
+});
+`}
+		/>
+		<p>
+			To answer the batch with one database query rather than one per row,
+			give the endpoint a <code>getBatch</code> handler. It gets the events
+			of every query to the endpoint in the batch (validated, as for
+			<code>get</code>) and returns a response for each, in order. Requests
+			that aren't batched still go to <code>get</code>, which can call it with
+			one event:
+		</p>
+		<CodePreview
+			code={`
+const getUsers = async (events: ServerLoadEvent<"/api/users/[id]">[]) => {
+	const users = await db.users.findMany(events.map((event) => event.params.id));
+	return events.map((event) => ok(users.find((user) => user.id === event.params.id)));
+};
+
+export default {
+	get: async (event) => (await getUsers([event]))[0],
+	getBatch: getUsers,
+} satisfies ServerEndPoint<"/api/users/[id]">;
+`}
+		/>
+		<p>
+			A query whose response isn't JSON is asked for again on its own, and a
+			batch holds at most 100 queries.
+		</p>
+
 		<h3>Refreshing queries</h3>
 		<p>
 			A command (or an action) can name the queries it changes with

@@ -55,3 +55,17 @@ export const REFRESHED_HEADER = "X-Torpor-Refreshed";
  * `"save"`, or `"default"`), which becomes `$page.formAction`.
  */
 export const FORM_ACTION_HEADER = "X-Torpor-Form-Action";
+
+/**
+ * The path, after the base path, that a batch of client queries (`query` with
+ * `batch: true`) is posted to, as a JSON array of their urls.
+ */
+export const QUERY_BATCH_PATH = "/~queries";
+
+/**
+ * Set on a batch of client queries posted to `QUERY_BATCH_PATH`. The server
+ * runs each query as a request for it would, and responds with `{ results }`:
+ * each query's `status` and JSON body (`data`) by its url, or `raw: true` when
+ * the body isn't JSON, for the client to ask for that query itself.
+ */
+export const QUERY_BATCH_HEADER = "X-Torpor-Batch";

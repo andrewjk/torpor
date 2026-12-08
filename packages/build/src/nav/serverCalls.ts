@@ -18,6 +18,7 @@ import {
 import reload from "./reload";
 import { pendingCaller } from "./pending";
 import { cachedQuery, holdOverride, isQueryOptimistic, refreshQuery } from "./queryCache";
+import { batchedQuery } from "./queryBatch";
 import { fillRoute } from "./route";
 
 // ---------------------------------------------------------------------------
@@ -94,6 +95,13 @@ export type QueryOptions<Endpoint extends object> = ParamsOption<EndpointRoute<E
 	 * always share it.
 	 */
 	staleTime?: number;
+	/**
+	 * Whether to send the query in a batch with the other batched queries made
+	 * before the current task ends (e.g. one per row of a list), in one
+	 * request. The server runs them together, and an endpoint with a
+	 * `getBatch` handler answers its queries in one call. Ignored with `init`.
+	 */
+	batch?: boolean;
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -273,7 +281,9 @@ export function query<Endpoint extends { get?: unknown }>(
 ): Promise<ApiResult<NonNullable<Endpoint["get"]>>> {
 	const key = queryKey(path, options?.params, options?.query);
 	return cachedQuery(key, options?.staleTime ?? 0, () =>
-		request("get", addBaseToPath(key, getBasePath()), undefined, options?.init),
+		options?.batch && !options.init
+			? batchedQuery(key)
+			: request("get", addBaseToPath(key, getBasePath()), undefined, options?.init),
 	) as Promise<ApiResult<NonNullable<Endpoint["get"]>>>;
 }
 

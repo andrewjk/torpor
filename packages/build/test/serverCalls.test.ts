@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import {
 	DATA_REUSE_HEADER,
 	QUERIES_HEADER,
+	QUERY_BATCH_HEADER,
 	REFRESH_HEADER,
 	REFRESHED_HEADER,
 } from "../src/dataRequest";
@@ -612,6 +613,95 @@ describe("refreshing chosen queries", () => {
 		// wasn't asked for again (earlier tests' readers were)
 		expect(seen.at(-1)).toEqual([1, 2]);
 		expect(fetchMock.mock.calls.filter(([target]) => String(target).endsWith(url))).toHaveLength(1);
+	});
+});
+
+describe("batched queries", () => {
+	afterEach(() => {
+		invalidateQueries(() => true);
+	});
+
+	const batchResponse = (results: unknown) => jsonResponse({ results });
+
+	test("batched queries made together go in one request", async () => {
+		fetchMock.mockImplementationOnce(async () =>
+			batchResponse({
+				"/api/users/1": { status: 200, data: { id: 1 } },
+				"/api/users/2": { status: 200, data: { id: 2 } },
+			}),
+		);
+
+		const [one, two, again] = await Promise.all([
+			query<any>("/api/users/[id]", { params: { id: 1 }, batch: true }),
+			query<any>("/api/users/[id]", { params: { id: 2 }, batch: true }),
+			// Shares the first's request, as any query does
+			query<any>("/api/users/[id]", { params: { id: 1 }, batch: true }),
+		]);
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		const [target, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(target).toBe("/~queries");
+		expect(init.method).toBe("POST");
+		expect(new Headers(init.headers).get(QUERY_BATCH_HEADER)).toBe("1");
+		expect(JSON.parse(init.body as string)).toEqual(["/api/users/1", "/api/users/2"]);
+		expect(one).toEqual({ id: 1 });
+		expect(two).toEqual({ id: 2 });
+		expect(again).toEqual({ id: 1 });
+	});
+
+	test("a batched query on its own is a plain request", async () => {
+		fetchMock.mockImplementationOnce(async () => jsonResponse({ id: 1 }));
+		expect(await query<any>("/api/users/[id]", { params: { id: 1 }, batch: true })).toEqual({
+			id: 1,
+		});
+		expect(fetchMock.mock.calls[0][0]).toBe("/api/users/1");
+	});
+
+	test("failed queries throw, and raw ones are asked for on their own", async () => {
+		fetchMock
+			.mockImplementationOnce(async () =>
+				batchResponse({
+					"/api/a": { status: 404 },
+					"/api/b": { status: 200, raw: true },
+				}),
+			)
+			.mockImplementationOnce(async () => new Response("plain"));
+
+		const [a, b] = await Promise.allSettled([
+			query<any>("/api/a", { batch: true }),
+			query<any>("/api/b", { batch: true }),
+		]);
+
+		expect(a).toMatchObject({
+			status: "rejected",
+			reason: new Error("API GET /api/a failed: 404"),
+		});
+		expect(b.status).toBe("fulfilled");
+		expect(await (b as PromiseFulfilledResult<Response>).value.text()).toBe("plain");
+		expect(fetchMock.mock.calls[1][0]).toBe("/api/b");
+	});
+
+	test("when the batch request fails, each query is sent on its own", async () => {
+		fetchMock.mockImplementation(async (target: string) =>
+			target === "/~queries" ? new Response(null, { status: 404 }) : jsonResponse({ target }),
+		);
+
+		const results = await Promise.all([
+			query<any>("/api/a", { batch: true }),
+			query<any>("/api/b", { batch: true }),
+		]);
+
+		expect(results).toEqual([{ target: "/api/a" }, { target: "/api/b" }]);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	test("queries with their own fetch options aren't batched", async () => {
+		fetchMock.mockImplementation(async () => jsonResponse({}));
+		await Promise.all([
+			query<any>("/api/a", { batch: true, init: { cache: "no-store" } }),
+			query<any>("/api/b", { batch: true, init: { cache: "no-store" } }),
+		]);
+		expect(fetchMock.mock.calls.map(([target]) => target)).toEqual(["/api/a", "/api/b"]);
 	});
 });
 

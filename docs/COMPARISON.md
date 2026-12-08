@@ -243,7 +243,10 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   query has unconfirmed updates. A call can name queries to refresh
   (`queryRef`), and their results come back in its response, run through
   their own hooks and middleware; optimistic queries refresh the same way,
-  and `<Form>` takes them as its `queries` prop.
+  and `<Form>` takes them as its `queries` prop. Queries made with
+  `batch: true` in one tick (one per list row, say) go in one request, and
+  an endpoint's `getBatch` handler can answer them in one call, as
+  SvelteKit's `query.batch` does.
   `makeApi` is the older form, with the route written twice.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called
@@ -282,9 +285,6 @@ job.
 - **Typed action forms.** A page's `actions` map is keyed by string, so an
   action's schema doesn't type its event, and `action` takes loosely typed
   form values.
-- **Batching.** SvelteKit's `query.batch` turns many calls in one tick (one
-  per list row, say) into one request. That solves the N+1 problem that
-  calling the server from components otherwise creates.
 - **Middleware with typed context.** TanStack Start's middleware runs on
   both client and server, and adds typed context (the user, a database
   handle) to the functions after it. Torpor's middleware applies to routes,

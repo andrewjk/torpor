@@ -1,6 +1,7 @@
 import type { RouteParamsOf } from "./ParseRouteParams";
 import type MiddlewareFunction from "../server/types/MiddlewareFunction";
 import type { OpenApiEndpointOverrides } from "../openapi/types";
+import type ServerLoadEvent from "./ServerLoadEvent";
 import type { FormDataRecord, QueryRecord } from "./ServerLoadEvent";
 import type { StandardSchemaV1 } from "./StandardSchema";
 import type ServerRequest from "./ServerRequest";
@@ -129,6 +130,23 @@ type ServerEndPoint<
 		SchemaQuery<Schemas, "get">,
 		ParamsOf<Schemas, Route>
 	>;
+	/**
+	 * Answers several GETs together, when client queries made with
+	 * `batch: true` reach this endpoint in one batch: e.g. one database query
+	 * for a list's rows rather than one per row. Each event has been through
+	 * the route's hooks and middleware and validated, as for `get`. Returns
+	 * one response per event, in the same order. Requests that aren't batched
+	 * still go to `get`, which can call this with one event.
+	 */
+	getBatch?: (
+		events: ServerLoadEvent<
+			Route,
+			unknown,
+			FormDataRecord,
+			SchemaQuery<Schemas, "get">,
+			ParamsOf<Schemas, Route>
+		>[],
+	) => readonly (Response | undefined | void)[] | Promise<readonly (Response | undefined | void)[]>;
 	/**
 	 * Performs a POST. Its schema validates the JSON request body.
 	 */
