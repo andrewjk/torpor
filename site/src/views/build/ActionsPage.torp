@@ -154,6 +154,46 @@ export default function NewPost($props: { form?: { saved?: boolean } }) {
 			submission.
 		</p>
 
+		<h2>Calling actions from code</h2>
+		<p>
+			To run an action from code rather than a form, use <code>action</code>
+			from <code>@torpor/build/nav</code>. Give it the type of the page's
+			<code>+page.server.ts</code> file (a type-only import, so no server code
+			reaches the client) and the page's route, then call the action by name.
+			The route must match the file's route annotation, and the build checks it
+			against the file's location:
+		</p>
+		<CodePreview
+			code={`
+import type page from "./+page.server";
+import { action } from "@torpor/build/nav";
+
+const result = await action<typeof page>("/posts/[id]", { id }).save({
+	form: { title: "Hello" },
+});
+if (result.ok) {
+	console.log(result.data); // the action's JSON response
+} else {
+	console.log(result.data?.issues); // e.g. schema validation issues
+}
+`}
+		/>
+		<p>
+			The form can be an object of field values, a <code>FormData</code> or a
+			form element. As with a <code>&lt;Form&gt;</code> submit, a successful
+			action clears cached page data and reloads the current page (pass
+			<code>refresh: false</code> to skip that), and a redirect is followed.
+			Failures (4xx) resolve with <code>ok: false</code>, and server errors
+			throw.
+		</p>
+		<p>
+			For a code route, import the type of the file given as
+			<code>pageServer</code>, or of an inline endpoint exported as a named
+			const with a route annotation. The build check only covers the file
+			form, as with
+			<a href="/build/api-endpoints">calling endpoints</a>.
+		</p>
+
 		<h2>Failed submissions</h2>
 		<p>
 			If the submit request itself fails &mdash; offline, or the server can't

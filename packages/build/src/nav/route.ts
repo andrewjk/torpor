@@ -29,6 +29,17 @@ export default function route<
 				: [params: Params & ExactRouteParams<Params, ParseRouteParams<Route>>]
 ): string {
 	const params = ((args as unknown[])[0] ?? {}) as Record<string, string>;
+	// Links are written base-free; the router strips the base before matching
+	return addBaseToPath(fillRoute(path, params), getBasePath());
+}
+
+/**
+ * Fills in a route path's dynamic segments, without the site's base path.
+ * @param path The route path
+ * @param params The route params
+ * @returns The path with the params filled in, URI-encoded
+ */
+export function fillRoute(path: string, params: Record<string, string | number>): string {
 	const filled = stripGroups(path)
 		// Optional params are filled in, or left out with their slash
 		.replace(/\/\[\[([^\]]+)\]\]/g, (_, name: string) => {
@@ -41,12 +52,11 @@ export default function route<
 				throw new Error(`Missing param '${name}' for route '${path}'`);
 			}
 			return splat
-				? value
+				? String(value)
 						.split("/")
 						.map((segment) => encodeURIComponent(segment))
 						.join("/")
 				: encodeURIComponent(String(value));
 		});
-	// Links are written base-free; the router strips the base before matching
-	return addBaseToPath(filled || "/", getBasePath());
+	return filled || "/";
 }

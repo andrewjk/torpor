@@ -67,14 +67,70 @@ export default {
 `}
 		/>
 
-		<h2>Typed clients</h2>
+		<h2>Calling endpoints</h2>
 		<p>
-			Call an endpoint from client code with <code>makeApi</code>. Params are
-			filled in from the route path, JSON responses are parsed, and the result is
-			typed from the endpoint's responses. GET and HEAD take a query object,
-			typed and validated by the handler's schema, which is serialized into the
-			query string (array values repeat the key). Failed (non-2xx) requests
-			throw:
+			Call an endpoint from client code with <code>query</code> (for
+			<code>get</code>) and <code>command</code> (for <code>post</code>,
+			<code>patch</code>, <code>put</code> and <code>del</code>), from
+			<code>@torpor/build/nav</code>. Give them the endpoint's type, from a
+			type-only import so no server code reaches the client, and its route:
+		</p>
+		<CodePreview
+			code={`
+import type posts from "@/routes/api/posts/[id]/+server";
+import { command, query } from "@torpor/build/nav";
+
+const post = await query<typeof posts>("/api/posts/[id]", {
+	params: { id: 5 },
+	query: { sort: "asc" },
+});
+const updated = await command<typeof posts>("/api/posts/[id]", { id: 5 }).patch({
+	body: { title: "Hello" },
+});
+`}
+		/>
+		<p>
+			The route is checked against the endpoint's annotation
+			(<code>ServerEndPoint&lt;"/api/posts/[id]"&gt;</code>), and the build
+			checks it against the endpoint file's location, so a moved endpoint
+			can't leave a call behind. The params, query and body are typed by the
+			route and the handlers' schemas, and the result by the handler's
+			response. Queries are serialized into the query string (array values
+			repeat the key), object bodies are sent as JSON, JSON responses are
+			parsed, and failed (non-2xx) requests throw. A command doesn't reload
+			anything: call <code>invalidate</code> afterwards for that.
+		</p>
+		<p>
+			When the endpoint isn't annotated, or its handlers don't take the event,
+			any route is accepted by the types, and only the build check applies.
+		</p>
+		<p>
+			Code routes (<code>site.addRoute</code>) work the same way when the
+			endpoint is a file path, e.g.
+			<code>server: "./src/api/posts.server.ts"</code>: import that file's type,
+			and the build check compares the route with the path it was added at. An
+			inline endpoint has no file of its own, so export it as a named const
+			with a route annotation and import its type. The types still check the
+			route, but the build check can't, so annotate it:
+		</p>
+		<CodePreview
+			code={`
+// src/api/posts.ts
+export const posts = {
+	get: async ({ params }) => ok(await getPost(params.id)),
+} satisfies ServerEndPoint<"/api/posts/[id]">;
+
+// site.config.ts
+site.addRoute("/api/posts/[id]", { server: posts });
+
+// client code
+import type { posts } from "./api/posts";
+const post = await query<typeof posts>("/api/posts/[id]", { params: { id: 5 } });
+`}
+		/>
+		<p>
+			<code>makeApi</code> builds a caller for every method of an endpoint at
+			once, with the route given as a type argument as well:
 		</p>
 		<CodePreview
 			code={`

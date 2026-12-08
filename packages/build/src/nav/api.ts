@@ -17,7 +17,7 @@ export type ApiQuery = Record<string, ApiQueryValue | readonly ApiQueryValue[]>;
  * returns a typed response, or the raw Response when the body isn't JSON.
  * Untyped endpoints resolve to `unknown`.
  */
-type ApiResult<Handler> = Handler extends (event: any) => any
+export type ApiResult<Handler> = Handler extends (event: any) => any
 	? Awaited<ReturnType<Handler>> extends TypedResponse<infer Body>
 		? Body | Response
 		: unknown
@@ -28,7 +28,7 @@ type ApiResult<Handler> = Handler extends (event: any) => any
  * type (from `ServerLoadEvent<Route, Body>`), or a loose value when the
  * handler doesn't annotate one.
  */
-type ApiRequestBody<Handler> = Handler extends (event: infer Event) => any
+export type ApiRequestBody<Handler> = Handler extends (event: infer Event) => any
 	? Event extends { json: () => Promise<infer Body> }
 		? unknown extends Body
 			? BodyInit | object
@@ -50,7 +50,7 @@ type EndpointSchemas<Endpoint extends object> = NonNullable<
  * endpoint's get/head schema (validated and typed by it), or a loose record
  * when the handler declares no schema.
  */
-type ApiQueryFor<Endpoint extends object, Method extends string> = [
+export type ApiQueryFor<Endpoint extends object, Method extends string> = [
 	EndpointSchemas<Endpoint>,
 ] extends [never]
 	? ApiQuery
@@ -130,7 +130,7 @@ export default function makeApi<
 	return api as ApiMethods<Endpoint>;
 }
 
-async function request(
+export async function request(
 	method: string,
 	url: string,
 	arg: unknown,

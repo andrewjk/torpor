@@ -206,6 +206,9 @@ export function reportRouteIssues(issues: RouteCheckIssue[]): number {
 
 const MAKE_API_RE = /\bmakeApi\s*<\s*(["'])([^"']+)\1\s*,\s*typeof\s+([A-Za-z_$][\w$]*)/g;
 
+const SERVER_CALL_RE =
+	/\b(query|command|action)\s*<\s*typeof\s+([A-Za-z_$][\w$]*)\s*>\s*\(\s*(["'])([^"']+)\3/g;
+
 const DEFAULT_IMPORT_RE = /\bimport\s+(?:type\s+)?([A-Za-z_$][\w$]*)\s+from\s*(["'])([^"']+)\2/g;
 
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", ".torpor", ".vite", "coverage"]);
@@ -288,6 +291,37 @@ export function checkApiCallSource(
 				severity: "error",
 				message: `makeApi route "${m[2]}" doesn't match the endpoint's route "${expected}" (derived from ${relFile}). Did the endpoint move?`,
 			});
+		}
+	}
+	for (let m = SERVER_CALL_RE.exec(source); m; m = SERVER_CALL_RE.exec(source)) {
+		const [, call, name, , callPath] = m;
+		const specifier = imports.get(name);
+		if (!specifier) continue;
+		const resolved = resolveSpecifier(specifier, file, check);
+		if (!resolved) continue;
+		const relFile = path.relative(check.root, resolved).replaceAll("\\", "/");
+		const route = check.routesByFile.get(relFile);
+		if (!route) continue;
+		const issue = (message: string) =>
+			issues.push({
+				file: path.relative(check.root, file).replaceAll("\\", "/"),
+				line: lineOf(source, m!.index),
+				severity: "error",
+				message,
+			});
+		// Queries and commands go to `+server` endpoints, and actions to pages
+		const wantsPage = call === "action";
+		if (wantsPage ? route.type !== PAGE_SERVER_ROUTE : route.type !== SERVER_ROUTE) {
+			issue(
+				`${call}() calls ${wantsPage ? "a page's actions, from its +page.server file" : "a +server endpoint"}, but ${relFile} isn't one.`,
+			);
+			continue;
+		}
+		const expected = expectedAnnotationPath(route);
+		if (callPath !== expected) {
+			issue(
+				`${call} route "${callPath}" doesn't match the route "${expected}" (derived from ${relFile}). Did it move?`,
+			);
 		}
 	}
 	return issues;

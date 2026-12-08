@@ -6,6 +6,7 @@ import localeUrl from "./nav/localeUrl";
 import reload from "./nav/reload";
 import route from "./nav/route";
 import setSearch, { searchString } from "./nav/search";
+import { action, command, query } from "./nav/serverCalls";
 import type { SubmitFailureDetail } from "./nav/formSubmit";
 import type { NavigationFailureDetail } from "./nav/navigationFailure";
 import { DATA_REUSE_HEADER, DATA_REQUEST_HEADER } from "./dataRequest";
@@ -26,6 +27,9 @@ export {
 	searchString,
 	invalidate,
 	makeApi,
+	query,
+	command,
+	action,
 	beforeNavigate,
 	afterNavigate,
 	DATA_REQUEST_HEADER,
@@ -34,6 +38,18 @@ export {
 export type { ApiMethods, ApiQuery, ApiQueryValue } from "./nav/api";
 export type { NavigationFailureDetail, SubmitFailureDetail };
 export type { InvalidateMatch } from "./nav/invalidate";
+export type {
+	ActionCalls,
+	ActionFailure,
+	ActionFormValue,
+	ActionOptions,
+	ActionResult,
+	CommandCalls,
+	CommandMethod,
+	CommandOptions,
+	EndpointRoute,
+	QueryOptions,
+} from "./nav/serverCalls";
 export type { SetSearchOptions } from "./nav/search";
 export type {
 	default as PageNavigation,

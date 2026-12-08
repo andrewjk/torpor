@@ -1,0 +1,333 @@
+import { addBaseToPath, getBasePath } from "../site/basePath";
+import { localizePath } from "../site/locale";
+import client from "../state/client";
+import type TypedResponse from "../response/TypedResponse";
+import type { ParseRouteParams } from "../types/ParseRouteParams";
+import type ServerLoadEvent from "../types/ServerLoadEvent";
+import type { StandardSchemaV1 } from "../types/StandardSchema";
+import { type ApiQueryFor, type ApiRequestBody, type ApiResult, request } from "./api";
+import { redirectTo } from "./formSubmit";
+import invalidate from "./invalidate";
+import { fillRoute } from "./route";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/** The route annotation on a handler's event, or `never` when it has none. */
+type HandlerRoute<Handler> = Handler extends (event: infer Event) => any
+	? Event extends ServerLoadEvent<infer Route, any, any, any, any>
+		? Route extends string
+			? string extends Route
+				? never
+				: Route
+			: never
+		: never
+	: never;
+
+/** The handlers of a route file: its own functions, and a page's actions. */
+type Handlers<Endpoint> =
+	| Endpoint[keyof Endpoint]
+	| (Endpoint extends { actions?: infer Actions } ? NonNullable<Actions>[keyof Actions] : never);
+
+/**
+ * The route path of a `+server` or `+page.server` file, read from its
+ * handlers' route annotation (`satisfies ServerEndPoint<"/api/posts/[id]">`).
+ * Any string when the file isn't annotated, or its handlers don't take the
+ * event.
+ */
+export type EndpointRoute<Endpoint> = [HandlerRoute<NonNullable<Handlers<Endpoint>>>] extends [
+	never,
+]
+	? string
+	: HandlerRoute<NonNullable<Handlers<Endpoint>>>;
+
+/** A route param's value in a call: numbers are converted to strings. */
+type ParamValue = string | number;
+
+/** The route params a call needs to fill in its route's dynamic segments. */
+type CallParams<Route extends string> = {
+	[Key in keyof ParseRouteParams<Route>]: ParseRouteParams<Route>[Key] | number;
+};
+
+/** The `params` option: required when the route has required dynamic segments. */
+type ParamsOption<Route extends string> = string extends Route
+	? { params?: Record<string, ParamValue> }
+	: [keyof ParseRouteParams<Route>] extends [never]
+		? { params?: undefined }
+		: {} extends CallParams<Route>
+			? { params?: CallParams<Route> }
+			: { params: CallParams<Route> };
+
+/** The route params argument: left out for static routes, optional when nothing is required. */
+type ParamsArg<Route extends string> = string extends Route
+	? [params?: Record<string, ParamValue>]
+	: [keyof ParseRouteParams<Route>] extends [never]
+		? []
+		: {} extends CallParams<Route>
+			? [params?: CallParams<Route>]
+			: [params: CallParams<Route>];
+
+/** The options argument: optional when nothing in it is required. */
+type OptionsArg<Options> = {} extends Options ? [options?: Options] : [options: Options];
+
+/** The `+server` methods a command can call. */
+export type CommandMethod = "post" | "patch" | "put" | "del";
+
+/** Options for `query`. */
+export type QueryOptions<Endpoint extends object> = ParamsOption<EndpointRoute<Endpoint>> & {
+	/** The query params, typed by the endpoint's `get` schema when it has one. */
+	query?: ApiQueryFor<Endpoint, "get">;
+	/** Extra fetch options. */
+	init?: RequestInit;
+};
+
+/** Options for a command call. */
+export type CommandOptions<Handler> = {
+	/** The request body, sent as JSON when it's an object. */
+	body?: ApiRequestBody<Handler>;
+	/** Extra fetch options. */
+	init?: RequestInit;
+};
+
+/** The callers `command` returns: one per command method the endpoint defines. */
+export type CommandCalls<Endpoint extends object> = {
+	[
+		Method in CommandMethod & keyof Endpoint as NonNullable<Endpoint[Method]> extends (
+			event: any,
+		) => any
+			? Method
+			: never
+	]: (
+		options?: CommandOptions<NonNullable<Endpoint[Method]>>,
+	) => Promise<ApiResult<NonNullable<Endpoint[Method]>>>;
+};
+
+/** A value an action call can put into its form data. Arrays repeat the field. */
+export type ActionFormValue = string | number | boolean | bigint | Date | Blob | null | undefined;
+
+/** The form values an action accepts: its schema's fields, when it has one. */
+type ActionForm<Handler> = Handler extends (event: infer Event) => any
+	? Event extends { form: () => Promise<infer Form> }
+		? { [Key in keyof Form]?: ActionFormValue | readonly ActionFormValue[] }
+		: Record<string, ActionFormValue | readonly ActionFormValue[]>
+	: Record<string, ActionFormValue | readonly ActionFormValue[]>;
+
+/** Options for an action call. */
+export type ActionOptions<Handler> = {
+	/** The submitted form: a form element, `FormData`, or an object of field values. */
+	form?: HTMLFormElement | FormData | ActionForm<Handler>;
+	/**
+	 * Whether to clear cached page data and reload the current page after the
+	 * action succeeds, as a `<Form>` submit does. Defaults to true.
+	 */
+	refresh?: boolean;
+	/** Extra fetch options. */
+	init?: RequestInit;
+};
+
+/** The JSON body an action sends back when it fails (4xx), e.g. schema issues. */
+export type ActionFailure = {
+	message?: string;
+	issues?: readonly StandardSchemaV1.Issue[];
+	[key: string]: unknown;
+};
+
+/** The typed JSON body of a handler's response, or `unknown`. */
+type ResponseBody<Handler> = Handler extends (event: any) => any
+	? Exclude<Awaited<ReturnType<Handler>>, void | undefined> extends TypedResponse<infer Body>
+		? Body
+		: unknown
+	: unknown;
+
+/**
+ * What an action call resolves to: its JSON response and status, or the
+ * failure (4xx) it returned. `location` is set when it redirected.
+ */
+export type ActionResult<Body> =
+	| { ok: true; status: number; data: Body | undefined; location?: string }
+	| { ok: false; status: number; data: ActionFailure | undefined; location?: undefined };
+
+/** The callers `action` returns: one per action the page defines. */
+export type ActionCalls<Endpoint extends object> = {
+	[Name in keyof ActionsOf<Endpoint> & string]: (
+		options?: ActionOptions<ActionsOf<Endpoint>[Name]>,
+	) => Promise<ActionResult<ResponseBody<ActionsOf<Endpoint>[Name]>>>;
+};
+
+/** A page's actions, from its `+page.server` file's type. */
+type ActionsOf<Endpoint> = Endpoint extends { actions?: infer Actions }
+	? NonNullable<Actions>
+	: never;
+
+// ---------------------------------------------------------------------------
+// Calls
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads data from a `+server` endpoint's `get` handler, e.g.
+ *
+ * ```ts
+ * import type posts from "@/routes/api/posts/[id]/+server";
+ * const post = await query<typeof posts>("/api/posts/[id]", { params: { id } });
+ * ```
+ *
+ * The endpoint comes in as a type-only import, so no server code reaches the
+ * client. The path must be the endpoint's route (read from its
+ * `ServerEndPoint<"/api/posts/[id]">` annotation), and the params and query
+ * are typed by the route and the `get` schema. JSON responses are parsed, and
+ * failed requests (non-2xx) throw.
+ *
+ * @param path The endpoint's route path
+ * @param options The route params, query and extra fetch options
+ */
+export function query<Endpoint extends { get?: unknown }>(
+	path: EndpointRoute<Endpoint>,
+	...[options]: OptionsArg<QueryOptions<Endpoint>>
+): Promise<ApiResult<NonNullable<Endpoint["get"]>>> {
+	const url = callUrl(path, options?.params as Record<string, ParamValue> | undefined);
+	return request("get", url, options?.query, options?.init) as Promise<
+		ApiResult<NonNullable<Endpoint["get"]>>
+	>;
+}
+
+/**
+ * Changes data through a `+server` endpoint's `post`, `patch`, `put` or `del`
+ * handler, e.g.
+ *
+ * ```ts
+ * import type posts from "@/routes/api/posts/[id]/+server";
+ * const updated = await command<typeof posts>("/api/posts/[id]", { id }).patch({ body });
+ * ```
+ *
+ * The path must be the endpoint's route, and each body is typed by its
+ * handler's schema. Objects are sent as JSON, JSON responses are parsed, and
+ * failed requests (non-2xx) throw. Nothing is reloaded afterwards: call
+ * `invalidate` for that.
+ *
+ * @param path The endpoint's route path
+ * @param params The route params, required if the path has dynamic segments
+ * @returns An object with one caller per command method the endpoint defines
+ */
+export function command<Endpoint extends object>(
+	path: EndpointRoute<Endpoint>,
+	...[params]: ParamsArg<EndpointRoute<Endpoint>>
+): CommandCalls<Endpoint> {
+	const url = callUrl(path, params as Record<string, ParamValue> | undefined);
+	const calls: Record<string, (options?: CommandOptions<unknown>) => Promise<unknown>> = {};
+	for (const method of ["post", "patch", "put", "del"]) {
+		calls[method] = (options) => request(method, url, options?.body, options?.init);
+	}
+	return calls as CommandCalls<Endpoint>;
+}
+
+/**
+ * Calls a page's actions from code, as a `<Form>` submit does, e.g.
+ *
+ * ```ts
+ * import type page from "./+page.server";
+ * const result = await action<typeof page>("/posts/[id]", { id }).save({ form: { title } });
+ * ```
+ *
+ * The path must be the page's route, and the form values are typed by the
+ * action's schema. After a successful action, cached page data is cleared and
+ * the current page reloads (unless `refresh: false`). A redirect from the
+ * action is followed. Failures (4xx, e.g. schema issues) resolve with
+ * `ok: false`; server errors (5xx) throw.
+ *
+ * @param path The page's route path
+ * @param params The route params, required if the path has dynamic segments
+ * @returns An object with one caller per action the page defines
+ */
+export function action<Endpoint extends object>(
+	path: EndpointRoute<Endpoint>,
+	...[params]: ParamsArg<EndpointRoute<Endpoint>>
+): ActionCalls<Endpoint> {
+	let pagePath = fillRoute(path, (params ?? {}) as Record<string, ParamValue>);
+	// The action runs in the current page's locale, as a form on the page does
+	if (client.i18n && client.locale) {
+		pagePath = localizePath(pagePath, client.locale, client.i18n);
+	}
+	const url = addBaseToPath(pagePath, getBasePath());
+	// Action names aren't known at runtime, so any property is a caller
+	return new Proxy({} as ActionCalls<Endpoint>, {
+		// (Not `then`, or the object would look like a promise to `await`)
+		get: (_, name) =>
+			typeof name === "string" && name !== "then"
+				? (options?: ActionOptions<unknown>) => submitAction(url, name, options)
+				: undefined,
+	});
+}
+
+/** Builds a call's url: the route filled in, with the site's base path. */
+function callUrl(path: string, params: Record<string, ParamValue> | undefined): string {
+	return addBaseToPath(fillRoute(path, params ?? {}), getBasePath());
+}
+
+async function submitAction(
+	url: string,
+	name: string,
+	options: ActionOptions<unknown> = {},
+): Promise<ActionResult<unknown>> {
+	const target = `${url}?/${encodeURIComponent(name)}`;
+	const response = await fetch(target, {
+		method: "POST",
+		credentials: "same-origin",
+		...options.init,
+		body: toFormData(options.form),
+		// Asks for the action's own response rather than the re-rendered page
+		// a submit without javascript gets (see formSubmit)
+		headers: { ...(options.init?.headers as Record<string, string>), "X-Torpor-Form-Submit": "1" },
+	});
+	if (response.status >= 500) {
+		throw new Error(`Action ${name} at ${url} failed: ${response.status}`);
+	}
+
+	const refresh = options.refresh ?? true;
+	if (response.headers.has("X-Torpor-Form-Redirect")) {
+		// The action redirected, and the server passed the location on
+		// instead of a 3xx that fetch would follow
+		const location = response.headers.get("Location") ?? "";
+		client.loadCache.clear();
+		if (refresh) await redirectTo(new URL(location, document.location.href));
+		return { ok: true, status: response.status, data: undefined, location };
+	}
+
+	const data = response.headers.get("Content-Type")?.includes("application/json")
+		? ((await response.json()) as unknown)
+		: undefined;
+	if (!response.ok) {
+		return { ok: false, status: response.status, data: data as ActionFailure | undefined };
+	}
+	// The action may have changed anything, so no page's cached data can be
+	// trusted any more
+	if (refresh) {
+		await invalidate();
+	} else {
+		client.loadCache.clear();
+	}
+	return { ok: true, status: response.status, data };
+}
+
+/** Converts an action's form option to `FormData`. */
+function toFormData(form: ActionOptions<unknown>["form"]): FormData {
+	if (form === undefined) return new FormData();
+	if (form instanceof FormData) return form;
+	if (typeof HTMLFormElement !== "undefined" && form instanceof HTMLFormElement) {
+		return new FormData(form);
+	}
+	const data = new FormData();
+	for (const [key, value] of Object.entries(form)) {
+		for (const item of Array.isArray(value) ? value : [value]) {
+			if (item === undefined || item === null) continue;
+			if (item instanceof Blob) {
+				data.append(key, item);
+			} else if (item instanceof Date) {
+				data.append(key, item.toISOString());
+			} else {
+				data.append(key, String(item));
+			}
+		}
+	}
+	return data;
+}

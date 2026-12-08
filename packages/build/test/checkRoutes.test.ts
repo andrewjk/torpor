@@ -281,6 +281,65 @@ describe("checkApiCalls", () => {
 	});
 });
 
+describe("checkApiCalls for query, command and action", () => {
+	async function callSite(name: string, clientSource: string) {
+		const root = path.join(tmpRoot, name);
+		await fs.mkdir(path.join(root, "src/routes/api/posts/[id]"), { recursive: true });
+		await fs.mkdir(path.join(root, "src/routes/posts/[id]"), { recursive: true });
+		await fs.mkdir(path.join(root, "src/lib"), { recursive: true });
+		await fs.writeFile(
+			path.join(root, "src/routes/api/posts/[id]/+server.ts"),
+			"export default {};\n",
+		);
+		await fs.writeFile(
+			path.join(root, "src/routes/posts/[id]/+page.server.ts"),
+			"export default {};\n",
+		);
+		await fs.writeFile(path.join(root, "src/lib/client.ts"), clientSource);
+		const site = new Site();
+		site.root = root;
+		await site.addRouteFolder("src/routes");
+		return site;
+	}
+
+	test("validates call routes against the route file's location", async () => {
+		const site = await callSite(
+			"calls1",
+			[
+				'import type posts from "../routes/api/posts/[id]/+server";',
+				'import type page from "../routes/posts/[id]/+page.server";',
+				'query<typeof posts>("/api/posts/[id]", { params: { id } });',
+				'command<typeof posts>("/api/posts/[id]", { id }).patch();',
+				'action<typeof page>("/posts/[id]", { id }).save();',
+				'query<typeof posts>("/api/post/[id]", { params: { id } });',
+				'action<typeof page>(\n\t"/post/[id]", { id }).save();',
+				"",
+			].join("\n"),
+		);
+		const issues = checkApiCalls(site);
+		expect(issues.map((issue) => issue.line)).toEqual([6, 7]);
+		expect(issues[0].message).toContain('query route "/api/post/[id]"');
+		expect(issues[1].message).toContain('"/posts/[id]"');
+	});
+
+	test("checks that the route file is the right kind", async () => {
+		const site = await callSite(
+			"calls2",
+			[
+				'import type posts from "../routes/api/posts/[id]/+server";',
+				'import type page from "../routes/posts/[id]/+page.server";',
+				'action<typeof posts>("/api/posts/[id]", { id }).save();',
+				'query<typeof page>("/posts/[id]", { params: { id } });',
+				"",
+			].join("\n"),
+		);
+		const issues = checkApiCalls(site);
+		expect(issues).toHaveLength(2);
+		expect(issues[0].message).toContain("+page.server");
+		expect(issues[1].message).toContain("+server endpoint");
+	});
+});
+
 describe("reportRouteIssues", () => {
 	test("returns the number of errors", () => {
 		const errors = reportRouteIssues([

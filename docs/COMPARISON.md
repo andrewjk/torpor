@@ -39,8 +39,9 @@ Gaps make more sense against what's there. In brief:
     streamed after the page as deferred data.
   - Forms: actions with progressive enhancement and CSRF checks.
   - Server: sessions, flash messages, cookies and headers, and middleware.
-  - APIs: endpoints with schema validation, a typed API client
-    (`makeApi`), and OpenAPI generation (`tb --openapi`).
+  - APIs: endpoints with schema validation, typed calls by route
+    (`query`, `command`, `action`), and OpenAPI generation
+    (`tb --openapi`).
   - Navigation and output: client navigation with prefetching and scroll
     restoration, opt-in view transitions, prerendering, cache headers, a base
     path, sitemaps and SEO helpers.
@@ -140,7 +141,7 @@ Start and Astro.
 | Navigation lifecycle hooks           | Yes    | Yes                    | Partly        | Yes           | Partly       | Yes            | Yes            | Yes           |
 | Pending navigation state             | Yes    | Yes                    | Yes           | Yes           | Yes          | Yes            | Yes            | No            |
 | Loader data caching (staleTime etc.) | Partly | No                     | Yes           | Yes           | Yes          | No             | Yes            | n/a           |
-| Server functions (RPC), see Part 3   | Partly | Yes (remote functions) | Yes (actions) | Partly        | Yes          | Partly         | Yes            | Yes (actions) |
+| Typed server calls, see Part 3       | Yes    | Yes (remote functions) | Yes (actions) | Partly        | Yes          | Partly         | Yes            | Yes (actions) |
 | Form actions, progressive            | Yes    | Yes                    | Yes           | No            | Yes          | Yes            | Partly         | Yes           |
 | Islands / partial hydration          | Partly | No                     | Partly        | Partly        | No           | No             | No             | Yes           |
 | Image optimization                   | Yes    | Yes (enhanced-img)     | Yes           | Yes           | No           | No             | No             | Yes           |
@@ -205,21 +206,43 @@ Start and Astro.
 
 How client code reaches the server is where metaframeworks have moved most in
 the last two years. React, Svelte and Solid now let you write a function on
-the server and call it from a component like any other function. This is a
-**High** gap for Torpor, and the one most likely to come up when people
-compare it with SvelteKit or Next.js.
+the server and call it from a component like any other function. That's the
+feature people are most likely to ask about when they compare Torpor with
+SvelteKit or Next.js.
+
+Torpor deliberately doesn't hide a fetch behind a function call. Server code
+stays in route files, and the client calls it by URL, with a type-only import
+for the types. The call is typed, but it's still clear that it crosses to the
+server. Those calls exist now; the gaps below are in what surrounds them.
 
 ### What Torpor has
 
 - **Endpoints:** `+server` routes with schema validation for the query and
   body.
-- **`makeApi`:** a typed client for one endpoint, like
-  `makeApi<"/api/posts/[id]", typeof endpoint>("/api/posts/[id]", { id })`.
-  It needs a type-only import of the endpoint and the route written twice,
-  and every server call needs a route of its own.
-- **Form actions:** with progressive enhancement through `<Form>`. After an
-  action, the client puts the result in `$page.form` and re-runs the page's
+- **Typed calls by route:** `query` for an endpoint's `get`, `command` for
+  its other methods, and `action` for a page's actions:
+
+  ```ts
+  import type posts from "@/routes/api/posts/[id]/+server";
+  import type page from "./+page.server";
+
+  const post = await query<typeof posts>("/api/posts/[id]", { params: { id } });
+  await command<typeof posts>("/api/posts/[id]", { id }).patch({ body });
+  const result = await action<typeof page>("/posts/[id]", { id }).save({ form });
+  ```
+
+  The route file comes in as a type-only import, so no server code reaches
+  the client. The route is read from the file's annotation, so a wrong URL
+  is a compile error, and the build checks it against the file's location.
+  Params, queries, bodies and results are typed by the route, the schemas
+  and the responses. `makeApi` is the older form, with the route written
+  twice.
+
+- **Form actions:** with progressive enhancement through `<Form>`, or called
+  from code with `action`. After an action, the client re-runs the page's
   loads with a second request.
+- **Server-only imports blocked:** a client import of a `.server` or
+  `~server` file fails the build.
 
 ### What the others do
 
@@ -238,16 +261,13 @@ job.
 
 ### What Torpor is missing
 
-- **Server functions called like functions.** Writing server code next to
-  the component or in a shared module, then calling it as
-  `await savePost(input)`, with no route to name and no types to import by
-  hand. The compiler or bundler plugin replaces the client import with a
-  stub that sends a request to a generated endpoint.
-- **Queries as well as mutations.** SvelteKit's split is the clearest:
-  - `query` reads data, cached and deduplicated per argument, and refreshable;
-  - `form` is a mutation with progressive enhancement;
-  - `command` is an imperative mutation.
-    Torpor's `$async` getters are a natural place for a query result to live.
+- **Cached, refreshable queries.** SvelteKit's `query` is cached and
+  deduplicated per argument, and can be refreshed by name. Torpor's `query`
+  is a plain request each time. Torpor's `$async` getters are a natural
+  place for a cached query result to live.
+- **Typed action forms.** A page's `actions` map is keyed by string, so an
+  action's schema doesn't type its event, and `action` takes loosely typed
+  form values.
 - **Single-flight mutations.** A mutation's response carries the refreshed
   data for the queries on the page, saving the second request Torpor's form
   actions make. SvelteKit and SolidStart both do this.
@@ -259,26 +279,23 @@ job.
   SvelteKit's `form.pending`. Torpor's `<Form>` holds a submit while an async
   `onsubmit` runs, but exposes no pending state, field errors or optimistic
   updates in a general way.
-- **Middleware for server functions.** TanStack Start's middleware runs on
+- **Middleware with typed context.** TanStack Start's middleware runs on
   both client and server, and adds typed context (the user, a database
-  handle) to the functions after it. Torpor's middleware applies to routes.
+  handle) to the functions after it. Torpor's middleware applies to routes,
+  and doesn't type what it adds.
 
-### A possible shape for Torpor
+### A possible shape for the rest
 
-Build on what's there rather than adding a second system:
+Build on the calls rather than adding a second system:
 
-- **Files:** modules ending in `~server` already mean server-only in
-  routing. A `~server` module's exported functions, wrapped in
-  `query(schema, fn)`, `form(schema, fn)` or `command(schema, fn)`, could
-  become remote functions. The plugin would turn a client import of one into
-  a typed stub.
-- **Validation:** `@torpor/build/schema`, which endpoints already use.
+- **Refreshing:** an action or command can name the queries to refresh, and
+  their new data comes back in the same response.
 - **Transport:** the existing data-request and streaming code, so a query can
   return deferred promises.
-- **OpenAPI:** each function is a real endpoint underneath, so it can appear
-  in the generated document, which none of the others offer.
-- **Forms:** a `form` function spreads onto `<Form>` and returns field issues,
-  replacing hand-wired actions for most cases.
+- **Forms:** an action's pending state and field issues are exposed through
+  `<Form>`, replacing hand-wired state for most cases.
+- **OpenAPI:** each call is to a real endpoint, so it already appears in the
+  generated document, which none of the others offer.
 
 ## Part 4: Ecosystem and tooling
 
@@ -334,7 +351,7 @@ most to teach.
   loader, typed in components.
 - **Actions.** Typed server functions with validation that work with plain
   forms, and with JavaScript for richer UI. Close to Torpor's form actions
-  plus `makeApi`, combined.
+  and `action` calls.
 - **Prefetch strategies.** `hover`, `tap`, `viewport` and `load`, set per
   link or site-wide.
 - **Env schema.** `astro:env` declares variables with types, server or
@@ -344,8 +361,8 @@ most to teach.
 
 Ordered by value for the work, with the earlier items small.
 
-1. Server functions: queries, forms and commands with single-flight
-   refreshes (Part 3). Bigger, but the most-compared feature.
+1. Single-flight refreshes, cached queries and pending state around the
+   typed server calls (Part 3). Bigger, but the most-compared feature.
 2. Vercel/Netlify adapters, or a documented fetch-handler wrapper.
 3. Devtools: move `dev-tools/` into `packages/`, then add props/state
    inspection and effect tracing.

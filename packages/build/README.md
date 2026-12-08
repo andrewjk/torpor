@@ -25,9 +25,10 @@ npm run dev
   page after it's sent. Typed, validated search params, and data kept on the
   client for a page's `staleTime`
 - **Forms:** form actions that work without JavaScript, with progressive
-  enhancement through `@torpor/ui`'s `Form`
+  enhancement through `@torpor/ui`'s `Form`, or called from code with
+  `action`
 - **API endpoints:** `+server.ts` handlers with schema validation
-  (`@torpor/build/schema`), a typed client (`makeApi`) and OpenAPI
+  (`@torpor/build/schema`), typed calls (`query`, `command`) and OpenAPI
   generation
 - **Requests:** folder hooks (`_hook.server.ts`), middleware, sessions,
   flash messages, cookies and response helpers (`@torpor/build/response`)

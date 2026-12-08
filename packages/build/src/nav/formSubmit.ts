@@ -117,7 +117,7 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
  * link click when it's a page on this site, or with a document load otherwise
  * (e.g. an off-site checkout or sign-in page).
  */
-async function redirectTo(url: URL): Promise<void> {
+export async function redirectTo(url: URL): Promise<void> {
 	if (url.origin !== document.location.origin) {
 		navigateDocument(url.href);
 		return;
