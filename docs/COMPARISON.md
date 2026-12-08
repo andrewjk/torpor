@@ -68,7 +68,7 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
 | Server-only components (no client JS)   | No     | No                        | Partly (islands)    | No                           | Yes (RSC)         |
 | Browser devtools                        | Partly | Yes (community)           | Yes                 | Yes (official)               | Yes (official)    |
 | Custom elements output                  | No     | Yes                       | Yes (solid-element) | Yes                          | Yes (consumes)    |
-| List reorder animation (FLIP)           | No     | Yes (`animate:`)          | Via libraries       | Yes (`TransitionGroup`)      | Via libraries     |
+| List reorder animation (FLIP)           | Yes    | Yes (`animate:`)          | Via libraries       | Yes (`TransitionGroup`)      | Via libraries     |
 | Keep-alive (cache unmounted subtrees)   | No     | No                        | No                  | Yes (`KeepAlive`)            | Yes (`Activity`)  |
 | Custom renderers (non-DOM targets)      | No     | No                        | Yes (universal)     | Yes (`createRenderer`)       | Yes (reconcilers) |
 | Lazy components / code splitting helper | Partly | Via `{#await import()}`   | Yes (`lazy`)        | Yes (`defineAsyncComponent`) | Yes (`lazy`)      |
@@ -104,10 +104,6 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
   the `with` (fallback) markup first, then send each boundary's content as it
   resolves. Torpor's sentinel-based server `@await` already renders each
   boundary separately, so streaming it out of order may be a moderate step.
-- **List animations (FLIP).** Transitions cover enter and leave, but not items
-  moving in a keyed `@for`. Svelte's `animate:flip` and Vue's
-  `TransitionGroup` animate moves. `@torpor/ui/motion` has `measure`, which
-  could be a starting point for an `animate` attribute on keyed items.
 - **Custom elements.** There's no way to compile a component to a web
   component. It's a cheap way to let non-Torpor pages use Torpor components,
   and it would suit `@torpor/ui`.

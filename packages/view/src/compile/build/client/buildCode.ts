@@ -46,6 +46,7 @@ const importsMap: Record<string, string> = {
 	t_run_try: 'import { t_run_try } from "${folder}";',
 	t_add_fragment: 'import { t_add_fragment } from "${folder}";',
 	t_hmr_script_end: 'import { t_hmr_script_end } from "${folder}";',
+	t_animate_move: 'import { t_animate_move } from "${folder}";',
 	t_add_element: 'import { t_add_element } from "${folder}";',
 	t_apply_props: 'import { t_apply_props } from "${folder}";',
 	t_spread: 'import { t_spread } from "${folder}";',

@@ -5,6 +5,21 @@ Each entry should describe what was seen, where, and any relevant context.
 
 ## Bugs
 
+### `transition-move`: items after a leaving item jump when it's removed
+
+`transition-move` (render/animateMove.ts) measures items before a keyed list is
+reconciled and animates them after. An item that leaves with a `transition`
+stays in the DOM (and in the layout) until its out animation finishes, and
+`clearRegion` then removes its nodes from a promise callback, outside any list
+update, so the items after it jump up at that point. Svelte's `animate:flip`
+has the same gap; the docs suggest a collapsing leave transition (`grow`).
+
+A fix would run a second FLIP pass when the leaving item's nodes are removed:
+measure the surviving items just before `clearNodes` (e.g. let `clearRegion`
+accept a callback that runs before the deferred removal, or take the leaving
+item out of flow with `position: absolute` at its measured rect, as Vue's
+`TransitionGroup` does), then animate them from there.
+
 ### Loop-var resolution in @for bodies: open points
 
 The read-only loop-var bindings shipped (`appendForVarBindings` shadows, writes

@@ -67,7 +67,8 @@ npm install @torpor/view
   - Element references with `&ref={...}`
   - `onmount={(el) => ...}` to run code when an element is added to the DOM
   - In and out transitions with the Web Animations API (`transition`,
-    `transition-in` and `transition-out`)
+    `transition-in` and `transition-out`), and `transition-move` to animate
+    keyed list items to their new places
 - Components
   - `$props`, `$context` for values shared with child components, and slots
     (with fills and slot props)

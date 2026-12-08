@@ -253,6 +253,11 @@ function buildElementAttributes(
 				if (!consumedHandlers.has(index)) {
 					buildEventAttribute(varName, name, value, span, status, b);
 				}
+			} else if (name === "transition-move") {
+				// Animates the element from its old position when its keyed
+				// list item moves (see render/animateMove.ts)
+				status.imports.add("t_animate_move");
+				b.append(`t_animate_move(${varName}, ${value});`);
 			} else if (name.startsWith("transition")) {
 				buildTransitionAttribute(node, varName, name, value, status, b);
 			} else if (name === "class") {

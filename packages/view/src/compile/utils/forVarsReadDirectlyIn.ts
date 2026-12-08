@@ -60,7 +60,8 @@ function collectDirect(nodes: TemplateNode[], out: string[]): void {
 				if (attr.value == null) continue;
 				if (slotProps) {
 					out.push(attr.value);
-				} else if (attr.name === "&ref") {
+				} else if (attr.name === "&ref" || attr.name === "transition-move") {
+					// (`transition-move`'s options are read when the row is created)
 					out.push(attr.value);
 				} else if (attr.name === "self" && !attr.fullyReactive) {
 					// A reactive `self` is emitted inside a `$run` that binds it

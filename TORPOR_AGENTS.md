@@ -786,7 +786,7 @@ with the attributes it gives an element. An explicit `onmount` wins:
 <a href="/home" {...$slot.props}>Home</a> <!-- $slot.props.onmount runs on mount -->
 ```
 
-### `transition` / `transition-in` / `transition-out`
+### `transition` / `transition-in` / `transition-out` / `transition-move`
 
 Web Animation API transitions on element enter/leave (paired with `@if`).
 The value is a function of the element returning `{ keyframes, options }`, or
@@ -795,6 +795,18 @@ raw keyframes; see `@torpor/ui/motion` (`fade`, `grow`, `slide`, `measure`):
 ```torp
 <div transition={[{ color: "pink" }, { color: "red" }]}>Hello</div>
 <div transition={fade, { duration: 2000 }}>Hello 2</div>
+```
+
+`transition-move` on an element in a keyed `@for` item animates it from its old
+position to its new one when items are reordered, added or removed (FLIP; the
+translate is added to the element's own transform). Bare, a duration in ms, or
+Web Animations API options; not rendered as an attribute:
+
+```torp
+@for (let todo of $state.todos) {
+	@key = todo.id
+	<li transition-move={{ duration: 200 }} transition={fade}>{todo.text}</li>
+}
 ```
 
 ---

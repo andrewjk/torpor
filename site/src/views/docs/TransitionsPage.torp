@@ -73,5 +73,48 @@ import { fade, slide } from "@torpor/ui/motion"
 }
 `}
 		/>
+
+		<h2>Moving list items</h2>
+		<p>
+			Add <code>transition-move</code> to an element in a keyed <code>&commat;for</code>
+			item to animate it when the item moves: reordered items, and items that shift
+			because others were added or removed, glide to their new places instead of jumping.
+			It can be combined with <code>transition</code> for the items that enter and leave:
+		</p>
+		<CodePreview
+			code={`
+<ul>
+	@for (let todo of $state.todos) {
+		@key = todo.id
+		<li transition-move transition={(e) => fade(e)}>
+			{todo.text}
+		</li>
+	}
+</ul>
+`}
+		/>
+		<p>
+			The element is animated with a transform from where it was to where it is, which is
+			added to any transform it already has. Pass a duration in milliseconds, or Web
+			Animations API options, to change how it moves:
+		</p>
+		<CodePreview
+			code={`
+<li transition-move={500}>...</li>
+<li transition-move={{ duration: 200, easing: "ease-out" }}>...</li>
+`}
+		/>
+		<p>
+			An item that leaves with a <code>transition</code> keeps its place until its
+			animation ends, and the items after it jump up when it's removed. A leave transition
+			that collapses the item, like <code>grow</code>, moves them up smoothly instead:
+		</p>
+		<CodePreview
+			code={`
+import { grow } from "@torpor/ui/motion"
+
+<li transition-move transition={(e) => grow(e)}>...</li>
+`}
+		/>
 	}
 }

@@ -150,6 +150,12 @@ function parseAttribute(status: ParseStatus): Attribute {
 		reactive = fullyReactive = true;
 	}
 
+	if (name === "transition-move" && value == null) {
+		// A bare `transition-move` animates moves with the default options
+		value = "undefined";
+		reactive = fullyReactive = true;
+	}
+
 	if (bindShortcut) {
 		if (name.startsWith("...")) {
 			addError(status, `A binding can't be a spread`, valueStart, valueEnd);

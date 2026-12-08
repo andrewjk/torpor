@@ -200,6 +200,8 @@ const importsMap: Record<string, string> = {
 		'import t_event from "../../../../src/render/addEvent";',
 	'import { t_animate } from "@torpor/view";':
 		'import t_animate from "../../../../src/render/addAnimation";',
+	'import { t_animate_move } from "@torpor/view";':
+		'import t_animate_move from "../../../../src/render/animateMove";',
 	'import { t_root } from "@torpor/view";': 'import t_root from "../../../../src/render/nodeRoot";',
 	'import { t_root_el } from "@torpor/view";':
 		'import t_root_el from "../../../../src/render/nodeRootElement";',

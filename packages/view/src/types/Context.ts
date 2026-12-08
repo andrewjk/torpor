@@ -3,6 +3,7 @@ import type AwaitBoundary from "./AwaitBoundary";
 import type Cleanup from "./Cleanup";
 import type Computed from "./Computed";
 import type Effect from "./Effect";
+import type ListItem from "./ListItem";
 import type ProxySignal from "./ProxySignal";
 import type Region from "./Region";
 
@@ -149,6 +150,14 @@ export default interface Context {
 	 * tree-shake the animation runtime out entirely.
 	 */
 	runAnimations: (() => void) | null;
+
+	/**
+	 * Measures a keyed list's items that animate moves (`transition-move`)
+	 * before it is reconciled, and returns a function that animates them to
+	 * where they end up. Installed by `animateMove` on first use (null until
+	 * then), so that apps which never use `transition-move` don't bundle it.
+	 */
+	measureMoves: ((items: ListItem[]) => (() => void) | null) | null;
 
 	/** The node that is actively being hydrated. */
 	hydrationNode: ChildNode | null;

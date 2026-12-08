@@ -114,6 +114,28 @@ export default function runListItems(
 	update: (oldItem: ListItem, newSpec: ListItemSpec) => void,
 	noWatch?: boolean,
 ): ListItem[] {
+	// Items with elements that animate moving (`transition-move`) are measured
+	// before reconciling, and animated to where they end up after. (Null
+	// unless an app uses `transition-move`, see render/animateMove.ts)
+	const measureMoves = context.measureMoves;
+	const playMoves = measureMoves !== null && oldItems.length > 0 ? measureMoves(oldItems) : null;
+	const newItems = reconcile(region, parent, anchor, oldItems, newSpecs, create, update, noWatch);
+	if (playMoves !== null) {
+		playMoves();
+	}
+	return newItems;
+}
+
+function reconcile(
+	region: Region,
+	parent: ParentNode,
+	anchor: Node | null,
+	oldItems: ListItem[],
+	newSpecs: ListItemSpec[],
+	create: (item: ListItem, before: Node | null) => void,
+	update: (oldItem: ListItem, newSpec: ListItemSpec) => void,
+	noWatch?: boolean,
+): ListItem[] {
 	const newItems: ListItem[] = Array.from({ length: newSpecs.length });
 
 	// Capture the region that follows the entire list BEFORE reconciliation —

@@ -33,6 +33,7 @@ const context: Context =
 		stashedEvents: [],
 		stashedAnimations: [],
 		runAnimations: null,
+		measureMoves: null,
 
 		hydrationNode: null,
 

@@ -1,4 +1,5 @@
 import t_animate from "./render/addAnimation";
+import t_animate_move from "./render/animateMove";
 import t_event from "./render/addEvent";
 import t_add_element from "./render/addElement";
 import t_add_fragment from "./render/addFragment";
@@ -106,6 +107,7 @@ export {
 // Functions for use within generated code
 export {
 	t_animate,
+	t_animate_move,
 	t_event,
 	t_add_element,
 	t_add_fragment,
