@@ -17,17 +17,17 @@ export default function RemoteFunctionsPage() {
 		</p>
 		<CodePreview
 			code={`
-import type posts from "@/routes/api/posts/[id]/+server";
-import type page from "@/routes/posts/[id]/+page.server";
+import type PostsServer from "@/routes/api/posts/[id]/+server";
+import type PostsPageServer from "@/routes/posts/[id]/+page.server";
 import { remote } from "@torpor/build/nav";
 
 // An endpoint: get is a query, the other methods are commands
-const post = remote<typeof posts>("/api/posts/[id]", { id });
+const post = remote<typeof PostsServer>("/api/posts/[id]", { id });
 const data = await post.get();
 await post.patch({ body: { title: "Hello" } });
 
 // A page: call its actions, or make typed forms for them
-const edit = remote<typeof page>("/posts/[id]", { id });
+const edit = remote<typeof PostsPageServer>("/posts/[id]", { id });
 await edit.actions.save({ form: { title: "Hello" } });
 `}
 		/>
@@ -49,10 +49,10 @@ await edit.actions.save({ form: { title: "Hello" } });
 		</p>
 		<CodePreview
 			code={`
-import type posts from "@/routes/api/posts/[id]/+server";
+import type PostsServer from "@/routes/api/posts/[id]/+server";
 import { remote } from "@torpor/build/nav";
 
-const post = remote<typeof posts>("/api/posts/[id]", { id: 5 });
+const post = remote<typeof PostsServer>("/api/posts/[id]", { id: 5 });
 const data = await post.get({ query: { sort: "asc" } });
 const updated = await post.patch({ body: { title: "Hello" } });
 `}
@@ -86,7 +86,7 @@ const updated = await post.patch({ body: { title: "Hello" } });
 let $state = $watch({
 	get post() {
 		return $async(() =>
-			remote<typeof posts>("/api/posts/[id]", { id: $props.id }).get({ staleTime: 30_000 }),
+			remote<typeof PostsServer>("/api/posts/[id]", { id: $props.id }).get({ staleTime: 30_000 }),
 		);
 	},
 });
@@ -118,9 +118,9 @@ await invalidate("/api/posts/" + id); // re-runs the getters reading it
 		</p>
 		<CodePreview
 			code={`
-import type posts from "@/routes/api/posts/+server";
+import type PostsServer from "@/routes/api/posts/+server";
 
-const list = remote<typeof posts>("/api/posts");
+const list = remote<typeof PostsServer>("/api/posts");
 await list.post({
 	body: post,
 	optimistic: [list.override((current) => [...current, post])],
@@ -203,10 +203,10 @@ export default {
 		<CodePreview
 			code={`
 import type post from "@/routes/api/posts/[id]/+server";
-import type posts from "@/routes/api/posts/+server";
+import type PostsServer from "@/routes/api/posts/+server";
 
 await remote<typeof post>("/api/posts/[id]", { id }).del({
-	queries: [remote<typeof posts>("/api/posts").ref()],
+	queries: [remote<typeof PostsServer>("/api/posts").ref()],
 });
 `}
 		/>
@@ -228,9 +228,9 @@ await remote<typeof post>("/api/posts/[id]", { id }).del({
 		</p>
 		<CodePreview
 			code={`
-import type page from "@/routes/posts/[id]/+page.server";
+import type PostsPageServer from "@/routes/posts/[id]/+page.server";
 
-const edit = remote<typeof page>("/posts/[id]", { id });
+const edit = remote<typeof PostsPageServer>("/posts/[id]", { id });
 const result = await edit.actions.save({ form: { title: "Hello" } });
 if (!result.ok) {
 	console.log(result.data?.issues); // e.g. schema validation issues
@@ -270,7 +270,7 @@ site.addRoute("/api/posts/[id]", { server: posts });
 
 // client code
 import type { posts } from "./api/posts";
-const post = await remote<typeof posts>("/api/posts/[id]", { id: 5 }).get();
+const post = await remote<typeof PostsServer>("/api/posts/[id]", { id: 5 }).get();
 `}
 		/>
 		<p>

@@ -229,13 +229,13 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   actions and typed forms:
 
   ```ts
-  import type posts from "@/routes/api/posts/[id]/+server";
-  import type page from "./+page.server";
+  import type PostsServer from "@/routes/api/posts/[id]/+server";
+  import type PostsPageServer from "./+page.server";
 
-  const post = remote<typeof posts>("/api/posts/[id]", { id });
+  const post = remote<typeof PostsServer>("/api/posts/[id]", { id });
   const data = await post.get();
   await post.patch({ body });
-  const result = await remote<typeof page>("/posts/[id]", { id }).actions.save({ form });
+  const result = await remote<typeof PostsPageServer>("/posts/[id]", { id }).actions.save({ form });
   ```
 
   The route file comes in as a type-only import, so no server code reaches

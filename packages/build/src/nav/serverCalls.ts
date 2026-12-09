@@ -275,8 +275,8 @@ export type ActionsOf<Endpoint> = Endpoint extends { actions?: infer Actions }
  * Reads data from a `+server` endpoint's `get` handler, e.g.
  *
  * ```ts
- * import type posts from "@/routes/api/posts/[id]/+server";
- * const post = await query<typeof posts>("/api/posts/[id]", { params: { id } });
+ * import type PostsServer from "@/routes/api/posts/[id]/+server";
+ * const post = await query<typeof PostsServer>("/api/posts/[id]", { params: { id } });
  * ```
  *
  * The endpoint comes in as a type-only import, so no server code reaches the
@@ -315,7 +315,7 @@ export function query<Endpoint extends { get?: unknown }>(
  * `optimistic` option, e.g.
  *
  * ```ts
- * import type posts from "@/routes/api/posts/+server";
+ * import type PostsServer from "@/routes/api/posts/+server";
  * await command<typeof posts>("/api/posts").post({
  * 	body: post,
  * 	optimistic: [override<typeof posts>("/api/posts", (list) => [...list, post])],
@@ -344,7 +344,7 @@ export function override<Endpoint extends { get?: unknown }>(
  * succeeds with its result in the same response, e.g.
  *
  * ```ts
- * import type posts from "@/routes/api/posts/+server";
+ * import type PostsServer from "@/routes/api/posts/+server";
  * await command<typeof post>("/api/posts/[id]", { id }).del({
  * 	queries: [queryRef<typeof posts>("/api/posts")],
  * });
@@ -385,7 +385,7 @@ export function isOptimistic<Endpoint extends { get?: unknown }>(
  * handler, e.g.
  *
  * ```ts
- * import type posts from "@/routes/api/posts/[id]/+server";
+ * import type PostsServer from "@/routes/api/posts/[id]/+server";
  * const updated = await command<typeof posts>("/api/posts/[id]", { id }).patch({ body });
  * ```
  *

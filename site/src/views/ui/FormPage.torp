@@ -78,7 +78,7 @@ export default function FormPage() {
 		</p>
 		<CodePreview
 			code={`
-<Form action="?/add" queries={[remote<typeof posts>("/api/posts").ref()]}>
+<Form action="?/add" queries={[remote<typeof PostsServer>("/api/posts").ref()]}>
 	...
 </Form>
 `}

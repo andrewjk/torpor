@@ -88,13 +88,13 @@ type TypedRemote<Endpoint extends object> = (Endpoint extends { get?: infer Get 
  * and route, e.g.
  *
  * ```ts
- * import type posts from "@/routes/api/posts/[id]/+server";
- * const post = remote<typeof posts>("/api/posts/[id]", { id });
+ * import type PostsServer from "@/routes/api/posts/[id]/+server";
+ * const post = remote<typeof PostsServer>("/api/posts/[id]", { id });
  * const data = await post.get();
  * await post.patch({ body, optimistic: [post.override((p) => ({ ...p, ...body }))] });
  *
- * import type page from "./+page.server";
- * const edit = remote<typeof page>("/posts/[id]", { id });
+ * import type PostsPageServer from "./+page.server";
+ * const edit = remote<typeof PostsPageServer>("/posts/[id]", { id });
  * await edit.actions.save({ form });
  * ```
  *

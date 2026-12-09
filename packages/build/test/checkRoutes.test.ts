@@ -310,13 +310,13 @@ describe("checkApiCalls for remote", () => {
 		const site = await callSite(
 			"calls1",
 			[
-				'import type posts from "../routes/api/posts/[id]/+server";',
-				'import type page from "../routes/posts/[id]/+page.server";',
-				'remote<typeof posts>("/api/posts/[id]", { id }).get();',
-				'remote<typeof posts>("/api/posts/[id]", { id }).patch();',
-				'remote<typeof page>("/posts/[id]", { id }).actions.save();',
-				'remote<typeof posts>("/api/post/[id]", { id }).get();',
-				'remote<typeof page>(\n\t"/post/[id]", { id }).actions.save();',
+				'import type PostsServer from "../routes/api/posts/[id]/+server";',
+				'import type PostsPageServer from "../routes/posts/[id]/+page.server";',
+				'remote<typeof PostsServer>("/api/posts/[id]", { id }).get();',
+				'remote<typeof PostsServer>("/api/posts/[id]", { id }).patch();',
+				'remote<typeof PostsPageServer>("/posts/[id]", { id }).actions.save();',
+				'remote<typeof PostsServer>("/api/post/[id]", { id }).get();',
+				'remote<typeof PostsPageServer>(\n\t"/post/[id]", { id }).actions.save();',
 				"",
 			].join("\n"),
 		);
