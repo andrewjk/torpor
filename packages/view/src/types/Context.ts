@@ -161,6 +161,13 @@ export default interface Context {
 	runAnimations: (() => void) | null;
 
 	/**
+	 * Starts the exit transitions of a region that's being cleared, and
+	 * returns their animations (or null if there are none). Installed by
+	 * `addAnimation`, like `runAnimations`.
+	 */
+	startExits: ((region: Region) => globalThis.Animation[] | null) | null;
+
+	/**
 	 * Measures a keyed list's items that animate moves (`transition-move`)
 	 * before it is reconciled, and returns a function that animates them to
 	 * where they end up, given the list's new items. Installed by `animateMove` on first use (null until
