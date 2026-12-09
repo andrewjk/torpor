@@ -4,6 +4,7 @@ import { clearLayoutSlot, fillLayoutSlot, mount, unmount } from "@torpor/view";
 
 vi.mock("@torpor/view", () => ({
 	// The render machinery is stubbed out; navigate is what's under test
+	$batch: (fn: () => any) => fn(),
 	$watch: (value: any) => value,
 	clearLayoutSlot: vi.fn(),
 	fillLayoutSlot: vi.fn(),
@@ -430,6 +431,51 @@ describe("layout slot reuse", () => {
 		expect(dataWhenFilled).toEqual({ c: 1 });
 	});
 
+	test("$page changes after the old page is cleared from a reused layout", async () => {
+		client.router.addPages([layoutRoute(), pageRoute()]);
+		client.layoutStack = [
+			{ path: "/_layout", data: {}, reuse: true, slotRegion: liveRegion(), props: { data: {} } },
+		];
+		const current = new URL("http://localhost/settings");
+		$page.url = current;
+		let urlWhenCleared: URL | undefined;
+		clearLayoutSlotMock.mockImplementationOnce(() => {
+			urlWhenCleared = $page.url;
+		});
+		let urlWhenFilled: URL | undefined;
+		fillLayoutSlotMock.mockImplementationOnce((() => {
+			urlWhenFilled = $page.url;
+		}) as any);
+
+		const navigated = await navigate(new URL("http://localhost/dashboard"));
+
+		expect(navigated.type).toBe("rendered");
+		// The outgoing page never sees the new url; the incoming one does
+		expect(urlWhenCleared).toBe(current);
+		expect(urlWhenFilled?.pathname).toBe("/dashboard");
+	});
+
+	test("a slot released by the $page commit falls back to a full client re-render", async () => {
+		client.router.addPages([layoutRoute(), pageRoute()]);
+		const slotRegion = liveRegion();
+		client.layoutStack = [{ path: "/_layout", data: {}, reuse: true, slotRegion, props: {} }];
+		// The layout reacts to the new `$page.url` by clearing an @if around
+		// its <slot>, which releases the slot region
+		clearLayoutSlotMock.mockImplementationOnce(() => {
+			(slotRegion as any).startNode = null;
+		});
+
+		const navigated = await navigate(new URL("http://localhost/dashboard"));
+
+		expect(navigated.type).toBe("rendered");
+		expect(fillLayoutSlotMock).not.toHaveBeenCalled();
+		expect(unmountMock).toHaveBeenCalledTimes(1);
+		expect(mountMock).toHaveBeenCalledTimes(1);
+		expect(mountMock.mock.calls[0][1]).toBe(layoutComponent);
+		expect($page.url.pathname).toBe("/dashboard");
+		expect(document.getElementById("app")!.innerHTML).not.toContain("Script syntax error");
+	});
+
 	test("every reused layout in the chain gets the new page's data", async () => {
 		const pageLoad = async () => Response.json({ pageLoad: true });
 		client.router.addPages([
@@ -834,6 +880,55 @@ describe("navigate", () => {
 		expect(mountMock.mock.calls[0][4]?.$page).toBe($page);
 	});
 
+	test("$page keeps the page on screen until the new page is committed", async () => {
+		let releaseLoad!: () => void;
+		const slowLoad = async () => {
+			await new Promise<void>((resolve) => (releaseLoad = resolve));
+			return Response.json({ hello: "world" });
+		};
+		client.router.addPages([
+			{
+				path: "/overview",
+				type: PAGE_ROUTE,
+				endPoint: () =>
+					Promise.resolve({
+						default: { component: pageComponent, load: slowLoad, meta: { x: 1 } },
+					}),
+				subFolder: undefined,
+			},
+		]);
+		const current = new URL("http://localhost/settings");
+		$page.url = current;
+		$page.status = 500;
+		$page.meta = { x: 0 };
+		let urlWhenUnmounted: URL | undefined;
+		unmountMock.mockImplementationOnce(() => {
+			urlWhenUnmounted = $page.url;
+		});
+		let urlWhenMounted: URL | undefined;
+		mountMock.mockImplementationOnce(() => {
+			urlWhenMounted = $page.url;
+		});
+
+		const navigating = navigate(new URL("http://localhost/overview"));
+		await vi.waitFor(() => expect(releaseLoad).toBeTypeOf("function"));
+
+		// While the data loads, the outgoing page is still on screen
+		expect($page.url).toBe(current);
+		expect($page.status).toBe(500);
+		expect($page.meta).toEqual({ x: 0 });
+		expect($page.navigating?.to?.pathname).toBe("/overview");
+
+		releaseLoad();
+		expect((await navigating).type).toBe("rendered");
+		// The old page is torn down before `$page` changes, and the new page
+		// mounts with it changed
+		expect(urlWhenUnmounted).toBe(current);
+		expect(urlWhenMounted?.pathname).toBe("/overview");
+		expect($page.status).toBe(200);
+		expect($page.meta).toEqual({ x: 1 });
+	});
+
 	test("the latest navigation wins over an earlier one still loading", async () => {
 		const events: string[] = [];
 		let releaseFirst!: () => void;
@@ -980,7 +1075,7 @@ describe("page meta", () => {
 			const navigated = await navigate(new URL("http://localhost/posts"));
 
 			// The navigation failed and the page is kept, so its meta is kept
-			// with it (the new page's meta was set while the loads ran)
+			// with it
 			expect(navigated.type).toBe("failed");
 			expect($page.meta).toEqual({ bare: false });
 		} finally {

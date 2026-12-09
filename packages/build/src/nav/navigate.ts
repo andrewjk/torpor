@@ -1,4 +1,4 @@
-import { $watch, clearLayoutSlot, fillLayoutSlot, hydrate } from "@torpor/view";
+import { $batch, $watch, clearLayoutSlot, fillLayoutSlot, hydrate } from "@torpor/view";
 import { type Component, type SlotRender } from "@torpor/view";
 import { mount, unmount } from "@torpor/view";
 import $page from "../state/$page";
@@ -13,7 +13,7 @@ import type { NavigationType } from "../types/PageNavigation";
 import parseErrorStatus from "../utils/parseErrorStatus";
 import searchParamsToRecord from "../utils/searchParamsToRecord";
 import formSubmit from "./formSubmit";
-import { navigateDocument, replaceEntryUrl } from "./history";
+import { replaceEntryUrl } from "./history";
 import { runAfterNavigate, runBeforeNavigate } from "./lifecycle";
 import loadData, { errorLayoutStack } from "./loadData";
 
@@ -118,10 +118,6 @@ async function navigateNow(
 	// A failed route-module import (e.g. a stale dev dep hash), a throwing
 	// load or a failed render must not reject the click handler's promise: the
 	// caller's fallback would never run and the link would appear dead.
-	const previousUrl = $page.url;
-	const previousStatus = $page.status;
-	const previousError = $page.error;
-	const previousMeta = $page.meta;
 	let result: NavigationResult;
 	try {
 		result = await renderNavigation(rawUrl, withHydration, id, signal, navigation);
@@ -138,16 +134,9 @@ async function navigateNow(
 	if (result.type !== "rendered" && $page.navigating === navigation) {
 		$page.navigating = null;
 	}
-	if (result.type === "failed" && !withHydration && !isSuperseded(id, signal)) {
-		// Nothing is on screen for this url: point the reactive state back at
-		// the page that is still there, in case the caller keeps it (e.g. a
-		// failed navigation while offline). The initial hydration already has
-		// its server-rendered page on screen, so there is nothing to restore.
-		$page.url = previousUrl;
-		$page.status = previousStatus;
-		$page.error = previousError;
-		$page.meta = previousMeta;
-	}
+	// `$page` (url, status, error, meta, search) is only written in the
+	// commit, so a navigation that doesn't render leaves it pointing at the
+	// page still on screen
 	return result;
 }
 
@@ -204,19 +193,25 @@ async function renderNavigation(
 
 	let route = client.router.match(path, query);
 
-	// Update $page before building the components
-	$page.url = url;
+	// The page state for the new page. It's written to `$page` in the
+	// synchronous commit with the DOM, not now: the outgoing page stays
+	// mounted while the endpoint and data load, and anything it derives from
+	// `$page` (active links, a nav built from the path) must not flip before
+	// its page is replaced. `$page.navigating.to` says where a navigation is
+	// going, for anything that wants to show it early
+	let pageStatus: number;
+	let pageError: { message: string };
 	if (route) {
 		if (path.endsWith("/_error")) {
 			// A direct visit to the error page (e.g. a bookmark of the url it
 			// used to be redirected to). Make it look a bit classier by
 			// stripping the query, which carries the status and message
-			$page.status = parseErrorStatus(query.get("status"));
-			$page.error = { message: query.get("message") ?? "" };
+			pageStatus = parseErrorStatus(query.get("status"));
+			pageError = { message: query.get("message") ?? "" };
 			replaceEntryUrl(rawUrl.toString().split("?")[0]);
 		} else {
-			$page.status = 200;
-			$page.error = { message: "" };
+			pageStatus = 200;
+			pageError = { message: "" };
 		}
 	} else {
 		// There's no page at this url -- render the nearest error page at it,
@@ -231,8 +226,8 @@ async function renderNavigation(
 			return { type: "failed" };
 		}
 		route = errorRoute;
-		$page.status = 404;
-		$page.error = { message: "Not found" };
+		pageStatus = 404;
+		pageError = { message: "Not found" };
 	}
 	let handler = route.handler;
 	let params = route.params || {};
@@ -252,7 +247,7 @@ async function renderNavigation(
 	// The page's static meta for layouts (`$page.meta`), replaced on every
 	// navigation -- including the error-page render below, so a layout
 	// branching on `$page.meta` follows the page actually being shown
-	$page.meta = clientEndPoint.meta;
+	let pageMeta = clientEndPoint.meta;
 
 	let newLayoutStack: LayoutPath[] = [];
 
@@ -280,7 +275,7 @@ async function renderNavigation(
 		return { type: "redirect" };
 	}
 	let data = result.data;
-	$page.search = result.search ?? searchParamsToRecord(query);
+	let pageSearch = result.search ?? searchParamsToRecord(query);
 	// Whether this navigation is an error page rendered over the layouts
 	// already on screen (their data can't load), in which case the reused
 	// layouts' props are left pointing at the last good page's data
@@ -309,10 +304,10 @@ async function renderNavigation(
 		if (!clientEndPoint?.component) {
 			return { type: "failed" };
 		}
-		$page.meta = clientEndPoint.meta;
+		pageMeta = clientEndPoint.meta;
 
-		$page.status = result.error.status;
-		$page.error = { message: result.error.message };
+		pageStatus = result.error.status;
+		pageError = { message: result.error.message };
 
 		// The error page starts fresh: drop the layouts collected for the
 		// route that failed (the error route's own layouts are loaded into
@@ -402,12 +397,13 @@ async function renderNavigation(
 	// be on the same path (loadData marked it) *and* its slot region must still
 	// be live: a released region has no `startNode`, and one whose window was
 	// left pointing at a removed node has a detached `startNode`. A reactive
-	// update inside the layout during this navigation — e.g. an @if branch
-	// before the <slot> being cleared because $page.url changed — can cascade
-	// through `clearRegion` and release the slot region; a post-hydration
-	// re-render can remove the node it starts at. Reusing either throws on
-	// `slotRegion.startNode!.parentNode`, so treat such layouts as new instead:
-	// keep the nearest live ancestor layout, or fully re-render the chain below.
+	// update inside the layout — e.g. an @if branch around the <slot> being
+	// cleared — can cascade through `clearRegion` and release the slot region;
+	// a post-hydration re-render can remove the node it starts at. Reusing
+	// either throws on `slotRegion.startNode!.parentNode`, so treat such
+	// layouts as new instead: keep the nearest live ancestor layout, or fully
+	// re-render the chain below. (The commit checks again after writing
+	// `$page`, which the layout may react to.)
 	let reusedIndex = -1;
 	for (let i = layoutStack.length - 1; i >= 0; i--) {
 		const stackLayout = layoutStack[i];
@@ -451,10 +447,11 @@ async function renderNavigation(
 				if (i === reusedIndex) {
 					// Reuse this layout — clear and refill its slot (done in
 					// the try block below so a failure doesn't leave the slot
-					// half-cleared)
+					// half-cleared). The rest of the chain is still built, for
+					// the full re-render if the slot dies at commit time
 					refill = slotFunctions[i + 1];
-					break;
-				} else if (i === 0) {
+				}
+				if (i === 0) {
 					component = layoutEndPoint.component as Component;
 					slots = { _: slotFunctions[i + 1] };
 				} else {
@@ -490,6 +487,43 @@ async function renderNavigation(
 
 	// A definite alias, so that the render closure's type checks hold
 	let app: HTMLElement = parent;
+	// Write the new page's state to `$page`, as one update
+	const commitPage = () => {
+		$page.url = url;
+		$page.status = pageStatus;
+		$page.error = pageError;
+		$page.meta = pageMeta;
+		$page.search = pageSearch;
+	};
+	// Whether a reused layout's slot region can still be filled
+	const liveSlot = (index: number) => {
+		const slotRegion = layoutStack[index].slotRegion;
+		return slotRegion?.startNode?.parentNode != null;
+	};
+	// Render the whole layout chain (or just the page) from scratch
+	const renderAll = () => {
+		// The root layout is being created now: remember its props, so a
+		// later navigation that reuses it can update them (the deeper
+		// layouts record theirs in the slot functions above)
+		if (layoutStack.length > 0) {
+			layoutStack[0].props = $props;
+		}
+		if (withHydration) {
+			$batch(commitPage);
+			hydrate(app, component, $props, slots, $context);
+		} else {
+			// The layout chain changed (or there was no previous layout to
+			// reuse): tear down the previous UI entirely — disposing its
+			// region tree and clearing `#app` — so `mount` starts fresh.
+			// Without this, `mount` throws because `#app` still holds the
+			// previous render's children, and it would reuse a stale root
+			// region. `$page` changes once the old page is gone, so it never
+			// re-renders against the new page's url
+			unmount(app);
+			$batch(commitPage);
+			mount(app, component, $props, slots, $context);
+		}
+	};
 	// The DOM update, wrapped by the view transitions API when navigating
 	// (but not on the initial hydration)
 	const render = () => {
@@ -497,22 +531,20 @@ async function renderNavigation(
 		// can have claimed the page in the meantime
 		if (isSuperseded(id, signal)) return;
 
-		// Commit the layout stack and the DOM together: no newer navigation can
-		// interleave with this synchronous section, and an older one never gets
-		// here (its superseded check failed above).
+		// Commit the layout stack, `$page` and the DOM together: no newer
+		// navigation can interleave with this synchronous section, and an
+		// older one never gets here (its superseded check failed above).
 		client.layoutStack = layoutStack;
 		if ($page.navigating === navigation) {
 			$page.navigating = null;
 		}
 
-		if (!reused && layoutStack.length > 0) {
-			// The root layout is being created now: remember its props, so a
-			// later navigation that reuses it can update them (the deeper
-			// layouts record theirs in the slot functions above)
-			layoutStack[0].props = $props;
-		}
-
 		try {
+			// The layout to reuse may have died after we planned to reuse it (a
+			// layout update ran while an endpoint was being imported)
+			if (reused && !liveSlot(reusedIndex)) {
+				reused = false;
+			}
 			if (reused) {
 				// The layout is being reused — clear the old slot content, then
 				// call the slot function directly to fill it with the new page.
@@ -520,22 +552,7 @@ async function renderNavigation(
 				// holds the layout's own children (e.g. a header), which `mount`
 				// refuses to mount into. Both the clear and the fill are inside
 				// the try so that a failure doesn't leave the slot half-cleared.
-				const slotRegion = layoutStack[reusedIndex].slotRegion;
-				if (
-					slotRegion === null ||
-					slotRegion.startNode === null ||
-					slotRegion.startNode.parentNode === null
-				) {
-					// The region died after we planned to reuse it (a layout
-					// update ran while an endpoint was being imported). Don't
-					// paint an error over the current page — reload so the
-					// server renders the requested page.
-					console.error(
-						"The layout slot was cleared during navigation; falling back to a full page load",
-					);
-					navigateDocument();
-					return;
-				}
+				const slotRegion = layoutStack[reusedIndex].slotRegion!;
 				// Insert the next page at the slot's position: the anchor the
 				// layout's `<slot />` rendered with (the comment at the slot's
 				// place, after its content). Refilling with no anchor would
@@ -544,45 +561,53 @@ async function renderNavigation(
 				// page after them (header, footer, page)
 				const slotAnchor = layoutStack[reusedIndex].slotAnchor;
 				const anchor = slotAnchor?.parentNode != null ? slotAnchor : null;
-				app = (anchor?.parentNode ?? slotRegion.startNode.parentNode) as HTMLElement;
+				const slotParent = (anchor?.parentNode ?? slotRegion.startNode!.parentNode) as HTMLElement;
 				clearLayoutSlot(slotRegion);
-				if (!errorRender) {
-					// Point the layouts that stay mounted at the new page's
-					// data, so a layout branching on page data (a header that
-					// comes and goes, say) follows navigation. The server
-					// re-renders its layouts with fresh data for every request;
-					// without this the client's reused layout would keep the
-					// first page's data forever. An error page rendering over
-					// the live shell leaves them on the last good page's data
-					// (see `errorRender` above).
-					//
-					// This comes after the old page is cleared: the page shares
-					// its layout's props, so changing them while it's mounted
-					// would re-run its effects against the new page's data
-					// (which may not have the shape it reads) and throw
-					for (let i = 0; i <= reusedIndex; i++) {
-						const layoutProps = layoutStack[i].props;
-						if (layoutProps) {
-							layoutProps.data = data;
-							layoutProps.form = $page.form;
+				$batch(() => {
+					// The old page is gone, so the layouts that stay mounted
+					// can follow the new page's url without it re-rendering
+					commitPage();
+					if (!errorRender) {
+						// Point the layouts that stay mounted at the new page's
+						// data, so a layout branching on page data (a header
+						// that comes and goes, say) follows navigation. The
+						// server re-renders its layouts with fresh data for
+						// every request; without this the client's reused
+						// layout would keep the first page's data forever. An
+						// error page rendering over the live shell leaves them
+						// on the last good page's data (see `errorRender`
+						// above).
+						//
+						// This comes after the old page is cleared: the page
+						// shares its layout's props, so changing them while
+						// it's mounted would re-run its effects against the new
+						// page's data (which may not have the shape it reads)
+						// and throw
+						for (let i = 0; i <= reusedIndex; i++) {
+							const layoutProps = layoutStack[i].props;
+							if (layoutProps) {
+								layoutProps.data = data;
+								layoutProps.form = $page.form;
+							}
 						}
 					}
+				});
+				if (liveSlot(reusedIndex)) {
+					// The layout itself isn't re-run, so replay the context it
+					// passed to its slot (kept with the stack entry); otherwise
+					// its `$context` additions would be missing from the new
+					// page
+					app = slotParent;
+					refill!(undefined, layoutStack[reusedIndex].context ?? $context, app, anchor);
+				} else {
+					// The layout reacted to the new `$page` by releasing its
+					// slot (e.g. an @if around the <slot>): render the whole
+					// chain instead
+					reused = false;
+					renderAll();
 				}
-				// The layout itself isn't re-run, so replay the context it
-				// passed to its slot (kept with the stack entry); otherwise its
-				// `$context` additions would be missing from the new page
-				refill!(undefined, layoutStack[reusedIndex].context ?? $context, app, anchor);
-			} else if (withHydration) {
-				hydrate(app, component, $props, slots, $context);
 			} else {
-				// The layout chain changed (or there was no previous layout to
-				// reuse): tear down the previous UI entirely — disposing its
-				// region tree and clearing `#app` — so `mount` starts fresh.
-				// Without this, `mount` throws because `#app` still holds the
-				// previous render's children, and it would reuse a stale root
-				// region.
-				unmount(app);
-				mount(app, component, $props, slots, $context);
+				renderAll();
 			}
 		} catch (error) {
 			// TODO: Show a proper Error component
