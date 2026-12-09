@@ -15,3 +15,12 @@ export default interface TypedResponse<T> extends Response {
  * plain-text bodies). Loads may return these alongside typed data responses.
  */
 export type UntypedResponse = Response & { readonly __body?: never };
+
+/**
+ * A 4xx or 5xx Response, as returned by e.g. `notFound()`. Purely a
+ * compile-time marker (`__error` is never set at runtime), so that a client
+ * call's result type can leave these out: a failed call throws.
+ */
+export interface ErrorResponse extends Response {
+	readonly __error: true;
+}

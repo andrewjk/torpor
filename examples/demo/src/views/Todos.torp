@@ -17,14 +17,8 @@ export default function Todos() {
 		error: "",
 		// A query, cached for five seconds, which re-runs when a command changes it
 		get todos() {
-			return $async(async () => {
-				const todos = await list.get({ staleTime: 5000 });
-				// A query's result type allows for a raw Response, in case the
-				// endpoint didn't send JSON; this one always does. Optimistic
-				// additions are marked as sending
-				const result: Todo[] = todos instanceof Response ? [] : todos;
-				return result;
-			});
+			// Optimistic additions are marked as sending
+			return $async((): Promise<Todo[]> => list.get({ staleTime: 5000 }));
 		},
 		get remaining() {
 			return ($state.todos ?? []).filter((t: Todo) => !t.done).length;

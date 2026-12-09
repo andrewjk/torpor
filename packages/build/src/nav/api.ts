@@ -1,5 +1,6 @@
 import type { ExactRouteParams, ParseRouteParams } from "../types/ParseRouteParams";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
+import type { ErrorResponse } from "../response/TypedResponse";
 import type TypedResponse from "../response/TypedResponse";
 import { REFRESHED_HEADER } from "../dataRequest.ts";
 import { callFetch } from "./clientMiddleware";
@@ -16,15 +17,28 @@ export type ApiQueryValue = string | number | boolean | bigint | Date | null | u
 export type ApiQuery = Record<string, ApiQueryValue | readonly ApiQueryValue[]>;
 
 /**
- * The value a client call resolves to: the endpoint's typed JSON body when it
- * returns a typed response, or the raw Response when the body isn't JSON.
- * Untyped endpoints resolve to `unknown`.
+ * The value a client call resolves to, from each response its handler can
+ * return: a typed response's JSON body, and the raw Response for another
+ * response that succeeds (one whose body may not be JSON). Error responses
+ * (e.g. `notFound()`) are left out, as a failed call throws. Endpoints with
+ * no typed responses resolve to `unknown`.
  */
 export type ApiResult<Handler> = Handler extends (event: any) => any
-	? Awaited<ReturnType<Handler>> extends TypedResponse<infer Body>
-		? Body | Response
-		: unknown
+	? ResultOf<Awaited<ReturnType<Handler>>>
 	: never;
+
+type ResultOf<Returned> = 0 extends 1 & Returned
+	? unknown
+	: [Extract<Returned, TypedResponse<any>>] extends [never]
+		? unknown
+		: ResponseResult<Returned>;
+
+/** One response's part of a call's result (distributes over a union). */
+type ResponseResult<Returned> = Returned extends ErrorResponse | void | undefined
+	? never
+	: Returned extends TypedResponse<infer Body>
+		? Body
+		: Response;
 
 /**
  * The body a client call accepts: the endpoint event's annotated JSON body

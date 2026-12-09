@@ -63,7 +63,9 @@ const updated = await post.patch({ body: { title: "Hello" } });
 			offers it, and the build checks it against the endpoint file's
 			location, so a moved endpoint can't leave a call behind. The params,
 			query and body are typed by the route and the handlers' schemas, and the
-			results by the handlers' responses. Queries are serialized into the
+			results by the handlers' responses (error responses like
+			<code>notFound()</code> aren't part of a result, as they throw). Queries
+			are serialized into the
 			query string (array values repeat the key), object bodies are sent as
 			JSON, JSON responses are parsed, and failed (non-2xx) requests throw. A
 			command doesn't reload anything by itself: name the queries it changes

@@ -1,4 +1,6 @@
+import notFound from "../response/notFound";
 import ok from "../response/ok";
+import unprocessable from "../response/unprocessable";
 import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
@@ -21,6 +23,20 @@ const post = {
 	del: async () => new Response(null, { status: 204 }),
 } satisfies ServerEndPoint<"/api/posts/[id]", typeof postSchema>;
 
+// Error responses throw, so they aren't part of a call's result. (A typed
+// response alongside a plain `new Response()` is folded into Response by
+// TypeScript, so that handler's result is untyped)
+const mixed = {
+	get: async (event) =>
+		event.params.id === "0"
+			? notFound()
+			: event.params.id === "1"
+				? unprocessable({ message: "No" })
+				: ok({ found: true }),
+	patch: async (event) => (event.params.id ? ok({ found: true }) : new Response("text")),
+	del: async () => new Response(null, { status: 204 }),
+} satisfies ServerEndPoint<"/api/mixed/[id]">;
+
 const posts = {
 	post: async () => ok({ created: true }),
 } satisfies ServerEndPoint<"/api/posts">;
@@ -39,11 +55,15 @@ async function calls(): Promise<void> {
 
 	const one = remote<typeof post>("/api/posts/[id]", { id: 5 });
 	const data = await one.get({ query: { sort: "asc" }, staleTime: 1000 });
-	expectType<Equals<typeof data, { id: string; sort: "asc" | "desc" } | Response>>();
+	expectType<Equals<typeof data, { id: string; sort: "asc" | "desc" }>>();
 	await one.patch({ body: { title: "Hi" } });
 	// @ts-expect-error -- typed by the patch schema
 	await one.patch({ body: { title: 5 } });
 	await one.del();
+	const mixedCall = remote<typeof mixed>("/api/mixed/[id]", { id: 1 });
+	expectType<Equals<Awaited<ReturnType<typeof mixedCall.get>>, { found: boolean }>>();
+	expectType<Equals<Awaited<ReturnType<typeof mixedCall.patch>>, unknown>>();
+	expectType<Equals<Awaited<ReturnType<typeof mixedCall.del>>, unknown>>();
 	expectType<Equals<typeof one.patch.pending, number>>();
 	// @ts-expect-error -- the endpoint has no put
 	void one.put;

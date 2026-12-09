@@ -38,7 +38,7 @@ type Expect<T extends true> = T;
 export type R01 = Expect<
 	Equals<
 		ApiMethods<TimeEndPoint>["get"],
-		(query?: ApiQuery, init?: RequestInit) => Promise<{ time: number } | Response>
+		(query?: ApiQuery, init?: RequestInit) => Promise<{ time: number }>
 	>
 >;
 
@@ -57,7 +57,7 @@ export type R03 = Expect<Equals<keyof ApiMethods<TimeEndPoint>, "get" | "post">>
 export type R04 = Expect<
 	Equals<
 		ApiMethods<CreatePostEndPoint>["post"],
-		(body?: { title: string }, init?: RequestInit) => Promise<{ id: number } | Response>
+		(body?: { title: string }, init?: RequestInit) => Promise<{ id: number }>
 	>
 >;
 
@@ -68,7 +68,7 @@ export type R05 = Expect<
 		(
 			query?: { sort: "asc" | "desc"; limit: number },
 			init?: RequestInit,
-		) => Promise<{ items: string[] } | Response>
+		) => Promise<{ items: string[] }>
 	>
 >;
 

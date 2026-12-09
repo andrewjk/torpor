@@ -1,3 +1,4 @@
+import type { ErrorResponse } from "./TypedResponse";
 import response from "./response";
 
 /**
@@ -19,6 +20,6 @@ import response from "./response";
  *
  * See https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404
  */
-export default function notFound(body?: object | string): Response {
-	return response(404, body ?? "Not found");
+export default function notFound(body?: object | string): ErrorResponse {
+	return response(404, body ?? "Not found") as ErrorResponse;
 }

@@ -34,7 +34,7 @@ const user = {
 expectType<Equals<EndpointRoute<typeof user>, "/api/users/[id]">>();
 async function batchedUser(): Promise<void> {
 	const result = await query<typeof user>("/api/users/[id]", { params: { id: 1 }, batch: true });
-	expectType<Equals<typeof result, { id: string } | Response>>();
+	expectType<Equals<typeof result, { id: string }>>();
 }
 void batchedUser;
 
@@ -68,7 +68,7 @@ async function queries(): Promise<void> {
 		params: { id: 5 },
 		query: { sort: "asc" },
 	});
-	expectType<Equals<typeof result, { id: string; sort: "asc" | "desc" } | Response>>();
+	expectType<Equals<typeof result, { id: string; sort: "asc" | "desc" }>>();
 
 	// @ts-expect-error -- the path must be the endpoint's route
 	await query<typeof post>("/api/post/[id]", { params: { id: 5 } });
@@ -93,7 +93,7 @@ async function commands(): Promise<void> {
 	expectType<Equals<keyof typeof calls, "patch" | "del">>();
 
 	const updated = await calls.patch({ body: { title: "Hi" } });
-	expectType<Equals<typeof updated, { title: string } | Response>>();
+	expectType<Equals<typeof updated, { title: string }>>();
 
 	// @ts-expect-error -- the body is typed by the patch schema
 	await calls.patch({ body: { name: "Hi" } });

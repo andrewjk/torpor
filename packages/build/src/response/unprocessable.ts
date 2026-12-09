@@ -1,10 +1,11 @@
 import response from "./response";
 import type { Jsonify } from "../types/Jsonify";
+import type { ErrorResponse } from "./TypedResponse";
 import type TypedResponse from "./TypedResponse";
 
 type UnprocessableResponse<T extends object | string | undefined> = T extends object
-	? TypedResponse<Jsonify<T>>
-	: Response;
+	? TypedResponse<Jsonify<T>> & ErrorResponse
+	: ErrorResponse;
 
 /**
  * 422 Unprocessable Content

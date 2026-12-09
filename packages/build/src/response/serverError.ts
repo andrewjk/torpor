@@ -1,3 +1,4 @@
+import type { ErrorResponse } from "./TypedResponse";
 import response from "./response";
 
 /**
@@ -19,6 +20,6 @@ import response from "./response";
  *
  * See https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500
  */
-export default function serverError(body?: object | string): Response {
-	return response(500, body ?? "Server error");
+export default function serverError(body?: object | string): ErrorResponse {
+	return response(500, body ?? "Server error") as ErrorResponse;
 }

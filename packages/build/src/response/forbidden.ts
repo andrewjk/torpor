@@ -1,3 +1,4 @@
+import type { ErrorResponse } from "./TypedResponse";
 import response from "./response";
 
 /**
@@ -16,6 +17,6 @@ import response from "./response";
  *
  * See https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
  */
-export default function forbidden(body?: object | string): Response {
-	return response(403, body ?? "Forbidden");
+export default function forbidden(body?: object | string): ErrorResponse {
+	return response(403, body ?? "Forbidden") as ErrorResponse;
 }
