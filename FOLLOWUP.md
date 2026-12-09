@@ -368,11 +368,3 @@ still need a server.
   `prefixDefaultLocale` do nothing for `/`.
 - Not built: fallbacks to the default locale's page, per-locale domains,
   translated slugs.
-
-## Calls in shorthand attribute position (`@torpor/view` compiler)
-
-`<input {getType()} />` compiles to an attribute named `getType()` (the
-server render printed `getType()="number"`), silently dropping the value.
-`@torpor/ui`'s `<Input>` had this bug. Shorthand attributes only make sense
-for identifiers and member reads, so the compiler could reject a call (or
-any other expression) there with a clear error.

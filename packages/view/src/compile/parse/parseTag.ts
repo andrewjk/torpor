@@ -90,6 +90,12 @@ function parseTagAttributes(status: ParseStatus): Attribute[] {
 	return attributes;
 }
 
+/**
+ * A shortcut attribute's value: a name or a property read, which gives the
+ * attribute its name (`{width}`, `{$state.width}`, `{$props?.width!}`)
+ */
+const shortcutRegex = /^[A-Za-z_$][\w$]*!?(?:\s*\??\.\s*[A-Za-z_$][\w$]*!?)*$/;
+
 function parseAttribute(status: ParseStatus): Attribute {
 	let valueStart = status.i;
 	let valueEnd = status.i;
@@ -141,7 +147,18 @@ function parseAttribute(status: ParseStatus): Attribute {
 			// It's a shortcut attribute. It could be e.g. {width} or it could be
 			// {$state.width}, but in either case we set the value of the width
 			// property
-			name = value.split(".").at(-1)!;
+			value = value.trim();
+			if (!shortcutRegex.test(value)) {
+				// Anything else (`{getType()}`, `{a + b}`) has no name to use,
+				// and would otherwise become an attribute named after the code
+				addError(
+					status,
+					`A shorthand attribute must be a name or a property read (e.g. \`{width}\` or \`{$state.width}\`), not \`${value}\`. Use \`name={...}\` for other values`,
+					valueStart,
+					valueEnd,
+				);
+			}
+			name = value.split(".").at(-1)!.trim();
 		}
 		// Handle definite assignment assertions e.g. {$state.width!}
 		if (name.endsWith("!")) {
