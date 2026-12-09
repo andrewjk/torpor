@@ -6,7 +6,12 @@ import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
 import type ServerHook from "../types/ServerHook";
 import defineMiddleware from "./defineMiddleware";
-import type { MiddlewareContext, MiddlewareFromClient, TypedMiddleware } from "./defineMiddleware";
+import type {
+	MiddlewareContext,
+	MiddlewareFromClient,
+	MiddlewareToClient,
+	TypedMiddleware,
+} from "./defineMiddleware";
 import { clientMiddleware } from "../nav/clientMiddleware";
 import { command, query } from "../nav/serverCalls";
 
@@ -148,3 +153,37 @@ async function calls(): Promise<void> {
 	await query<typeof secured>("/api/secure", { context: { token: 5 } });
 }
 void calls;
+
+// --- Values back to the client ---
+
+const sessionInfo = defineMiddleware({ toClient: () => ({ expiresIn: 60 }) }, (_ev, sent) => {
+	// No fromClient schema, so nothing is read
+	expectType<Equals<typeof sent, undefined>>();
+	return { session: "s1" };
+});
+expectType<Equals<MiddlewareToClient<typeof sessionInfo>, { expiresIn: number }>>();
+expectType<Equals<MiddlewareFromClient<typeof sessionInfo>, {}>>();
+expectType<Equals<MiddlewareContext<[typeof sessionInfo]>, { session: string }>>();
+// Both ways at once
+const both = defineMiddleware(
+	{ fromClient: tokenSchema, toClient: () => ({ traceId: "t" }) },
+	(_ev, sent) => ({ token: sent?.token }),
+);
+expectType<Equals<MiddlewareFromClient<typeof both>, { token: string }>>();
+expectType<
+	Equals<
+		MiddlewareToClient<[typeof both, typeof sessionInfo]>,
+		{ traceId: string } & { expiresIn: number }
+	>
+>();
+
+void clientMiddleware<[typeof both, typeof sessionInfo]>(async (call, next) => {
+	call.context.token = "abc";
+	const response = await next();
+	const expires: number | undefined = call.fromServer.expiresIn;
+	const trace: string | undefined = call.fromServer.traceId;
+	// @ts-expect-error -- typed by toClient's result
+	const wrong: string | undefined = call.fromServer.expiresIn;
+	(void expires, trace, wrong);
+	return response;
+});

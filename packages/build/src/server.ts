@@ -10,6 +10,7 @@ import type {
 	MiddlewareContext,
 	MiddlewareFromClient,
 	MiddlewareOptions,
+	MiddlewareToClient,
 	TypedMiddleware,
 } from "./server/defineMiddleware";
 import type MiddlewareFunction from "./server/types/MiddlewareFunction";
@@ -33,5 +34,6 @@ export type {
 	MiddlewareFromClient,
 	MiddlewareFunction,
 	MiddlewareOptions,
+	MiddlewareToClient,
 	TypedMiddleware,
 };

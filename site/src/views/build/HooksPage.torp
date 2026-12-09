@@ -189,5 +189,39 @@ export const auth = defineMiddleware(
 			input. Client middleware runs only in the browser, not for calls made
 			while rendering on the server.
 		</p>
+		<p>
+			Server middleware can send values back too: a <code>toClient</code>
+			function runs after the route's handler, and what it returns reaches
+			client middleware as <code>call.fromServer</code> once
+			<code>next()</code> has resolved, typed the same way:
+		</p>
+		<CodePreview
+			code={`
+// server
+export const session = defineMiddleware(
+	{ toClient: (ev) => ({ expiresIn: ev.appData.expiresIn }) },
+	async (ev) => ({ expiresIn: await sessionExpiry(ev) }),
+);
+
+// client
+import type { session } from "./middleware";
+
+useClientMiddleware(
+	clientMiddleware<typeof session>(async (call, next) => {
+		const response = await next();
+		if (call.fromServer.expiresIn !== undefined) {
+			scheduleRefresh(call.fromServer.expiresIn);
+		}
+		return response;
+	}),
+);
+`}
+		/>
+		<p>
+			The values from all middleware are merged and sent as JSON in a
+			response header, so keep them small, and don't send anything the user
+			shouldn't see. Nothing is sent when a middleware short-circuited the
+			request.
+		</p>
 	}
 }

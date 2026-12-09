@@ -76,3 +76,10 @@ export const QUERY_BATCH_HEADER = "X-Torpor-Batch";
  * `defineMiddleware`, and `clientMiddleware`): URI-encoded JSON.
  */
 export const CLIENT_CONTEXT_HEADER = "X-Torpor-Context";
+
+/**
+ * Set on the response to a client call to the values the server's middleware
+ * send back to the client (see `toClient` on `defineMiddleware`, and
+ * `clientMiddleware`): URI-encoded JSON.
+ */
+export const SERVER_CONTEXT_HEADER = "X-Torpor-Server-Context";

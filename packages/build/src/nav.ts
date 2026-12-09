@@ -49,6 +49,7 @@ export type {
 	ClientCallKind,
 	ClientContextOf,
 	ClientMiddleware,
+	ServerContextOf,
 } from "./nav/clientMiddleware";
 export type {
 	ActionCalls,

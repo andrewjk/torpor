@@ -1,11 +1,14 @@
-import { CLIENT_CONTEXT_HEADER } from "../dataRequest.ts";
-import type { MiddlewareFromClient } from "../server/defineMiddleware";
+import { CLIENT_CONTEXT_HEADER, SERVER_CONTEXT_HEADER } from "../dataRequest.ts";
+import type { MiddlewareFromClient, MiddlewareToClient } from "../server/defineMiddleware";
 
 /** The kinds of client call that client middleware runs around. */
 export type ClientCallKind = "query" | "batch" | "command" | "action" | "form";
 
 /** A client call, as client middleware sees it before it's sent. */
-export type ClientCall<Context extends object = Record<string, unknown>> = {
+export type ClientCall<
+	Context extends object = Record<string, unknown>,
+	FromServer extends object = Record<string, unknown>,
+> = {
 	/** What made the call. */
 	readonly kind: ClientCallKind;
 	/** The url it's sent to. */
@@ -19,21 +22,30 @@ export type ClientCall<Context extends object = Record<string, unknown>> = {
 	 * schemas), which middleware can add to.
 	 */
 	context: Partial<Context> & Record<string, unknown>;
+	/**
+	 * The values the server's middleware sent back with the response (their
+	 * `toClient` functions), once `next` has resolved. A middleware that
+	 * didn't run, or sent nothing, leaves its values out.
+	 */
+	fromServer: Partial<FromServer> & Record<string, unknown>;
 };
 
 /**
  * Client middleware: runs around each client call, before it's sent, and can
  * read or replace its response.
  */
-export type ClientMiddleware<Context extends object = Record<string, unknown>> = (
-	call: ClientCall<Context>,
+export type ClientMiddleware<
+	Context extends object = Record<string, unknown>,
+	FromServer extends object = Record<string, unknown>,
+> = (
+	call: ClientCall<Context, FromServer>,
 	next: () => Promise<Response>,
 ) => Response | Promise<Response>;
 
 /** The registered client middleware, shared by every bundle. */
 const CLIENT_MIDDLEWARE_SYMBOL: unique symbol = Symbol.for("torp.ClientMiddleware");
 
-const registered: ClientMiddleware<any>[] =
+const registered: ClientMiddleware<any, any>[] =
 	// @ts-ignore
 	(globalThis[CLIENT_MIDDLEWARE_SYMBOL] ??= []);
 
@@ -53,13 +65,15 @@ const registered: ClientMiddleware<any>[] =
  * });
  * ```
  *
- * It can also add headers, retry, or react to the response, e.g. a 401.
+ * It can also add headers, retry, or react to the response, e.g. a 401, and
+ * read what the server's middleware sent back (their `toClient` functions)
+ * in `call.fromServer` once `next` has resolved.
  *
  * @param middleware Runs before the call is sent: calls `next` to send it
  */
 export function clientMiddleware<Server = unknown>(
-	middleware: ClientMiddleware<ClientContextOf<Server>>,
-): ClientMiddleware<ClientContextOf<Server>> {
+	middleware: ClientMiddleware<ClientContextOf<Server>, ServerContextOf<Server>>,
+): ClientMiddleware<ClientContextOf<Server>, ServerContextOf<Server>> {
 	return middleware;
 }
 
@@ -68,6 +82,11 @@ export type ClientContextOf<Server> = unknown extends Server
 	? Record<string, unknown>
 	: MiddlewareFromClient<Server>;
 
+/** The values a server middleware (or a list of them) sends to the client. */
+export type ServerContextOf<Server> = unknown extends Server
+	? Record<string, unknown>
+	: MiddlewareToClient<Server>;
+
 /**
  * Registers client middleware, to run around every client call in the
  * browser, in the order registered. Registering the same middleware again
@@ -75,7 +94,7 @@ export type ClientContextOf<Server> = unknown extends Server
  *
  * @param middleware The client middleware to run
  */
-export function useClientMiddleware(...middleware: ClientMiddleware<any>[]): void {
+export function useClientMiddleware(...middleware: ClientMiddleware<any, any>[]): void {
 	for (const item of middleware) {
 		if (!registered.includes(item)) registered.push(item);
 	}
@@ -109,15 +128,33 @@ export function callFetch(
 		method: (init.method ?? "GET").toUpperCase(),
 		headers: new Headers(init.headers),
 		context: { ...context },
+		fromServer: {},
 	};
-	const send = (): Promise<Response> => {
+	const send = async (): Promise<Response> => {
 		const headers = new Headers(call.headers);
 		if (Object.keys(call.context).length > 0) {
 			headers.set(CLIENT_CONTEXT_HEADER, encodeURIComponent(JSON.stringify(call.context)));
 		}
-		return fetch(call.url, { ...init, headers });
+		const response = await fetch(call.url, { ...init, headers });
+		// (Replacing what an earlier try got, if middleware retried)
+		call.fromServer = readServerContext(response) ?? {};
+		return response;
 	};
 	const run = async (index: number): Promise<Response> =>
 		index < chain.length ? await chain[index](call, () => run(index + 1)) : await send();
 	return run(0);
+}
+
+/** The values the server's middleware sent back (see `SERVER_CONTEXT_HEADER`). */
+function readServerContext(response: Response): Record<string, unknown> | undefined {
+	const header = response.headers?.get(SERVER_CONTEXT_HEADER);
+	if (!header) return undefined;
+	try {
+		const value: unknown = JSON.parse(decodeURIComponent(header));
+		return value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: undefined;
+	} catch {
+		return undefined;
+	}
 }

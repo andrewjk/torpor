@@ -42,7 +42,8 @@ Gaps make more sense against what's there. In brief:
     with typed `appData` (the `AppData` interface, and what a route's
     `defineMiddleware` middleware adds). Client middleware runs around
     calls in the browser, and sends values that the server's middleware
-    reads through a typed `fromClient` schema.
+    reads through a typed `fromClient` schema, and gets typed values back
+    from their `toClient` functions.
   - APIs: endpoints with schema validation, typed calls by route
     (`query`, `command`, `action`), and OpenAPI generation
     (`tb --openapi`).

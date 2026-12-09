@@ -1,4 +1,4 @@
-import { CLIENT_CONTEXT_HEADER } from "../dataRequest.ts";
+import { CLIENT_CONTEXT_HEADER, SERVER_CONTEXT_HEADER } from "../dataRequest.ts";
 import badRequest from "../response/badRequest.ts";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
 import validate from "../validation/validate.ts";
@@ -8,6 +8,7 @@ import type MiddlewareFunction from "./types/MiddlewareFunction";
 
 declare const MIDDLEWARE_CONTEXT: unique symbol;
 declare const MIDDLEWARE_FROM_CLIENT: unique symbol;
+declare const MIDDLEWARE_TO_CLIENT: unique symbol;
 
 /**
  * Route middleware that adds typed data to `appData`, made with
@@ -16,12 +17,30 @@ declare const MIDDLEWARE_FROM_CLIENT: unique symbol;
 export type TypedMiddleware<
 	Context extends object = {},
 	FromClient extends object = {},
+	ToClient extends object = {},
 > = MiddlewareFunction & {
 	/** (Type only: what the middleware adds to `appData`.) */
 	readonly [MIDDLEWARE_CONTEXT]?: Context;
 	/** (Type only: what the middleware reads from the client, see `fromClient`.) */
 	readonly [MIDDLEWARE_FROM_CLIENT]?: FromClient;
+	/** (Type only: what the middleware sends to the client, see `toClient`.) */
+	readonly [MIDDLEWARE_TO_CLIENT]?: ToClient;
 };
+
+/**
+ * What a typed middleware (or a list of them) sends to the client: what
+ * their `toClient` functions return, which client middleware reads (see
+ * `clientMiddleware` in `@torpor/build/nav`).
+ */
+export type MiddlewareToClient<Middleware> = 0 extends 1 & Middleware
+	? Record<string, unknown>
+	: Middleware extends readonly unknown[]
+		? Middleware extends readonly [infer First, ...infer Rest]
+			? MiddlewareToClient<First> & MiddlewareToClient<Rest>
+			: {}
+		: Middleware extends TypedMiddleware<any, any, infer ToClient>
+			? ToClient
+			: {};
 
 /**
  * What a typed middleware (or a list of them) reads from the client: the
@@ -53,11 +72,22 @@ type AddedContext<Result> = [Exclude<Awaited<Result>, Response | void | undefine
 	: Exclude<Awaited<Result>, Response | void | undefined | null>;
 
 /** What a `fromClient` schema reads: its input, when that's an object. */
-type ClientInput<Schema extends StandardSchemaV1> =
-	StandardSchemaV1.InferInput<Schema> extends object ? StandardSchemaV1.InferInput<Schema> : {};
+type ClientInput<Schema> = Schema extends StandardSchemaV1
+	? StandardSchemaV1.InferInput<Schema> extends object
+		? StandardSchemaV1.InferInput<Schema>
+		: {}
+	: {};
+
+/** What a `fromClient` schema passes to `enter`: its output, or undefined. */
+type ClientOutput<Schema> = Schema extends StandardSchemaV1
+	? StandardSchemaV1.InferOutput<Schema> | undefined
+	: undefined;
 
 /** Options for `defineMiddleware`. */
-export type MiddlewareOptions<Schema extends StandardSchemaV1> = {
+export type MiddlewareOptions<
+	Schema extends StandardSchemaV1 | undefined = undefined,
+	ToClient extends object = {},
+> = {
 	/**
 	 * A schema for the values the middleware reads from the client, which
 	 * client middleware and calls send with each call (see `clientMiddleware`
@@ -66,7 +96,16 @@ export type MiddlewareOptions<Schema extends StandardSchemaV1> = {
 	 * passes `undefined`, and one with invalid values gets a 400. They come
 	 * from the client, so they can be forged: check them as any input.
 	 */
-	fromClient: Schema;
+	fromClient?: Schema;
+	/**
+	 * Returns values to send back to the client with the response, which
+	 * client middleware reads after the call (see `clientMiddleware` in
+	 * `@torpor/build/nav`). It runs after the route's handler, unless a
+	 * middleware short-circuited the request; return undefined to send
+	 * nothing. The values are sent as JSON in a response header, so keep
+	 * them small, and don't send anything the user shouldn't see.
+	 */
+	toClient?: (ev: ServerEvent) => ToClient | undefined | Promise<ToClient | undefined>;
 };
 
 /**
@@ -91,8 +130,9 @@ export type MiddlewareOptions<Schema extends StandardSchemaV1> = {
  * middleware in its type must list it first in its `middleware`, in the same
  * order.
  *
- * With a `fromClient` schema as its first argument, it also reads values that
- * the client sends with each call, passed to `enter` as its second argument.
+ * With options as its first argument, it can also read values that the
+ * client sends with each call (a `fromClient` schema, passed to `enter` as its
+ * second argument), and send values back (a `toClient` function).
  *
  * @param enter Runs before the route's handler: returns what it adds, or a Response
  * @param exit Runs after the route's handler, as a middleware's `exit` does
@@ -104,31 +144,30 @@ export default function defineMiddleware<
 	exit?: MiddlewareFunction["exit"],
 ): TypedMiddleware<AddedContext<Result>>;
 export default function defineMiddleware<
-	Schema extends StandardSchemaV1,
 	Result extends object | Response | void | undefined | null,
+	Schema extends StandardSchemaV1 | undefined = undefined,
+	ToClient extends object = {},
 >(
-	options: MiddlewareOptions<Schema>,
-	enter: (
-		ev: ServerEvent,
-		fromClient: StandardSchemaV1.InferOutput<Schema> | undefined,
-	) => Result | Promise<Result>,
+	options: MiddlewareOptions<Schema, ToClient>,
+	enter: (ev: ServerEvent, fromClient: ClientOutput<Schema>) => Result | Promise<Result>,
 	exit?: MiddlewareFunction["exit"],
-): TypedMiddleware<AddedContext<Result>, ClientInput<Schema>>;
+): TypedMiddleware<AddedContext<Result>, ClientInput<Schema>, ToClient>;
 export default function defineMiddleware(
-	first: MiddlewareOptions<StandardSchemaV1> | ((ev: ServerEvent) => unknown),
+	first: MiddlewareOptions<StandardSchemaV1 | undefined, object> | ((ev: ServerEvent) => unknown),
 	second?: ((ev: ServerEvent, fromClient: unknown) => unknown) | MiddlewareFunction["exit"],
 	third?: MiddlewareFunction["exit"],
-): TypedMiddleware<any, any> {
+): TypedMiddleware<any, any, any> {
 	const options = typeof first === "function" ? undefined : first;
 	const enter = (typeof first === "function" ? first : second) as (
 		ev: ServerEvent,
 		fromClient?: unknown,
 	) => unknown;
 	const exit = typeof first === "function" ? (second as MiddlewareFunction["exit"]) : third;
+	const toClient = options?.toClient;
 	return {
 		enter: async (ev) => {
 			let fromClient: unknown;
-			if (options) {
+			if (options?.fromClient) {
 				const sent = readClientContext(ev);
 				if (sent === null) return badRequest("Invalid client context");
 				if (sent !== undefined) {
@@ -146,8 +185,25 @@ export default function defineMiddleware(
 			if (result instanceof Response) return result;
 			if (result && typeof result === "object") Object.assign(ev.appData, result);
 		},
-		exit,
+		exit: !toClient
+			? exit
+			: async (ev) => {
+					const response = exit ? await exit(ev) : undefined;
+					const values = await toClient(ev);
+					if (values) sendToClient(ev, values);
+					return response;
+				},
 	};
+}
+
+/** The values each request sends to the client, from all its middleware. */
+const sentToClient = new WeakMap<ServerEvent, Record<string, unknown>>();
+
+/** Adds values to send to the client, in a header (see `SERVER_CONTEXT_HEADER`). */
+function sendToClient(ev: ServerEvent, values: object): void {
+	const sent = { ...sentToClient.get(ev), ...values };
+	sentToClient.set(ev, sent);
+	ev.headers.set(SERVER_CONTEXT_HEADER, encodeURIComponent(JSON.stringify(sent)));
 }
 
 /**

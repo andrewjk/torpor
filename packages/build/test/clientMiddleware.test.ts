@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
-import { CLIENT_CONTEXT_HEADER } from "../src/dataRequest";
+import { CLIENT_CONTEXT_HEADER, SERVER_CONTEXT_HEADER } from "../src/dataRequest";
 import ok from "../src/response/ok";
 import ServerEvent from "../src/server/ServerEvent";
 import defineMiddleware from "../src/server/defineMiddleware";
@@ -172,4 +172,76 @@ test("a call's context reaches the server's middleware", async () => {
 	await auth.enter!(ev);
 	expect(ev.appData.user).toBe("user-t2");
 	void ok;
+});
+
+// --- Values back from the server ---
+
+const session = defineMiddleware(
+	{ toClient: (ev) => ({ expiresIn: ev.appData.expiresIn as number }) },
+	(ev) => {
+		ev.appData.expiresIn = 60;
+		return { session: "s1" };
+	},
+);
+const tracing = defineMiddleware({ toClient: () => ({ traceId: "t-1" }) }, () => undefined);
+
+test("server middleware sends values back, merged into one header", async () => {
+	const ev = new ServerEvent(new Request("http://localhost/api/me"));
+	for (const middleware of [session, tracing]) await middleware.enter!(ev);
+	for (const middleware of [tracing, session]) await middleware.exit!(ev);
+	ev.response = new Response("ok");
+	ev.addHeaders();
+	const header = ev.response.headers.get(SERVER_CONTEXT_HEADER)!;
+	expect(JSON.parse(decodeURIComponent(header))).toEqual({ traceId: "t-1", expiresIn: 60 });
+});
+
+test("client middleware reads what the server sent back", async () => {
+	let tries = 0;
+	fetchMock.mockImplementation(
+		async () =>
+			new Response("{}", {
+				status: ++tries === 1 ? 401 : 200,
+				headers: {
+					"Content-Type": "application/json",
+					...(tries === 1
+						? { [SERVER_CONTEXT_HEADER]: encodeURIComponent(JSON.stringify({ traceId: "a" })) }
+						: { [SERVER_CONTEXT_HEADER]: encodeURIComponent(JSON.stringify({ expiresIn: 9 })) }),
+				},
+			}),
+	);
+	const seen: unknown[] = [];
+	useClientMiddleware(
+		clientMiddleware<[typeof session, typeof tracing]>(async (call, next) => {
+			expect(call.fromServer).toEqual({});
+			let response = await next();
+			seen.push({ ...call.fromServer });
+			if (response.status === 401) {
+				response = await next();
+				seen.push({ ...call.fromServer });
+			}
+			return response;
+		}),
+	);
+	await query<any>("/api/me");
+	// A retry's values replace the first try's
+	expect(seen).toEqual([{ traceId: "a" }, { expiresIn: 9 }]);
+});
+
+test("a garbled header from the server is ignored", async () => {
+	fetchMock.mockImplementation(
+		async () =>
+			new Response("{}", {
+				headers: { "Content-Type": "application/json", [SERVER_CONTEXT_HEADER]: "%E0%A4%A" },
+			}),
+	);
+	let fromServer: unknown;
+	useClientMiddleware(
+		clientMiddleware(async (call, next) => {
+			const response = await next();
+			fromServer = call.fromServer;
+			return response;
+		}),
+	);
+	await query<any>("/api/garbled");
+	expect(fromServer).toEqual({});
 });
