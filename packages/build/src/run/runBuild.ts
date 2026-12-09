@@ -7,6 +7,7 @@ import Site from "../site/Site";
 import { checkApiCalls, checkRoutes, reportRouteIssues } from "../site/checkRoutes";
 import { checkLayoutSlots } from "../site/checkLayoutSlots";
 import { normalizeBasePath } from "../site/basePath.ts";
+import configForServer from "./configForServer";
 import manifest from "../site/manifest.ts";
 import { isServerFileName, isServerRoute } from "../site/serverOnly";
 import tsconfigAliases, { type AliasEntry } from "../utils/tsconfigAliases";
@@ -171,7 +172,12 @@ export default async function runBuild(site: Site): Promise<void> {
 		}
 	}
 
-	serverConfig.plugins = [manifest(site, true, false, preloads), torpor(), ...site.vitePlugins];
+	serverConfig.plugins = [
+		configForServer(site),
+		manifest(site, true, false, preloads),
+		torpor(),
+		...site.vitePlugins,
+	];
 	serverConfig.build ??= {};
 	serverConfig.build.outDir = serverFolder;
 	// Bundle packages that ship `.torp` files into the server build, as they

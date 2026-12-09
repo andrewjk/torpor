@@ -1,7 +1,5 @@
-import { promises as fs } from "node:fs";
 import type CspOptions from "../types/CspOptions";
 import type I18nOptions from "../types/I18nOptions";
-import fpath from "node:path";
 import { type Plugin, type UserConfig } from "vite";
 import type Adapter from "../types/Adapter";
 import type { SitemapOptions } from "../discovery/sitemap";
@@ -34,6 +32,13 @@ import {
 	SERVER_ROUTE,
 } from "../types/RouteType";
 import defaultAdapter from "./defaultAdapter";
+
+// Node's path module, which Site only needs at build time. It's loaded when
+// it's used rather than imported, so that server code that runs the config
+// file (e.g. a Cloudflare worker) doesn't need it
+function fpath(): typeof import("node:path") {
+	return process.getBuiltinModule("node:path");
+}
 
 // 1. The user sets this up
 // 2. It is passed into serverEntry and clientEntry through a Vite plugin
@@ -234,18 +239,25 @@ export default class Site {
 	/** Queue consumers, added with `addQueue` */
 	queueConsumers: { name: string; file?: string; handler?: QueueHandler<any> }[] = [];
 	/**
+	 * Set on the site the server runtime gets from the config file, whose
+	 * file routes come from the manifest: it skips adding them, so it doesn't
+	 * read the routes folder (which a deploy may not have). Not for app code.
+	 */
+	serverRuntime = false;
+	/**
 	 * Inline endpoints keyed by `"path:type"`. Populated by `addRoute` when
 	 * the user passes an inline endpoint object instead of a file path.
 	 */
 	inlineEndPoints: Record<string, InlineEndPoint> = {};
 
 	constructor() {
-		this.root = process.cwd();
+		// (No process in a worker without Node compatibility)
+		this.root = globalThis.process?.cwd() ?? "/";
 	}
 
 	/** The absolute output directory: `output` resolved against `root`, or `<root>/dist`. */
 	get outputFolder(): string {
-		return fpath.resolve(this.root, this.output ?? "dist");
+		return fpath().resolve(this.root, this.output ?? "dist");
 	}
 
 	/**
@@ -257,7 +269,9 @@ export default class Site {
 	 * set of routes with their own hook for authorization from various clients
 	 */
 	async addRouteFolder(folder: string, subFolder?: string): Promise<void> {
-		const routeFolder = fpath.join(this.root, folder);
+		if (this.serverRuntime) return;
+		const routeFolder = fpath().join(this.root, folder);
+		const fs = process.getBuiltinModule("node:fs/promises");
 		const routeFiles = await fs.readdir(routeFolder, { recursive: true });
 		if (subFolder !== undefined && !subFolder.startsWith("/")) {
 			subFolder = "/" + subFolder;
@@ -269,13 +283,13 @@ export default class Site {
 		}
 		for (let file of routeFiles) {
 			// The file must start with `+` or `_` and end with `.js` or `.ts`
-			if (/^(\+|_).+(\.js|\.ts)$/.test(fpath.basename(file))) {
+			if (/^(\+|_).+(\.js|\.ts)$/.test(fpath().basename(file))) {
 				let routePath = this.#routePath(file);
 				if (subFolder !== undefined) {
 					routePath = subFolder + routePath;
 				}
 				let type = this.#routeType(file);
-				file = fpath.relative(this.root, fpath.resolve(routeFolder, file));
+				file = fpath().relative(this.root, fpath().resolve(routeFolder, file));
 				this.routes.push({
 					path: routePath,
 					file,
@@ -387,7 +401,8 @@ export default class Site {
 			| "_error",
 		subFolder?: string,
 	): void {
-		let routePath = this.#routePath(fpath.join(path, type ?? fpath.basename(file)));
+		if (this.serverRuntime) return;
+		let routePath = this.#routePath(fpath().join(path, type ?? fpath().basename(file)));
 		let routeType = type ? this.#routeTypeFromString(type) : this.#routeType(file);
 		if (subFolder !== undefined && !subFolder.startsWith("/")) {
 			subFolder = "/" + subFolder;
@@ -592,7 +607,9 @@ export default class Site {
 	): void {
 		const index = this.routes.findIndex((r) => r.path === routePath && r.type === type);
 		if (typeof target === "string") {
-			let file = fpath.relative(this.root, fpath.resolve(this.root, target));
+			// The server gets file routes from the manifest
+			if (this.serverRuntime) return;
+			let file = fpath().relative(this.root, fpath().resolve(this.root, target));
 			if (index >= 0) {
 				this.routes[index] = { path: routePath, file, type, subFolder };
 			} else {

@@ -19,6 +19,7 @@ import {
 	type RouteCheckIssue,
 	reportRouteIssues,
 } from "../site/checkRoutes";
+import configForServer from "./configForServer";
 import manifest, { MANIFEST_MODULE_ID } from "../site/manifest.ts";
 import { checkLayoutSlot, checkLayoutSlots } from "../site/checkLayoutSlots";
 import { LAYOUT_ROUTE } from "../types/RouteType";
@@ -89,6 +90,7 @@ export default async function runDev(site: Site, configVite?: ViteDevServer): Pr
 
 	config.plugins = [
 		serverImportGuard(site),
+		configForServer(site),
 		manifest(site, true, true),
 		torpor({ dev: true }),
 		...devPlugins,
