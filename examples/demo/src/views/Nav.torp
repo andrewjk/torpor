@@ -9,6 +9,8 @@ export default function Nav() {
 			<a href="/">Demo</a>
 			|
 			<a href="/party">Party</a>
+			|
+			<a href="/todos">Todos</a>
 		</p>
 	}
 }

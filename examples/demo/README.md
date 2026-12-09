@@ -8,6 +8,10 @@ file-based routing with a layout and an error page:
 - `/party` has the [Component Party](https://component-party.dev) examples
   written for Torpor (declaring and updating state, computed state, loops,
   events, element references, conditionals, lifecycle and more)
+- `/todos` calls the site's api with remote functions (`remote()`): a
+  cached query, optimistic commands that are taken back when the server
+  refuses them, pending states, and a command that brings the refreshed
+  list back with its own response
 - `/bench` is a page for trying out rendering performance by hand
 
 `pnpm test` runs its tests.

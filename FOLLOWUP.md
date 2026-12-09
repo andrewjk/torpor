@@ -379,3 +379,13 @@ runtime fields don't reach, or split runtime settings into their own file.
 - On Cloudflare the preview wrangler.toml gets cron triggers and queues, but
   a deploy's own wrangler config has to declare them too, with producer
   bindings named as the queue driver expects (`QUEUE_<NAME>` by default).
+
+## remote() query results are typed `Body | Response`
+
+`ApiResult` (packages/build/src/nav/api.ts) types a call to an endpoint that
+returns a typed response (e.g. `ok(todos)`) as `Body | Response`, because a
+response that isn't JSON resolves to the raw Response. So every `get()` caller
+has to narrow it (`result instanceof Response ? ... : result`), even when the
+handler only ever returns JSON; see examples/demo/src/views/Todos.torp.
+`override` already excludes Response. Worth considering: type the result as
+`Body` when every return of the handler is a `TypedResponse`.

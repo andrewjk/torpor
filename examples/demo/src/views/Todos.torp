@@ -1,0 +1,162 @@
+import type todoEndPoint from "@/routes/api/todos/[id]/+server";
+import type todosEndPoint from "@/routes/api/todos/+server";
+import { remote } from "@torpor/build/nav";
+import Nav from "./Nav.torp";
+
+// Only the endpoints' types are imported, so no server code reaches the
+// browser. `remote` gives a caller per handler: `get` is a query, and
+// `post`, `patch` and `del` are commands
+const list = remote<typeof todosEndPoint>("/api/todos");
+const todo = (id: number) => remote<typeof todoEndPoint>("/api/todos/[id]", { id });
+
+type Todo = { id: number; text: string; done: boolean; sending?: boolean };
+
+export default function Todos() {
+	let $state = $watch({
+		text: "",
+		error: "",
+		// A query, cached for five seconds, which re-runs when a command changes it
+		get todos() {
+			return $async(async () => {
+				const todos = await list.get({ staleTime: 5000 });
+				// A query's result type allows for a raw Response, in case the
+				// endpoint didn't send JSON; this one always does. Optimistic
+				// additions are marked as sending
+				const result: Todo[] = todos instanceof Response ? [] : todos;
+				return result;
+			});
+		},
+		get remaining() {
+			return ($state.todos ?? []).filter((t: Todo) => !t.done).length;
+		},
+		// True while the list shows changes the server hasn't confirmed
+		get unconfirmed() {
+			return list.isOptimistic();
+		},
+	});
+
+	// Optimistic: the todo shows at once, marked as sending, and the list
+	// reloads when the server answers. If the server refuses it, it goes away
+	async function add(e: SubmitEvent) {
+		e.preventDefault();
+		const text = $state.text.trim();
+		if (!text) return;
+		$state.text = "";
+		$state.error = "";
+		try {
+			await list.post({
+				body: { text },
+				optimistic: [
+					list.override((current) => [...current, { id: -Date.now(), text, done: false, sending: true }]),
+				],
+			});
+		} catch {
+			$state.error = `The server refused “${text}”, so it was taken back off the list.`;
+		}
+	}
+
+	// Optimistic too: the box ticks at once
+	async function toggle(item: Todo) {
+		await todo(item.id).patch({
+			body: { done: !item.done },
+			optimistic: [
+				list.override((current) =>
+					current.map((t) => (t.id === item.id ? { ...t, done: !item.done } : t)),
+				),
+			],
+		});
+	}
+
+	// Not optimistic: the todo stays until the server has deleted it, and the
+	// fresh list comes back with the command's own response (`queries`), so
+	// there's no second request
+	async function remove(item: Todo) {
+		await todo(item.id).del({ queries: [list.ref()] });
+	}
+
+	@render {
+		<Nav />
+		<h1>Remote functions</h1>
+		<p>
+			The page calls its api with <code>remote()</code>: a query for the list, and
+			commands to add, tick off and delete todos. The server waits a moment on
+			each call, so you can see what happens in between.
+		</p>
+
+		<form onsubmit={add}>
+			<input placeholder="Something to do" &value={$state.text} />
+			<button type="submit">Add</button>
+			@if (list.post.pending) {
+				<span class="note">Adding {list.post.pending}…</span>
+			}
+		</form>
+		@if ($state.error) {
+			<p class="error">{$state.error}</p>
+		}
+
+		@try {
+			@await {
+				<ul class="todos">
+					@for (let item of $state.todos) {
+						@key = item.id
+						<li class={{ done: item.done, sending: item.sending }}>
+							<label>
+								<input
+									type="checkbox"
+									checked={item.done}
+									disabled={item.sending}
+									onchange={() => toggle(item)}
+								/>
+								{item.text}
+							</label>
+							@if (item.sending) {
+								<span class="note">sending…</span>
+							} else if (todo(item.id).del.pending) {
+								<span class="note">deleting…</span>
+							} else {
+								<button onclick={() => remove(item)}>Delete</button>
+							}
+						</li>
+					}
+				</ul>
+				<p class="note">
+					{$state.remaining} left
+					@if ($state.unconfirmed) {
+						<span>· saving…</span>
+					}
+				</p>
+			} with {
+				<p class="note">Loading the todos…</p>
+			}
+		} catch (ex) {
+			<p class="error">The todos couldn't be loaded: {ex}</p>
+		}
+	}
+
+	@style {
+		.todos {
+			list-style: none;
+			padding: 0;
+		}
+		.todos li {
+			display: flex;
+			gap: 0.5rem;
+			align-items: center;
+			padding: 0.25rem 0;
+		}
+		.done label {
+			text-decoration: line-through;
+			opacity: 0.6;
+		}
+		.sending {
+			opacity: 0.5;
+		}
+		.note {
+			color: gray;
+			font-size: 0.9em;
+		}
+		.error {
+			color: crimson;
+		}
+	}
+}
