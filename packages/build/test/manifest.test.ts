@@ -48,22 +48,22 @@ function buildSite(): Site {
 }
 
 describe("manifest plugin", () => {
-	test("returns the manifest module id as resolveId", () => {
+	test("returns the manifest module id as resolveId", async () => {
 		const plugin = manifest(buildSite());
 		const result = (plugin.resolveId as any).handler.call({}, MODULE_ID);
 		expect(result).toBe(MODULE_ID);
 	});
 
-	test("resolveId returns undefined for unrelated ids", () => {
+	test("resolveId returns undefined for unrelated ids", async () => {
 		const plugin = manifest(buildSite());
 		const result = (plugin.resolveId as any).handler.call({}, "some-other-id");
 		expect(result).toBeUndefined();
 	});
 
-	test("client build: generates a virtual module with routes", () => {
+	test("client build: generates a virtual module with routes", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).toContain("export default");
 		expect(code).toContain("routes: [");
 		// Each non-server route file appears as an import
@@ -71,17 +71,17 @@ describe("manifest plugin", () => {
 		expect(code).toContain(`"${path.join(site.root, "src/routes/about/+page.ts")}"`);
 	});
 
-	test("client build: provides a `load` stub constant", () => {
+	test("client build: provides a `load` stub constant", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).toContain("const load = { default: { load: true } };");
 	});
 
-	test("client build: server.ts files with a `load` export are stubbed", () => {
+	test("client build: server.ts files with a `load` export are stubbed", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		// Our /about/+page.server.ts exports `load`
 		expect(code).toContain(`path: "/about/~server", type: 1, endPoint: () => load`);
 	});
@@ -94,25 +94,25 @@ describe("manifest plugin", () => {
 		const site = buildSite();
 		site.addRoute("/posts", { page: "src/routes/+page.ts", pageServer: "src/posts-data.ts" });
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).not.toContain("posts-data");
 		expect(code).toContain(`path: "/posts/~server", type: 1, endPoint: () => load`);
 	});
 
-	test("server build (ssr): includes server.ts files as imports", () => {
+	test("server build (ssr): includes server.ts files as imports", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toContain(`"${path.join(site.root, "src/routes/about/+page.server.ts")}"`);
 		expect(code).toContain(`"${path.join(site.root, "src/routes/about/+page.ts")}"`);
 		// On the server, no `const load = ...` stub is emitted
 		expect(code).not.toContain("const load = { default: { load: true } };");
 	});
 
-	test("server build (ssr): route imports are processable by the bundler", () => {
+	test("server build (ssr): route imports are processable by the bundler", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		// Route imports must NOT be marked `@vite-ignore`: in a production
 		// build that leaves raw source paths in the bundle, which plain Node
 		// (`tb --preview` via the node adapter) and wrangler can't load --
@@ -121,29 +121,29 @@ describe("manifest plugin", () => {
 		expect(code).toContain(`import("${path.join(site.root, "src/routes/+page.ts")}")`);
 	});
 
-	test("server build (ssr) without ssr option: behaves like client", () => {
+	test("server build (ssr) without ssr option: behaves like client", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		// Not SSR -> client mode -> server.ts not imported
 		expect(code).not.toContain(`"${path.join(site.root, "src/routes/about/+page.server.ts")}")`);
 	});
 
-	test("inline endpoints: server build imports the config file", () => {
+	test("inline endpoints: server build imports the config file", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toContain(`import __site from "${site.configFile}"`);
 		// The inline endpoint should be resolved via __site.inlineEndPoints
 		expect(code).toMatch(/inlineEndPoints\[/);
 	});
 
-	test("inline endpoints: client build does NOT import the config file", () => {
+	test("inline endpoints: client build does NOT import the config file", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).not.toContain("import __site");
 	});
 
@@ -154,76 +154,76 @@ describe("manifest plugin", () => {
 		site.root = tmpRoot;
 		site.addRoute("/", { page: "src/routes/+page.torp" });
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toMatch(
 			/\.torp"\)\.then\(\(m\) => \(\{ default: \{ component: m\.default \} \}\)\)/,
 		);
 	});
 
-	test("emits subFolder information", () => {
+	test("emits subFolder information", async () => {
 		const site = new Site();
 		site.root = tmpRoot;
 		site.addRoute("/api/posts/[id]", { page: "src/api/posts/[id]/+page.ts" }, "api");
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).toContain('subFolder: "/api"');
 	});
 
-	test("view transitions are opt-in and default to false", () => {
+	test("view transitions are opt-in and default to false", async () => {
 		const site = buildSite();
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).toContain("viewTransitions: false");
 	});
 
-	test("view transitions: emits true when the site opts in", () => {
+	test("view transitions: emits true when the site opts in", async () => {
 		const site = buildSite();
 		site.viewTransitions = true;
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).toContain("viewTransitions: true");
 	});
 
-	test("route types are emitted as numeric constants", () => {
+	test("route types are emitted as numeric constants", async () => {
 		const site = new Site();
 		site.root = tmpRoot;
 		site.addRoute("/", { page: "src/routes/+page.ts" });
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).toContain(`type: ${PAGE_ROUTE}`);
 	});
 
-	test("server build: emits the plugin execution loop when plugins are set", () => {
+	test("server build: emits the plugin execution loop when plugins are set", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		site.plugins = [async () => {}];
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toContain(`import __site from "${site.configFile}"`);
 		expect(code).toContain("for (const __plugin of __site.plugins ?? [])");
 		expect(code).toContain("await __plugin(__site)");
 	});
 
-	test("server build: imports the config file when only plugins are set", () => {
+	test("server build: imports the config file when only plugins are set", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		site.plugins = [() => {}];
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toContain(`import __site from "${site.configFile}"`);
 	});
 
-	test("client build: does not emit the plugin execution loop", () => {
+	test("client build: does not emit the plugin execution loop", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		site.plugins = [() => {}];
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).not.toContain("__plugin");
 		expect(code).not.toContain("import __site");
 	});
 
-	test("server build: hands the env schema to @torpor/build/env", () => {
+	test("server build: hands the env schema to @torpor/build/env", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		site.env = {
@@ -234,13 +234,13 @@ describe("manifest plugin", () => {
 			},
 		};
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toContain(`import __site from "${site.configFile}"`);
 		expect(code).toContain('from "@torpor/build/env"');
 		expect(code).toContain("setEnvSchema(__site.env)");
 	});
 
-	test("client build: does not emit the env schema glue", () => {
+	test("client build: does not emit the env schema glue", async () => {
 		const site = buildSite();
 		site.configFile = path.join(site.root, "site.config.ts");
 		site.env = {
@@ -251,7 +251,7 @@ describe("manifest plugin", () => {
 			},
 		};
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).not.toContain("@torpor/build/env");
 		expect(code).not.toContain("import __site");
 	});
@@ -265,7 +265,7 @@ describe("manifest plugin", () => {
 		await openApi({ path: "/openapi.json", toJsonSchema: (s) => s as any })(site);
 
 		const plugin = manifest(site, true);
-		const code = (plugin.load as any).call({}, MODULE_ID, { ssr: true }) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, { ssr: true })) as string;
 		expect(code).toContain('from "@torpor/build/openapi"');
 		// The document route hands the request to the handler (so an `extend`
 		// hook can build the document from it), and the handler reads the
@@ -288,38 +288,38 @@ describe("manifest plugin", () => {
 		await openApi({ toJsonSchema: (s) => s as any })(site);
 
 		const plugin = manifest(site, false);
-		const code = (plugin.load as any).call({}, MODULE_ID, {}) as string;
+		const code = (await (plugin.load as any).call({}, MODULE_ID, {})) as string;
 		expect(code).not.toContain("__openApi");
 		expect(code).not.toContain("@torpor/build/openapi");
 	});
 });
 
 describe("hasLoadExport", () => {
-	test("detects `load` as a property on the default export", () => {
+	test("detects `load` as a property on the default export", async () => {
 		expect(hasLoadExport("export default { load: async () => undefined };")).toBe(true);
 	});
 
-	test("detects `load` as a method on the default export", () => {
+	test("detects `load` as a method on the default export", async () => {
 		expect(hasLoadExport("export default { load() { return 1; } };")).toBe(true);
 	});
 
-	test("detects `export const load`", () => {
+	test("detects `export const load`", async () => {
 		expect(hasLoadExport("export const load = async () => undefined;")).toBe(true);
 	});
 
-	test("detects `export function load`", () => {
+	test("detects `export function load`", async () => {
 		expect(hasLoadExport("export function load() { return 1; }")).toBe(true);
 	});
 
-	test("detects `export async function load`", () => {
+	test("detects `export async function load`", async () => {
 		expect(hasLoadExport("export async function load() { return 1; }")).toBe(true);
 	});
 
-	test("returns false when there is no load export", () => {
+	test("returns false when there is no load export", async () => {
 		expect(hasLoadExport("export default { actions: {} };")).toBe(false);
 	});
 
-	test("does not match `load:` appearing in a comment", () => {
+	test("does not match `load:` appearing in a comment", async () => {
 		expect(hasLoadExport("// this calls load: somewhere\nexport default { actions: {} };")).toBe(
 			false,
 		);

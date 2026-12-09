@@ -1,4 +1,5 @@
 import type Server from "../server/Server";
+import type Site from "./Site";
 import type Adapter from "../types/Adapter";
 
 /**
@@ -223,7 +224,15 @@ function logAdapter(pkg: string, reason: string): void {
  * Dev mode is not affected: with no `dev` hook, the framework's default
  * Node-runtime dev plugin is used.
  */
+/**
+ * Marks the default adapter, which can be a different copy of this module in
+ * the site's config (loaded through Vite) than in the build.
+ */
+const DEFAULT_ADAPTER = Symbol.for("torp.DefaultAdapter");
+
 const defaultAdapter: Adapter = {
+	// @ts-ignore
+	[DEFAULT_ADAPTER]: true,
 	async serve(server, site, runtime) {
 		const { adapter, pkg, reason } = await getCachedResolution(site.root);
 		if (adapter && pkg) {
@@ -255,3 +264,13 @@ const defaultAdapter: Adapter = {
 };
 
 export default defaultAdapter;
+
+/**
+ * The module with the site's default service drivers: its adapter's, or,
+ * when the site doesn't set an adapter, the one `defaultAdapter` resolves to.
+ */
+export async function adapterDrivers(site: Site): Promise<string | undefined> {
+	if (!(site.adapter as any)[DEFAULT_ADAPTER]) return site.adapter.drivers;
+	const { adapter } = await getCachedResolution(site.root);
+	return adapter?.drivers;
+}

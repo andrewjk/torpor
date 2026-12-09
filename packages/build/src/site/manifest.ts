@@ -6,6 +6,7 @@ import { OPEN_API_STATE_KEY } from "../openapi/plugin";
 import { normalizeBasePath, normalizeOrigin } from "./basePath";
 import { normalizeI18n } from "./locale";
 import { normalizeCsp } from "./csp";
+import { adapterDrivers } from "./defaultAdapter";
 import Site from "./Site";
 import type ModulePreloads from "../types/ModulePreloads";
 import { SERVER_ROUTE } from "../types/RouteType";
@@ -45,7 +46,7 @@ export default function manifest(
 			},
 		},
 		// @ts-ignore
-		load(id, viteOptions) {
+		async load(id, viteOptions) {
 			if (id === moduleId) {
 				let serverRequest = server && !!viteOptions?.ssr;
 
@@ -112,14 +113,15 @@ setEnvSchema(__site.env);`
 				// adapter's defaults are handed to @torpor/build/services at
 				// startup. The defaults come from their own module, so that the
 				// adapter's build code stays out of the server bundle
+				const defaultDrivers = serverRequest ? await adapterDrivers(site) : undefined;
 				const driversGlue = serverRequest
 					? [
 							hasDrivers && site.configFile
 								? `import { setDrivers as __setDrivers } from "@torpor/build/services";
 __setDrivers(__site);`
 								: "",
-							site.adapter.drivers
-								? `import __adapterDrivers from ${JSON.stringify(site.adapter.drivers)};
+							defaultDrivers
+								? `import __adapterDrivers from ${JSON.stringify(defaultDrivers)};
 import { setDefaultDrivers as __setDefaultDrivers } from "@torpor/build/services";
 __setDefaultDrivers(__adapterDrivers);`
 								: "",

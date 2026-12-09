@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { adapterOf, resolveAdapter } from "../src/site/defaultAdapter";
+import { adapterDrivers, adapterOf, resolveAdapter } from "../src/site/defaultAdapter";
 import Site from "../src/site/Site";
 import defaultAdapter from "../src/site/defaultAdapter";
 import type Adapter from "../src/types/Adapter";
@@ -109,4 +109,15 @@ test("adapter packages are found where the site installed them", async () => {
 test("a site with no adapter packages finds none", async () => {
 	const res = await resolveAdapter({ env: {}, root: "/" });
 	expect(res.adapter).toBeUndefined();
+});
+
+test("a site without an adapter gets the drivers of the one it resolves", async () => {
+	const site = new Site();
+	site.root = new URL("../../../examples/demo", import.meta.url).pathname;
+	expect(await adapterDrivers(site)).toMatch(/driver-node.*defaults/);
+
+	site.adapter = { serve: () => {}, drivers: "/my/drivers.ts" };
+	expect(await adapterDrivers(site)).toBe("/my/drivers.ts");
+	site.adapter = { serve: () => {} };
+	expect(await adapterDrivers(site)).toBeUndefined();
 });
