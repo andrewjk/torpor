@@ -71,7 +71,7 @@ export const QUERY_BATCH_PATH = "/~queries";
 export const QUERY_BATCH_HEADER = "X-Torpor-Batch";
 
 /**
- * Set on a client call (`query`, `command`, `action`, a `<Form>` submit) to
+ * Set on a client call (a `remote` call, or a `<Form>` submit) to
  * the values it sends for the server's middleware (see `fromClient` on
  * `defineMiddleware`, and `clientMiddleware`): URI-encoded JSON.
  */

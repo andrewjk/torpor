@@ -69,44 +69,42 @@ export default {
 
 		<h2>Calling endpoints</h2>
 		<p>
-			Call an endpoint from client code with <code>query</code> (for
-			<code>get</code>) and <code>command</code> (for <code>post</code>,
-			<code>patch</code>, <code>put</code> and <code>del</code>), from
-			<code>&#64;torpor/build/nav</code>. Give them the endpoint's type, from a
-			type-only import so no server code reaches the client, and its route:
+			Call an endpoint from client code with <code>remote</code>, from
+			<code>&#64;torpor/build/nav</code>. Give it the endpoint's type, from a
+			type-only import so no server code reaches the client, its route and
+			its params. It returns one caller per handler: <code>get</code> is a
+			query, and <code>post</code>, <code>patch</code>, <code>put</code> and
+			<code>del</code> are commands:
 		</p>
 		<CodePreview
 			code={`
 import type posts from "@/routes/api/posts/[id]/+server";
-import { command, query } from "@torpor/build/nav";
+import { remote } from "@torpor/build/nav";
 
-const post = await query<typeof posts>("/api/posts/[id]", {
-	params: { id: 5 },
-	query: { sort: "asc" },
-});
-const updated = await command<typeof posts>("/api/posts/[id]", { id: 5 }).patch({
-	body: { title: "Hello" },
-});
+const post = remote<typeof posts>("/api/posts/[id]", { id: 5 });
+const data = await post.get({ query: { sort: "asc" } });
+const updated = await post.patch({ body: { title: "Hello" } });
 `}
 		/>
 		<p>
-			The route is checked against the endpoint's annotation
-			(<code>ServerEndPoint&lt;"/api/posts/[id]"&gt;</code>), and the build
-			checks it against the endpoint file's location, so a moved endpoint
-			can't leave a call behind. The params, query and body are typed by the
-			route and the handlers' schemas, and the result by the handler's
-			response. Queries are serialized into the query string (array values
-			repeat the key), object bodies are sent as JSON, JSON responses are
-			parsed, and failed (non-2xx) requests throw. A command doesn't reload
-			anything: call <code>invalidate</code> afterwards for that. Each command
-			caller (e.g. <code>.patch</code>) has a reactive <code>pending</code>
-			count of its calls in flight.
+			The route must be the endpoint's own, read from its annotation
+			(<code>ServerEndPoint&lt;"/api/posts/[id]"&gt;</code>), so the editor
+			offers it, and the build checks it against the endpoint file's
+			location, so a moved endpoint can't leave a call behind. The params,
+			query and body are typed by the route and the handlers' schemas, and the
+			results by the handlers' responses. Queries are serialized into the
+			query string (array values repeat the key), object bodies are sent as
+			JSON, JSON responses are parsed, and failed (non-2xx) requests throw. A
+			command doesn't reload anything by itself: name the queries it changes
+			(below), or call <code>invalidate</code> afterwards. Each command caller
+			(e.g. <code>.patch</code>) has a reactive <code>pending</code> count of
+			its calls in flight.
 		</p>
 
 		<h3>Caching queries</h3>
 		<p>
-			Calls to <code>query</code> for the same URL (query string included)
-			share a request while it's in flight. Give a <code>staleTime</code> (in
+			<code>get</code> calls for the same URL (query string included) share a
+			request while it's in flight. Give a <code>staleTime</code> (in
 			milliseconds) to keep the result for that long, so that every component
 			reading it shares one request. That matters inside an
 			<code>&#64;await</code> block, which reads its getters one at a time. Failed
@@ -117,21 +115,21 @@ const updated = await command<typeof posts>("/api/posts/[id]", { id: 5 }).patch(
 let $state = $watch({
 	get post() {
 		return $async(() =>
-			query<typeof posts>("/api/posts/[id]", { params: { id: $props.id }, staleTime: 30_000 }),
+			remote<typeof posts>("/api/posts/[id]", { id: $props.id }).get({ staleTime: 30_000 }),
 		);
 	},
 });
 `}
 		/>
 		<p>
-			An <code>$async</code> getter that calls <code>query</code> runs again
+			An <code>$async</code> getter that calls <code>get</code> runs again
 			when its URL is invalidated, e.g. after a command changes the data, and
 			after any successful form action. <code>invalidate</code> takes the URL
 			without the site's base path:
 		</p>
 		<CodePreview
 			code={`
-await command<typeof posts>("/api/posts/[id]", { id }).patch({ body });
+await post.patch({ body });
 await invalidate("/api/posts/" + id); // re-runs the getters reading it
 `}
 		/>
@@ -141,7 +139,7 @@ await invalidate("/api/posts/" + id); // re-runs the getters reading it
 			answers. <code>override</code> describes the change to a query's result,
 			and the call's <code>optimistic</code> option holds it while the call
 			runs: <code>$async</code> getters reading that query (with the same
-			params and query) see the change applied to its last result, without a
+			query params) see the change applied to its last result, without a
 			request. When the call succeeds the query reloads, keeping the changed
 			value on screen until the real one arrives. When it fails the change is
 			dropped. The update gets a copy of the result, and it's typed by the
@@ -149,20 +147,20 @@ await invalidate("/api/posts/" + id); // re-runs the getters reading it
 		</p>
 		<CodePreview
 			code={`
-import { command, override } from "@torpor/build/nav";
 import type posts from "@/routes/api/posts/+server";
 
-await command<typeof posts>("/api/posts").post({
+const list = remote<typeof posts>("/api/posts");
+await list.post({
 	body: post,
-	optimistic: [override<typeof posts>("/api/posts", (list) => [...list, post])],
+	optimistic: [list.override((current) => [...current, post])],
 });
 `}
 		/>
 		<p>
 			To show that a change isn't confirmed yet, mark it in the update, e.g.
-			<code>[...list, &#123; ...post, sending: true &#125;]</code>: the mark
+			<code>[...current, &#123; ...post, sending: true &#125;]</code>: the mark
 			goes away when the reloaded data replaces it, or when the call fails.
-			For the query as a whole, <code>isOptimistic</code> is true (read
+			For the query as a whole, <code>isOptimistic()</code> is true (read
 			reactively) while it has updates that the server hasn't confirmed,
 			until it has reloaded:
 		</p>
@@ -170,7 +168,7 @@ await command<typeof posts>("/api/posts").post({
 			code={`
 let $state = $watch({
 	get saving() {
-		return isOptimistic<typeof posts>("/api/posts");
+		return list.isOptimistic();
 	},
 });
 `}
@@ -188,7 +186,7 @@ let $state = $watch({
 let $state = $watch({
 	get author() {
 		return $async(() =>
-			query<typeof user>("/api/users/[id]", { params: { id: $props.authorId }, batch: true }),
+			remote<typeof user>("/api/users/[id]", { id: $props.authorId }).get({ batch: true }),
 		);
 	},
 });
@@ -223,7 +221,7 @@ export default {
 		<h3>Refreshing queries</h3>
 		<p>
 			A command (or an action) can name the queries it changes with
-			<code>queryRef</code>, in its <code>queries</code> option. When it
+			<code>ref()</code>, in its <code>queries</code> option. When it
 			succeeds, the server runs those endpoints' <code>get</code> handlers in
 			the same request, with their own hooks and middleware, and sends their
 			results back with the command's. The <code>$async</code> getters reading
@@ -233,12 +231,11 @@ export default {
 		</p>
 		<CodePreview
 			code={`
-import { command, queryRef } from "@torpor/build/nav";
 import type post from "@/routes/api/posts/[id]/+server";
 import type posts from "@/routes/api/posts/+server";
 
-await command<typeof post>("/api/posts/[id]", { id }).del({
-	queries: [queryRef<typeof posts>("/api/posts")],
+await remote<typeof post>("/api/posts/[id]", { id }).del({
+	queries: [remote<typeof posts>("/api/posts").ref()],
 });
 `}
 		/>
@@ -274,21 +271,13 @@ site.addRoute("/api/posts/[id]", { server: posts });
 
 // client code
 import type { posts } from "./api/posts";
-const post = await query<typeof posts>("/api/posts/[id]", { params: { id: 5 } });
+const post = await remote<typeof posts>("/api/posts/[id]", { id: 5 }).get();
 `}
 		/>
 		<p>
-			<code>makeApi</code> builds a caller for every method of an endpoint at
-			once, with the route given as a type argument as well:
+			<code>makeApi</code>, the older way to call an endpoint, is deprecated:
+			it takes the route twice, and its calls aren't cached.
 		</p>
-		<CodePreview
-			code={`
-import type endpoint from "@/routes/api/posts/[id]/+server";
-
-const post = makeApi<"/api/posts/[id]", typeof endpoint>("/api/posts/[id]", { id: 5 });
-const data = await post.get({ sort: "asc" });
-`}
-		/>
 
 		<h2>OpenAPI</h2>
 		<p>

@@ -29,7 +29,7 @@ interface FormProps<Data = Record<string, any>> {
 	 */
 	schema?: StandardSchemaV1;
 	/**
-	 * Queries (from `queryRef` in `@torpor/build/nav`) whose new results come
+	 * Queries (from `remote(...).ref()` in `@torpor/build/nav`) whose new results come
 	 * back with the action's, so the components reading them don't ask again
 	 */
 	queries?: readonly { readonly key: string }[];

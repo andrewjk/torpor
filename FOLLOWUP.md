@@ -376,3 +376,13 @@ server render printed `getType()="number"`), silently dropping the value.
 `@torpor/ui`'s `<Input>` had this bug. Shorthand attributes only make sense
 for identifiers and member reads, so the compiler could reject a call (or
 any other expression) there with a clear error.
+
+## Type errors in three @torpor/build test files
+
+`vp check packages/build/test` reports type errors that tests don't catch
+(vitest doesn't typecheck): `test/pageSizes.test.ts:39` builds a
+`ModulePreloads` without its required `styles`, and
+`test/validate.test.ts:28` and `:37` pass validators whose results don't
+fit `StandardSchemaV1.Result` (an untyped `value`, and a Promise where a
+sync result is expected). `test/invokeHook.test.ts:16` is flagged too. The
+pre-commit hook only checks staged files, so they go unnoticed.

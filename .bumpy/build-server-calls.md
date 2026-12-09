@@ -2,4 +2,4 @@
 "@torpor/build": minor
 ---
 
-Feat: typed query, command and action calls by route, with caching, batching and optimistic updates
+Feat: remote() calls by route, typed, cached, batched and optimistic; makeApi is deprecated

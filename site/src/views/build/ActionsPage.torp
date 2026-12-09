@@ -170,8 +170,10 @@ export default function NewPost($props: { form?: { saved?: boolean } }) {
 		<h2>Typed forms</h2>
 		<p>
 			<code>actionForms</code> from <code>&#64;torpor/build/nav</code> gives a
-			typed form for each of a page's actions: the url to post to, the field
-			names from its schema, and its result. The page's server file comes in
+			typed form for each of the current page's actions: the url to post to,
+			the field names from its schema, and its result. (For another page's,
+			use <code>remote&lt;typeof page&gt;(route, params).forms</code>, whose
+			forms post to that page.) The page's server file comes in
 			as a type-only import, so no server code reaches the browser:
 		</p>
 		<CodePreview
@@ -207,25 +209,25 @@ export default function NewPost() {
 		</p>
 		<p>
 			An action's schema also types its <code>form()</code>, and the form
-			values that <code>action()</code> calls take. On a page where some
+			values that its <code>remote</code> callers take. On a page where some
 			actions have schemas, the ones without get loose values.
 		</p>
 
 		<h2>Calling actions from code</h2>
 		<p>
-			To run an action from code rather than a form, use <code>action</code>
+			To run an action from code rather than a form, use <code>remote</code>
 			from <code>&#64;torpor/build/nav</code>. Give it the type of the page's
 			<code>+page.server.ts</code> file (a type-only import, so no server code
-			reaches the client) and the page's route, then call the action by name.
-			The route must match the file's route annotation, and the build checks it
-			against the file's location:
+			reaches the client), the page's route and its params, then call the
+			action by name on <code>actions</code>. The route must match the file's
+			route annotation, and the build checks it against the file's location:
 		</p>
 		<CodePreview
 			code={`
 import type page from "./+page.server";
-import { action } from "@torpor/build/nav";
+import { remote } from "@torpor/build/nav";
 
-const result = await action<typeof page>("/posts/[id]", { id }).save({
+const result = await remote<typeof page>("/posts/[id]", { id }).actions.save({
 	form: { title: "Hello" },
 });
 if (result.ok) {
@@ -247,8 +249,8 @@ if (result.ok) {
 			Each caller has a reactive <code>pending</code> count of its calls in
 			flight, shared by every call to the same action, e.g.
 			<code>disabled=&#123;save.pending > 0&#125;</code> after
-			<code>const save = action&lt;typeof page&gt;("/posts/[id]", &#123; id
-			&#125;).save</code>. A <code>&lt;Form&gt;</code> shows its own pending
+			<code>const save = remote&lt;typeof page&gt;("/posts/[id]", &#123; id
+			&#125;).actions.save</code>. A <code>&lt;Form&gt;</code> shows its own pending
 			state as <code>$slot.pending</code>. An <code>optimistic</code> option
 			shows the action's expected result in queries while it runs, as for
 			<a href="/build/api-endpoints">commands</a>; a failure (<code>ok:

@@ -45,7 +45,7 @@ Gaps make more sense against what's there. In brief:
     reads through a typed `fromClient` schema, and gets typed values back
     from their `toClient` functions.
   - APIs: endpoints with schema validation, typed calls by route
-    (`query`, `command`, `action`), and OpenAPI generation
+    (`remote`), and OpenAPI generation
     (`tb --openapi`).
   - Navigation and output: client navigation with prefetching and scroll
     restoration, opt-in view transitions, prerendering, cache headers, a base
@@ -224,16 +224,18 @@ server. Those calls exist now; the gaps below are in what surrounds them.
 
 - **Endpoints:** `+server` routes with schema validation for the query and
   body.
-- **Typed calls by route:** `query` for an endpoint's `get`, `command` for
-  its other methods, and `action` for a page's actions:
+- **Typed calls by route:** `remote` makes one caller per handler of an
+  endpoint (`get` as a query, the other methods as commands), and a page's
+  actions and typed forms:
 
   ```ts
   import type posts from "@/routes/api/posts/[id]/+server";
   import type page from "./+page.server";
 
-  const post = await query<typeof posts>("/api/posts/[id]", { params: { id } });
-  await command<typeof posts>("/api/posts/[id]", { id }).patch({ body });
-  const result = await action<typeof page>("/posts/[id]", { id }).save({ form });
+  const post = remote<typeof posts>("/api/posts/[id]", { id });
+  const data = await post.get();
+  await post.patch({ body });
+  const result = await remote<typeof page>("/posts/[id]", { id }).actions.save({ form });
   ```
 
   The route file comes in as a type-only import, so no server code reaches
@@ -242,25 +244,25 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   Params, queries, bodies and results are typed by the route, the schemas
   and the responses. Queries share requests in flight, keep results for a
   `staleTime`, and re-run their `$async` getters when invalidated or after
-  a form action. An `action` or `command` call can pass optimistic
-  updates (`override`), which readers of the query see while the call runs,
-  until the query reloads or the call fails. `isOptimistic` says whether a
-  query has unconfirmed updates. A call can name queries to refresh
-  (`queryRef`), and their results come back in its response, run through
+  a form action. A command or action call can pass optimistic updates
+  (`override()`), which readers of the query see while the call runs,
+  until the query reloads or the call fails. `isOptimistic()` says whether
+  a query has unconfirmed updates. A call can name queries to refresh
+  (`ref()`), and their results come back in its response, run through
   their own hooks and middleware; optimistic queries refresh the same way,
   and `<Form>` takes them as its `queries` prop. Queries made with
   `batch: true` in one tick (one per list row, say) go in one request, and
   an endpoint's `getBatch` handler can answer them in one call, as
   SvelteKit's `query.batch` does.
-  `makeApi` is the older form, with the route written twice.
+  `makeApi`, the older form with the route written twice, is deprecated.
 
 - **Form actions:** with progressive enhancement through `<Form>`, or called
-  from code with `action`. A successful action's response carries the
+  from code with `remote(...).actions`. A successful action's response carries the
   page's refreshed server data, so the page re-renders without a second
   request (single-flight). Loads that stream deferred values still take a
   second request. `<Form>` exposes its pending state as `$slot.pending`,
   and shows a failed action's schema issues on its fields, with or without
-  JavaScript. `action` and `command` callers have a reactive `pending`
+  JavaScript. Command and action callers have a reactive `pending`
   count.
   `actionForms<typeof server>()` types a form's action name, field names
   (from the action's schema) and result, and the schema types the action's
@@ -286,8 +288,8 @@ job.
 ### What Torpor is missing
 
 - **Queries kept while they're read.** SvelteKit keeps a query's result
-  while a component uses it. Torpor's `query` shares requests in flight and
-  keeps results for a `staleTime`, but doesn't know when its readers are
+  while a component uses it. Torpor's queries share requests in flight and
+  keep results for a `staleTime`, but doesn't know when its readers are
   gone, so sharing between reads that aren't concurrent needs a
   `staleTime`.
 
@@ -352,7 +354,7 @@ most to teach.
   loader, typed in components.
 - **Actions.** Typed server functions with validation that work with plain
   forms, and with JavaScript for richer UI. Close to Torpor's form actions
-  and `action` calls.
+  and `remote` action calls.
 - **Prefetch strategies.** `hover`, `tap`, `viewport` and `load`, set per
   link or site-wide.
 - **Env schema.** `astro:env` declares variables with types, server or

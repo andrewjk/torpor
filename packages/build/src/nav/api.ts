@@ -105,6 +105,10 @@ const METHODS = ["get", "post", "patch", "put", "del", "options", "head"] as con
  * key, `undefined`/`null` values are skipped). Other methods take a request
  * body: objects are sent as JSON.
  *
+ * @deprecated Use `remote`, which reads the route from the endpoint's
+ * annotation (so it's written once), caches queries, and has optimistic
+ * updates: `remote<typeof endpoint>("/api/posts/[id]", { id }).get()`.
+ *
  * @param path The endpoint's route path
  * @param params The route params, required if the path has dynamic segments
  * @returns An object with one caller per handler defined by the endpoint

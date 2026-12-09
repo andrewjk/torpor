@@ -140,7 +140,7 @@ export default {
 		<h2>Client middleware</h2>
 		<p>
 			Client middleware runs in the browser around each call to the server:
-			<code>query</code>, <code>command</code>, <code>action</code> and
+			<code>remote</code> queries, commands and actions, and
 			<code>&lt;Form&gt;</code> submits. It can add headers, retry, or react
 			to the response (a 401, say). Register it once, e.g. at the top of the
 			root layout's module:
@@ -181,7 +181,7 @@ export const auth = defineMiddleware(
 		/>
 		<p>
 			A call can also send values of its own, typed by its endpoint's
-			middleware: <code>query&lt;typeof me&gt;("/api/me", &#123; context:
+			middleware: <code>remote&lt;typeof me&gt;("/api/me").get(&#123; context:
 			&#123; token &#125; &#125;)</code>. A request that sent nothing (a page
 			load, or a form posted without JavaScript) passes <code>undefined</code>,
 			and one whose values don't match the schema gets a 400. The values come

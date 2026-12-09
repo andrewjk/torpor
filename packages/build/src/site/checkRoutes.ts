@@ -206,8 +206,7 @@ export function reportRouteIssues(issues: RouteCheckIssue[]): number {
 
 const MAKE_API_RE = /\bmakeApi\s*<\s*(["'])([^"']+)\1\s*,\s*typeof\s+([A-Za-z_$][\w$]*)/g;
 
-const SERVER_CALL_RE =
-	/\b(query|command|action)\s*<\s*typeof\s+([A-Za-z_$][\w$]*)\s*>\s*\(\s*(["'])([^"']+)\3/g;
+const REMOTE_CALL_RE = /\bremote\s*<\s*typeof\s+([A-Za-z_$][\w$]*)\s*>\s*\(\s*(["'])([^"']+)\2/g;
 
 const DEFAULT_IMPORT_RE = /\bimport\s+(?:type\s+)?([A-Za-z_$][\w$]*)\s+from\s*(["'])([^"']+)\2/g;
 
@@ -238,9 +237,9 @@ export function createApiCallCheck(site: Site): ApiCallCheck {
 }
 
 /**
- * Checks `makeApi<Route, typeof endpoint>` calls across the site's source
- * files: the `Route` argument must match the route derived from the imported
- * endpoint file's location. Calls whose endpoint isn't a type-only import of
+ * Checks `remote<typeof endpoint>(route)` and `makeApi<Route, typeof
+ * endpoint>` calls across the site's source files: the route must match the
+ * one derived from the imported endpoint file's location. Calls whose endpoint isn't a type-only import of
  * a known route file are skipped.
  */
 export function checkApiCalls(site: Site): RouteCheckIssue[] {
@@ -259,7 +258,7 @@ export function checkApiCalls(site: Site): RouteCheckIssue[] {
 }
 
 /**
- * Checks the `makeApi` calls in a single file's source.
+ * Checks the `remote` and `makeApi` calls in a single file's source.
  * @param source The file's source code
  * @param file The file's absolute path (used to resolve relative imports and
  * to derive the path shown in messages)
@@ -293,8 +292,8 @@ export function checkApiCallSource(
 			});
 		}
 	}
-	for (let m = SERVER_CALL_RE.exec(source); m; m = SERVER_CALL_RE.exec(source)) {
-		const [, call, name, , callPath] = m;
+	for (let m = REMOTE_CALL_RE.exec(source); m; m = REMOTE_CALL_RE.exec(source)) {
+		const [, name, , callPath] = m;
 		const specifier = imports.get(name);
 		if (!specifier) continue;
 		const resolved = resolveSpecifier(specifier, file, check);
@@ -309,18 +308,15 @@ export function checkApiCallSource(
 				severity: "error",
 				message,
 			});
-		// Queries and commands go to `+server` endpoints, and actions to pages
-		const wantsPage = call === "action";
-		if (wantsPage ? route.type !== PAGE_SERVER_ROUTE : route.type !== SERVER_ROUTE) {
-			issue(
-				`${call}() calls ${wantsPage ? "a page's actions, from its +page.server file" : "a +server endpoint"}, but ${relFile} isn't one.`,
-			);
+		// Calls go to `+server` endpoints and pages' actions
+		if (route.type !== SERVER_ROUTE && route.type !== PAGE_SERVER_ROUTE) {
+			issue(`remote() calls a +server endpoint or a +page.server file, but ${relFile} isn't one.`);
 			continue;
 		}
 		const expected = expectedAnnotationPath(route);
 		if (callPath !== expected) {
 			issue(
-				`${call} route "${callPath}" doesn't match the route "${expected}" (derived from ${relFile}). Did it move?`,
+				`remote route "${callPath}" doesn't match the route "${expected}" (derived from ${relFile}). Did it move?`,
 			);
 		}
 	}

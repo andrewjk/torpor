@@ -56,7 +56,7 @@ export type EndpointRoute<Endpoint> = [HandlerRoute<NonNullable<Handlers<Endpoin
 	: HandlerRoute<NonNullable<Handlers<Endpoint>>>;
 
 /** A route param's value in a call: numbers are converted to strings. */
-type ParamValue = string | number;
+export type ParamValue = string | number;
 
 /** The route params a call needs to fill in its route's dynamic segments. */
 type CallParams<Route extends string> = {
@@ -73,7 +73,7 @@ type ParamsOption<Route extends string> = string extends Route
 			: { params: CallParams<Route> };
 
 /** The route params argument: left out for static routes, optional when nothing is required. */
-type ParamsArg<Route extends string> = string extends Route
+export type ParamsArg<Route extends string> = string extends Route
 	? [params?: Record<string, ParamValue>]
 	: [keyof ParseRouteParams<Route>] extends [never]
 		? []
@@ -82,7 +82,7 @@ type ParamsArg<Route extends string> = string extends Route
 			: [params: CallParams<Route>];
 
 /** The options argument: optional when nothing in it is required. */
-type OptionsArg<Options> = {} extends Options ? [options?: Options] : [options: Options];
+export type OptionsArg<Options> = {} extends Options ? [options?: Options] : [options: Options];
 
 /** The `+server` methods a command can call. */
 export type CommandMethod = "post" | "patch" | "put" | "del";
@@ -450,12 +450,7 @@ export function action<Endpoint extends object>(
 	path: EndpointRoute<Endpoint>,
 	...[params]: ParamsArg<EndpointRoute<Endpoint>>
 ): ActionCalls<Endpoint> {
-	let pagePath = fillRoute(path, (params ?? {}) as Record<string, ParamValue>);
-	// The action runs in the current page's locale, as a form on the page does
-	if (client.i18n && client.locale) {
-		pagePath = localizePath(pagePath, client.locale, client.i18n);
-	}
-	const url = addBaseToPath(pagePath, getBasePath());
+	const url = pageUrl(path, params as Record<string, ParamValue> | undefined);
 	// Action names aren't known at runtime, so any property is a caller
 	return new Proxy({} as ActionCalls<Endpoint>, {
 		// (Not `then`, or the object would look like a promise to `await`)
@@ -470,6 +465,18 @@ export function action<Endpoint extends object>(
 					)
 				: undefined,
 	});
+}
+
+/**
+ * A page's url, with its params filled in, in the current page's locale (as
+ * a form on the page posts in), and with the base path.
+ */
+export function pageUrl(path: string, params: Record<string, ParamValue> | undefined): string {
+	let pagePath = fillRoute(path, params ?? {});
+	if (client.i18n && client.locale) {
+		pagePath = localizePath(pagePath, client.locale, client.i18n);
+	}
+	return addBaseToPath(pagePath, getBasePath());
 }
 
 /** A query's cache key: its url, query included and without the base path. */

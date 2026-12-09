@@ -281,7 +281,7 @@ describe("checkApiCalls", () => {
 	});
 });
 
-describe("checkApiCalls for query, command and action", () => {
+describe("checkApiCalls for remote", () => {
 	async function callSite(name: string, clientSource: string) {
 		const root = path.join(tmpRoot, name);
 		await fs.mkdir(path.join(root, "src/routes/api/posts/[id]"), { recursive: true });
@@ -293,6 +293,10 @@ describe("checkApiCalls for query, command and action", () => {
 		);
 		await fs.writeFile(
 			path.join(root, "src/routes/posts/[id]/+page.server.ts"),
+			"export default {};\n",
+		);
+		await fs.writeFile(
+			path.join(root, "src/routes/posts/_layout.server.ts"),
 			"export default {};\n",
 		);
 		await fs.writeFile(path.join(root, "src/lib/client.ts"), clientSource);
@@ -308,17 +312,17 @@ describe("checkApiCalls for query, command and action", () => {
 			[
 				'import type posts from "../routes/api/posts/[id]/+server";',
 				'import type page from "../routes/posts/[id]/+page.server";',
-				'query<typeof posts>("/api/posts/[id]", { params: { id } });',
-				'command<typeof posts>("/api/posts/[id]", { id }).patch();',
-				'action<typeof page>("/posts/[id]", { id }).save();',
-				'query<typeof posts>("/api/post/[id]", { params: { id } });',
-				'action<typeof page>(\n\t"/post/[id]", { id }).save();',
+				'remote<typeof posts>("/api/posts/[id]", { id }).get();',
+				'remote<typeof posts>("/api/posts/[id]", { id }).patch();',
+				'remote<typeof page>("/posts/[id]", { id }).actions.save();',
+				'remote<typeof posts>("/api/post/[id]", { id }).get();',
+				'remote<typeof page>(\n\t"/post/[id]", { id }).actions.save();',
 				"",
 			].join("\n"),
 		);
 		const issues = checkApiCalls(site);
 		expect(issues.map((issue) => issue.line)).toEqual([6, 7]);
-		expect(issues[0].message).toContain('query route "/api/post/[id]"');
+		expect(issues[0].message).toContain('remote route "/api/post/[id]"');
 		expect(issues[1].message).toContain('"/posts/[id]"');
 	});
 
@@ -326,17 +330,14 @@ describe("checkApiCalls for query, command and action", () => {
 		const site = await callSite(
 			"calls2",
 			[
-				'import type posts from "../routes/api/posts/[id]/+server";',
-				'import type page from "../routes/posts/[id]/+page.server";',
-				'action<typeof posts>("/api/posts/[id]", { id }).save();',
-				'query<typeof page>("/posts/[id]", { params: { id } });',
+				'import type layout from "../routes/posts/_layout.server";',
+				'remote<typeof layout>("/posts", {}).get();',
 				"",
 			].join("\n"),
 		);
 		const issues = checkApiCalls(site);
-		expect(issues).toHaveLength(2);
-		expect(issues[0].message).toContain("+page.server");
-		expect(issues[1].message).toContain("+server endpoint");
+		expect(issues).toHaveLength(1);
+		expect(issues[0].message).toContain("+server endpoint or a +page.server file");
 	});
 });
 

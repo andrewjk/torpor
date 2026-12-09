@@ -268,7 +268,7 @@ export default {
 			fresh data, and every form action clears all kept data. Clear it
 			yourself with <code>invalidate</code>, which reloads the current page if
 			it matches. It also refreshes the endpoint queries
-			(<code>query</code>) that match:
+			(<code>remote</code> <code>get</code> calls) that match:
 		</p>
 		<CodePreview
 			code={`

@@ -46,7 +46,10 @@ type PageFormState = { form?: unknown; formAction?: string } | undefined;
 export type ActionFormRef<Endpoint, Name extends string> = {
 	/** The action's name. */
 	readonly name: Name;
-	/** The url to post the form to, for `<Form action>`: `?/name`. */
+	/**
+	 * The url to post the form to, for `<Form action>`: `?/name`, on the
+	 * current page, or on the page `remote` named.
+	 */
 	readonly action: string;
 	/**
 	 * The action's field names, for `<Field name>` and inputs: each is its own
@@ -94,7 +97,10 @@ export type ActionForms<Endpoint> = {
  * field names against its schema (or its `form()`). Each is a plain form
  * posting to `?/name`, so it works without JavaScript, as any `<Form>` does.
  */
-export function actionForms<Endpoint = unknown>(): ActionForms<Endpoint> {
+export function actionForms<Endpoint = unknown>(): ActionForms<Endpoint>;
+/** @internal With the page's url, for `remote`. */
+export function actionForms<Endpoint = unknown>(url: string): ActionForms<Endpoint>;
+export function actionForms<Endpoint = unknown>(url = ""): ActionForms<Endpoint> {
 	const made = new Map<string, ActionFormRef<unknown, string>>();
 	return new Proxy({} as ActionForms<Endpoint>, {
 		get: (_target, name) => {
@@ -102,7 +108,7 @@ export function actionForms<Endpoint = unknown>(): ActionForms<Endpoint> {
 			if (typeof name !== "string" || name === "then") return undefined;
 			let form = made.get(name);
 			if (!form) {
-				form = actionForm(name);
+				form = actionForm(name, url);
 				made.set(name, form);
 			}
 			return form;
@@ -111,10 +117,10 @@ export function actionForms<Endpoint = unknown>(): ActionForms<Endpoint> {
 }
 
 /** A typed form for one action. */
-function actionForm(name: string): ActionFormRef<unknown, string> {
+function actionForm(name: string, url: string): ActionFormRef<unknown, string> {
 	return {
 		name,
-		action: `?/${encodeURIComponent(name)}`,
+		action: `${url}?/${encodeURIComponent(name)}`,
 		fields: fieldNames,
 		result: (page) => (page?.formAction === name ? (page.form as ActionFailure) : undefined),
 	};
