@@ -6,7 +6,9 @@
 	"description": "Server-side benchmarks comparing @torpor/build with Express, Hono, Fastify and Elysia.",
 	"scripts": {
 		"bench": "node run.mjs",
-		"bench:long": "DURATION=5 node run.mjs"
+		"bench:long": "DURATION=5 node run.mjs",
+		"size": "node size.mjs",
+		"size:update": "node size.mjs --update"
 	},
 	"devDependencies": {
 		"@elysia/node": "2.0.0-exp.3",

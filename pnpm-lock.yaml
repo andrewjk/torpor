@@ -243,6 +243,18 @@ importers:
         specifier: workspace:^
         version: link:../../../../packages/view
 
+  benchmarks/build/size-site:
+    dependencies:
+      '@torpor/adapter-node':
+        specifier: workspace:^
+        version: link:../../../packages/adapters/adapter-node
+      '@torpor/build':
+        specifier: workspace:^
+        version: link:../../../packages/build
+      '@torpor/view':
+        specifier: workspace:^
+        version: link:../../../packages/view
+
   benchmarks/view:
     dependencies:
       '@torpor/view':

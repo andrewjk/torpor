@@ -14,7 +14,7 @@
 		"sync:template": "node packages/build/scripts/sync-template.ts && pnpm --filter @torpor/embed run build",
 		"test": "vp test run",
 		"test:watch": "vp test --fsModuleCache",
-		"size": "pnpm --filter @torpor/benchmarks-view size",
+		"size": "pnpm --filter @torpor/benchmarks-view size && pnpm --filter @torpor/benchmarks-build size",
 		"format": "vp fmt .",
 		"prepare": "vp config"
 	},
@@ -36,6 +36,7 @@
 	"workspaces": [
 		"benchmarks/*",
 		"benchmarks/build/servers/torpor",
+		"benchmarks/build/size-site",
 		"packages/adapters/adapter-cloudflare",
 		"packages/adapters/adapter-electron",
 		"packages/adapters/adapter-node",

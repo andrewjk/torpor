@@ -43,3 +43,25 @@ If a framework fails to start (e.g. the Elysia node adapter
 `@elysia/node` changes) it is skipped with a warning rather than failing the
 run. Total time is roughly `frameworks × cases × (DURATION + 0.3s warmup)` —
 about 30s at the defaults.
+
+## Size
+
+`size.mjs` measures two sizes of `@torpor/build` and gates them against
+`size-baseline.json`:
+
+- **Client JS**: what a minimal site (`size-site`: a layout, two linked pages
+  and a form) ships to the browser, built with `tb --build`. Most of it is the
+  build client runtime (router, navigation, form submits, hydration) and the
+  `@torpor/view` runtime. Its brotli size fails the run when it grows by more
+  than 2% (and more than 128 bytes).
+- **Package**: `@torpor/build` as published (`pnpm pack`), which is what
+  installing it downloads. Its unpacked size fails the run when it grows by
+  more than 2% (and more than 2 kB). Dependencies aren't counted.
+
+The site's server bundle is printed for context but isn't gated.
+
+```sh
+pnpm build             # size.mjs measures the built packages
+pnpm size              # from this folder (the root `pnpm size` runs this and the view gate)
+pnpm size:update       # rewrite the baseline after an intentional change
+```

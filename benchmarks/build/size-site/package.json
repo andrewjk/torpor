@@ -1,0 +1,15 @@
+{
+	"name": "@torpor/benchmarks-build-size",
+	"private": true,
+	"type": "module",
+	"version": "0.0.1",
+	"description": "Torpor fixture for the @torpor/build client size gate (a page, a layout, a link and a form).",
+	"scripts": {
+		"build": "tb --build"
+	},
+	"dependencies": {
+		"@torpor/adapter-node": "workspace:^",
+		"@torpor/build": "workspace:^",
+		"@torpor/view": "workspace:^"
+	}
+}

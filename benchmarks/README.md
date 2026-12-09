@@ -22,6 +22,10 @@ run and links to the previous and next run of its suite (a run's "next" link
 is backfilled by the following run) as well as to the other suite's latest
 page — open one and follow the links.
 
+Each suite also has a size gate (`pnpm size` in its folder, or both from the
+root): `view` gates the runtime's bundle size, and `build` gates the client JS
+of a minimal site and the published package's size.
+
 See each folder's README for options (iterations, duration, filters) and
 methodology notes.
 

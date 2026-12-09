@@ -1,0 +1,12 @@
+export default function Home($props: { data: { name: string }; form?: { message?: string } }) {
+	@render {
+		<h1>Hello, {$props.data.name}</h1>
+		<form method="POST">
+			<input name="title" />
+			<button>Save</button>
+		</form>
+		@if ($props.form?.message) {
+			<p>{$props.form.message}</p>
+		}
+	}
+}
