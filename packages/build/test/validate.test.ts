@@ -7,7 +7,7 @@ import validate from "../src/validation/validate";
  * A minimal standard schema, as a schema library would implement it.
  */
 function schema<I, O>(
-	validateFn: (value: unknown) => StandardSchemaV1.Result<O>,
+	validateFn: (value: unknown) => StandardSchemaV1.Result<O> | Promise<StandardSchemaV1.Result<O>>,
 ): StandardSchemaV1<I, O> {
 	return {
 		"~standard": {
@@ -31,7 +31,7 @@ const postSchema = schema<unknown, { title: string; views: number }>((value) => 
 	if (typeof post.title !== "string") issues.push({ message: "title is required" });
 	if (typeof post.views !== "number") issues.push({ message: "views is required" });
 	if (issues.length > 0) return { issues };
-	return { value: { title: post.title, views: post.views } };
+	return { value: { title: post.title as string, views: post.views as number } };
 });
 
 const asyncSchema = schema<unknown, number>(async (value) => ({ value: Number(value) }));

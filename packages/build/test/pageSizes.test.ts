@@ -25,6 +25,7 @@ const preloads = {
 		"/docs": ["/assets/docs.js"],
 		"/": ["/assets/home.js"],
 	},
+	styles: { entry: [], routes: {}, hashes: {} },
 };
 
 const routes = [
