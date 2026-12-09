@@ -184,6 +184,6 @@ void clientMiddleware<[typeof both, typeof sessionInfo]>(async (call, next) => {
 	const trace: string | undefined = call.fromServer.traceId;
 	// @ts-expect-error -- typed by toClient's result
 	const wrong: string | undefined = call.fromServer.expiresIn;
-	(void expires, trace, wrong);
+	void [expires, trace, wrong];
 	return response;
 });

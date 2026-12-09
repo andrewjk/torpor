@@ -167,10 +167,54 @@ export default function NewPost($props: { form?: { saved?: boolean } }) {
 			data is loaded with a second request instead.
 		</p>
 
+		<h2>Typed forms</h2>
+		<p>
+			<code>actionForms</code> from <code>&#64;torpor/build/nav</code> gives a
+			typed form for each of a page's actions: the url to post to, the field
+			names from its schema, and its result. The page's server file comes in
+			as a type-only import, so no server code reaches the browser:
+		</p>
+		<CodePreview
+			code={`
+import { actionForms } from "@torpor/build/nav";
+import { Field, Form } from "@torpor/ui/Form";
+import type server from "./+page.server";
+
+const forms = actionForms<typeof server>();
+
+export default function NewPost() {
+	let { $page } = $context;
+
+	@render {
+		<Form action={forms.default.action}>
+			<Field name={forms.default.fields.title}>...</Field>
+		</Form>
+		@if (forms.default.result($page)?.saved) {
+			<p>Saved!</p>
+		}
+	}
+}
+`}
+		/>
+		<p>
+			A misspelt action or field name is a type error, as is one the schema
+			no longer has, so <code>torp-check</code> catches them. Each field is
+			just its own name, and the form is a plain form posting to
+			<code>?/name</code>, so it works without JavaScript.
+			<code>result</code> is the action's typed body, or the failure it
+			returned (e.g. its schema's issues), when the page's last form result
+			was this action's, and undefined otherwise.
+		</p>
+		<p>
+			An action's schema also types its <code>form()</code>, and the form
+			values that <code>action()</code> calls take. On a page where some
+			actions have schemas, the ones without get loose values.
+		</p>
+
 		<h2>Calling actions from code</h2>
 		<p>
 			To run an action from code rather than a form, use <code>action</code>
-			from <code>@torpor/build/nav</code>. Give it the type of the page's
+			from <code>&#64;torpor/build/nav</code>. Give it the type of the page's
 			<code>+page.server.ts</code> file (a type-only import, so no server code
 			reaches the client) and the page's route, then call the action by name.
 			The route must match the file's route annotation, and the build checks it

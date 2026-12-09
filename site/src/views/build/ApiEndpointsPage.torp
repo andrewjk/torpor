@@ -72,7 +72,7 @@ export default {
 			Call an endpoint from client code with <code>query</code> (for
 			<code>get</code>) and <code>command</code> (for <code>post</code>,
 			<code>patch</code>, <code>put</code> and <code>del</code>), from
-			<code>@torpor/build/nav</code>. Give them the endpoint's type, from a
+			<code>&#64;torpor/build/nav</code>. Give them the endpoint's type, from a
 			type-only import so no server code reaches the client, and its route:
 		</p>
 		<CodePreview
@@ -109,7 +109,7 @@ const updated = await command<typeof posts>("/api/posts/[id]", { id: 5 }).patch(
 			share a request while it's in flight. Give a <code>staleTime</code> (in
 			milliseconds) to keep the result for that long, so that every component
 			reading it shares one request. That matters inside an
-			<code>@await</code> block, which reads its getters one at a time. Failed
+			<code>&#64;await</code> block, which reads its getters one at a time. Failed
 			requests aren't kept, and nothing is cached on the server.
 		</p>
 		<CodePreview

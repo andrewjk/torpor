@@ -1,3 +1,4 @@
+import { actionForms } from "./nav/actionForm";
 import makeApi from "./nav/api";
 import { clientMiddleware, useClientMiddleware } from "./nav/clientMiddleware";
 import { afterNavigate, beforeNavigate } from "./nav/lifecycle";
@@ -34,6 +35,7 @@ export {
 	override,
 	isOptimistic,
 	queryRef,
+	actionForms,
 	clientMiddleware,
 	useClientMiddleware,
 	beforeNavigate,
@@ -44,6 +46,13 @@ export {
 export type { ApiMethods, ApiQuery, ApiQueryValue } from "./nav/api";
 export type { NavigationFailureDetail, SubmitFailureDetail };
 export type { InvalidateMatch } from "./nav/invalidate";
+export type {
+	ActionFieldName,
+	ActionFormRef,
+	ActionFormResult,
+	ActionForms,
+	ActionName,
+} from "./nav/actionForm";
 export type {
 	ClientCall,
 	ClientCallKind,

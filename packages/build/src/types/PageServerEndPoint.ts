@@ -42,6 +42,12 @@ export type ActionBody<Schemas extends PageServerActionSchemas, Name extends str
 		: FormDataRecord
 	: FormDataRecord;
 
+/** The action names an endpoint's schemas declare (not `load` or `params`). */
+type SchemaActionName<Schemas extends PageServerActionSchemas> = Exclude<
+	keyof { [Key in keyof Schemas as string extends Key ? never : Key]: true } & string,
+	"load" | "params"
+>;
+
 /**
  * The query type for the load function, inferred from its schema.
  */
@@ -89,9 +95,18 @@ type PageServerEndPoint<
 	 * A map of actions that can be performed on the server for a page, generally from a form submit.
 	 */
 	actions?: {
-		[Name in string]: PageServerAction<
+		[Name in SchemaActionName<Schemas>]?: PageServerAction<
 			Route,
 			ActionBody<Schemas, Name>,
+			LoadParams<Schemas, Route>,
+			MiddlewareContext<Middleware>
+		>;
+	} & {
+		[name: string]: PageServerAction<
+			Route,
+			// An action typed by its schema has to fit this catch-all for the
+			// other actions too, so theirs are loose when there are any
+			[SchemaActionName<Schemas>] extends [never] ? FormDataRecord : any,
 			LoadParams<Schemas, Route>,
 			MiddlewareContext<Middleware>
 		>;

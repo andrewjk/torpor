@@ -262,6 +262,9 @@ server. Those calls exist now; the gaps below are in what surrounds them.
   and shows a failed action's schema issues on its fields, with or without
   JavaScript. `action` and `command` callers have a reactive `pending`
   count.
+  `actionForms<typeof server>()` types a form's action name, field names
+  (from the action's schema) and result, and the schema types the action's
+  `form()`.
 - **Server-only imports blocked:** a client import of a `.server` or
   `~server` file fails the build.
 
@@ -287,9 +290,6 @@ job.
   keeps results for a `staleTime`, but doesn't know when its readers are
   gone, so sharing between reads that aren't concurrent needs a
   `staleTime`.
-- **Typed action forms.** A page's `actions` map is keyed by string, so an
-  action's schema doesn't type its event, and `action` takes loosely typed
-  form values.
 
 ### A possible shape for the rest
 

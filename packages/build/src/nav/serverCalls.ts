@@ -239,7 +239,7 @@ export type ActionFailure = {
 };
 
 /** The typed JSON body of a handler's response, or `unknown`. */
-type ResponseBody<Handler> = Handler extends (event: any) => any
+export type ResponseBody<Handler> = Handler extends (event: any) => any
 	? Exclude<Awaited<ReturnType<Handler>>, void | undefined> extends TypedResponse<infer Body>
 		? Body
 		: unknown
@@ -263,7 +263,7 @@ export type ActionCalls<Endpoint extends object> = {
 };
 
 /** A page's actions, from its `+page.server` file's type. */
-type ActionsOf<Endpoint> = Endpoint extends { actions?: infer Actions }
+export type ActionsOf<Endpoint> = Endpoint extends { actions?: infer Actions }
 	? NonNullable<Actions>
 	: never;
 
