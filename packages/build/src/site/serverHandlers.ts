@@ -1332,6 +1332,10 @@ async function loadView(
 			const formAction = pageOf(ev).formAction;
 			const actionAttribute = formAction ? ` data-action="${escapeHtml(formAction)}"` : "";
 			body += `\n<script type="application/json" id="t-form-data"${actionAttribute}>${jsonForScript(form)}</script>`;
+			const formValues = pageOf(ev).formValues;
+			if (formValues) {
+				body += `\n<script type="application/json" id="t-form-values">${jsonForScript(formValues)}</script>`;
+			}
 		}
 
 		// Embed the routes' server-only data as json so the client's first
@@ -1507,6 +1511,35 @@ function deferredScript(id: string, value: unknown, rejected: boolean): string {
 	return `<script>__torporDeferred.${rejected ? "reject" : "resolve"}(${jsonForScript(id)},${payload})</script>`;
 }
 
+/** Fields whose values aren't sent back to a re-rendered form. */
+const SECRET_FIELD_RE = /password|passwd|passcode|secret|token/i;
+
+/**
+ * The values a user entered in a form, to show again when its submit failed:
+ * one string per field, or an array for a repeated field. Files can't be put
+ * back into an input, and secrets shouldn't be written into the page, so
+ * they're left out. Undefined when the body can't be read again (e.g. the
+ * action read `request.formData()` itself).
+ */
+async function formValuesOf(
+	ev: ServerEvent,
+): Promise<Record<string, string | string[]> | undefined> {
+	let formData: FormData;
+	try {
+		formData = await ev.formData();
+	} catch {
+		return undefined;
+	}
+	const values = Object.create(null) as Record<string, string | string[]>;
+	for (const key of new Set(formData.keys())) {
+		if (SECRET_FIELD_RE.test(key)) continue;
+		const strings = formData.getAll(key).filter((value) => typeof value === "string");
+		if (strings.length === 0) continue;
+		values[key] = strings.length > 1 ? strings : strings[0];
+	}
+	return values;
+}
+
 async function runAction(
 	ev: ServerEvent,
 	url: URL,
@@ -1588,9 +1621,11 @@ async function runAction(
 				}
 				result = await action(buildServerParams(ev, url, params, values));
 			} catch (error) {
+				// A failed schema is the action's result, like an `unprocessable`
+				// it returned: without javascript, the page re-renders with it
 				const response = validationErrorResponse(error);
-				if (response) return response;
-				throw error;
+				if (!response) throw error;
+				result = response;
 			}
 
 			if (ev.request.headers.has("X-Torpor-Form-Submit")) {
@@ -1657,6 +1692,11 @@ async function runAction(
 				// object with whatever info you need
 				page.form!.status ??= formStatus ?? 0;
 				page.form!.message ??= formMessage ?? "";
+				// A failed submit shows the form again, so give it back what
+				// the user entered (see `formValuesOf`)
+				if (formStatus !== undefined && formStatus >= 400) {
+					page.formValues = await formValuesOf(ev);
+				}
 				return await loadView(ev, newUrl, handler, params, template, formStatus, page.form, true);
 			} else {
 				// If the form was submitted without javascript and there was a

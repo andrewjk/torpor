@@ -1,0 +1,23 @@
+import { Field, Form, Input, Message } from "../../../src/Form/index";
+
+export default function RefillFormTest($props: { action?: string }) {
+	let $state = $watch({
+		data: {
+			title: "Loaded",
+			body: "Loaded body",
+		},
+	});
+
+	@render {
+		<Form action={$props.action} data={$state.data}>
+			<Field name="title" &value={$state.data.title}>
+				<Input placeholder="Title..." />
+				<Message />
+			</Field>
+			<Field name="body" &value={$state.data.body}>
+				<Input placeholder="Body..." />
+			</Field>
+			<button>Save</button>
+		</Form>
+	}
+}

@@ -160,6 +160,14 @@ export default function NewPost($props: { form?: { saved?: boolean } }) {
 			it to show a failed action's schema issues on its own fields.
 		</p>
 		<p>
+			When a submit without JavaScript fails (a 4xx result, including a
+			failed action schema), the page is rendered again with the result, and
+			<code>$page.formValues</code> holds what the user entered, so the form can
+			show it again. Files are left out, as are fields named like passwords,
+			secrets or tokens. A <code>&lt;Form&gt;</code> with <code>data</code>
+			refills itself from it.
+		</p>
+		<p>
 			With JavaScript, a successful action's response also carries the page's
 			refreshed server data, so the page re-renders in one request rather than
 			loading its data again afterwards. Layouts keep their data, as on a

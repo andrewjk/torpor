@@ -33,6 +33,7 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 	// TODO: Should we put data in $page.data??
 	$page.form = undefined;
 	$page.formAction = undefined;
+	$page.formValues = undefined;
 
 	// Perform a POST fetch to the form's action location
 	const form = e.target as HTMLFormElement;

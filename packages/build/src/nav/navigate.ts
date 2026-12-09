@@ -362,6 +362,12 @@ async function renderNavigation(
 		$page.formAction = formElement.dataset.action;
 		formElement.remove();
 	}
+	// And what the user entered, if that action failed
+	let valuesElement = document.getElementById("t-form-values");
+	if (valuesElement) {
+		$page.formValues = JSON.parse(valuesElement.textContent ?? "");
+		valuesElement.remove();
+	}
 	// The props for the page and every layout that renders fresh this time
 	// (the server passes all of them the same merged data; this is the client
 	// half). They're reactive, so a later navigation that reuses a layout can

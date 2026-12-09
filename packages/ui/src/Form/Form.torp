@@ -10,7 +10,8 @@ interface FormProps<Data = Record<string, any>> {
 	/** Styles for the root element */
 	style?: StyleValue;
 	/**
-	 * The data to display in the form. Type it with the page's form result
+	 * The data to display in the form. After a failed submit without
+	 * javascript, it gets back the values the user entered. Type it with the page's form result
 	 * (e.g. `PageForm<typeof server>`) to get field name autocomplete
 	 */
 	data?: Data;
@@ -68,7 +69,11 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 	// @torpor/build, the result is in `$page.form` and the action's name in
 	// `$page.formAction`, after a submit with or without javascript
 	let page = $context?.["$page"] as
-		| { form?: { issues?: StandardSchemaV1.Issue[] }; formAction?: string }
+		| {
+				form?: { issues?: StandardSchemaV1.Issue[] };
+				formAction?: string;
+				formValues?: Record<string, string | string[]>;
+			}
 		| undefined;
 	function applyServerIssues() {
 		let issues = page?.form?.issues;
@@ -77,6 +82,26 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 			submitted = true;
 		}
 	}
+	// After a failed submit without javascript, put what the user entered
+	// back into the form's data (before its fields render with it), as the
+	// re-rendered page has the data its loads returned. With javascript, the
+	// form keeps its values as it is never re-rendered
+	refillValues(page?.formValues, $props?.data);
+	function refillValues(values: Record<string, string | string[]> | undefined, data: unknown) {
+		if (
+			!values ||
+			!data ||
+			typeof data !== "object" ||
+			page?.formAction !== actionNameOf($props?.action)
+		) {
+			return;
+		}
+		for (let key of Object.keys(values)) {
+			if (key === "__proto__") continue;
+			(data as Record<string, any>)[key] = values[key];
+		}
+	}
+
 	if (page) {
 		// Now, for the server render (where effects don't run), and whenever
 		// the result changes

@@ -17,6 +17,13 @@ export default interface PageState {
 	 */
 	formAction?: string;
 	/**
+	 * What the user entered in the form, after a submit without javascript
+	 * that failed (a 4xx result, e.g. a schema's issues), so the re-rendered
+	 * form shows it again. A `<Form>` with `data` refills itself from it. Files
+	 * and fields named like passwords, secrets or tokens are left out.
+	 */
+	formValues?: Record<string, string | string[]>;
+	/**
 	 * The url's search params: validated and parsed by the page's `search`
 	 * schema when its endpoint (`+page.ts`) declares one, or the raw values
 	 * otherwise (one string per param, or an array when a param is repeated).

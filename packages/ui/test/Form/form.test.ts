@@ -13,6 +13,7 @@ import AsyncSubmitFormTest from "./components/AsyncSubmitFormTest.torp";
 import FormComponent from "../../src/Form/Form.torp";
 import Form from "./components/FormTest.torp";
 import PendingFormTest from "./components/PendingFormTest.torp";
+import RefillFormTest from "./components/RefillFormTest.torp";
 import ServerIssuesFormTest from "./components/ServerIssuesFormTest.torp";
 
 test("Form", async () => {
@@ -189,6 +190,28 @@ test("Form shows its own server action's issues on its fields", async () => {
 	$page.form = { issues: [{ message: "Too short", path: [{ key: "title" }] }] };
 	expect(queryByText(plain, "Too short")).not.toBeNull();
 	expect(queryByText(plain, "Title is taken")).toBeNull();
+});
+
+test("Form gets back the values entered before a failed submit", async () => {
+	// After a no-javascript submit that failed, the page re-renders with the
+	// data its loads returned, and what the user entered in $page.formValues
+	const $page = $watch({
+		form: { issues: [{ message: "Title is taken", path: ["title"] }] },
+		formAction: "save",
+		formValues: { title: "Entered" },
+	} as { form?: any; formAction?: string; formValues?: Record<string, string> });
+
+	const own = document.createElement("div");
+	mount(own, RefillFormTest, { action: "?/save" }, undefined, { $page });
+	expect(getByPlaceholderText(own, "Title...")).toHaveValue("Entered");
+	// A field that wasn't sent back keeps its loaded value
+	expect(getByPlaceholderText(own, "Body...")).toHaveValue("Loaded body");
+	expect(queryByText(own, "Title is taken")).not.toBeNull();
+
+	// Another form on the page keeps its own data
+	const other = document.createElement("div");
+	mount(other, RefillFormTest, { action: "?/publish" }, undefined, { $page });
+	expect(getByPlaceholderText(other, "Title...")).toHaveValue("Loaded");
 });
 
 test("Server issues are cleared when the form is submitted again", async () => {

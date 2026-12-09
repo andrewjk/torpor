@@ -63,6 +63,12 @@ export default function FormPage() {
 			(matched by its <code>action</code>, e.g. <code>?/save</code>), and they
 			are cleared when it's submitted again.
 		</p>
+		<p>
+			Without JavaScript, the page is rendered again after a failed submit,
+			with the data its loads return. The form puts what the user entered back
+			into its <code>data</code>, apart from files and fields named like
+			passwords, secrets or tokens.
+		</p>
 		<h2>Refreshing queries</h2>
 		<p>
 			With &#64;torpor/build, a successful submit reloads every query

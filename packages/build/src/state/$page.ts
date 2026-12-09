@@ -18,6 +18,7 @@ const $page: PageState =
 			search: {},
 			form: undefined,
 			formAction: undefined,
+			formValues: undefined,
 			flash: undefined,
 			meta: undefined,
 			error: {

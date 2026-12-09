@@ -304,3 +304,120 @@ test("a 4xx form action re-renders with the hook's appData instead of erroring",
 	// The hooks ran once around the action, and not again for the re-render
 	expect(hookEnters).toHaveLength(1);
 });
+
+/**
+ * A standard schema requiring a non-empty `title`, for an action.
+ */
+const titleSchema: StandardSchemaV1<{ title: string }, { title: string }> = {
+	"~standard": {
+		version: 1,
+		vendor: "test",
+		validate: (value) => {
+			const title = (value as { title?: unknown } | undefined)?.title;
+			if (typeof title !== "string" || title === "") {
+				return { issues: [{ message: "title is required", path: ["title"] }] };
+			}
+			return { value: { title } };
+		},
+		types: { input: undefined as any, output: undefined as any },
+	},
+};
+
+const schemaActionCalls: unknown[] = [];
+
+/** A site whose page's default action validates its form with a schema. */
+function schemaSite() {
+	const schemaServer = {
+		schema: { default: titleSchema },
+		actions: {
+			default: async (ev) => {
+				schemaActionCalls.push(await ev.form());
+				return unprocessable({ message: "Not saved" });
+			},
+		},
+	} satisfies PageServerEndPoint;
+	const routes: ManifestRoute[] = [
+		{
+			path: "/new",
+			type: PAGE_ROUTE,
+			endPoint: () => Promise.resolve({ default: { component } }),
+			subFolder: undefined,
+		},
+		{
+			path: "/new/~server",
+			type: PAGE_SERVER_ROUTE,
+			endPoint: () => Promise.resolve({ default: schemaServer }),
+			subFolder: undefined,
+		},
+	];
+	return createServerLoad(new Router().addPages(routes));
+}
+
+/** A no-javascript form post with the given fields. */
+function fieldsEvent(path: string, fields: [string, string | File][]): ServerEvent {
+	const formData = new FormData();
+	for (const [name, value] of fields) formData.append(name, value);
+	return new ServerEvent(
+		new Request(`http://localhost${path}`, { method: "POST", body: formData }),
+	);
+}
+
+test("a no-javascript post that fails its action schema re-renders with the issues", async () => {
+	schemaActionCalls.length = 0;
+	const res = await schemaSite()(fieldsEvent("/new", [["title", ""]]), template);
+
+	// The page, rather than the schema's issues as a bare json response
+	expect(res.status).toBe(422);
+	expect(res.headers.get("Content-Type")).toContain("text/html");
+	const html = await res.text();
+	expect(html).toContain('id="t-form-data" data-action="default"');
+	expect(html).toContain("title is required");
+	expect(schemaActionCalls).toHaveLength(0);
+});
+
+test("a javascript post that fails its action schema gets the issues and the action's name", async () => {
+	const ev = fieldsEvent("/new", [["title", ""]]);
+	ev.request.headers.set("X-Torpor-Form-Submit", "1");
+	const res = await schemaSite()(ev, template);
+
+	expect(res.status).toBe(422);
+	expect(res.headers.get("X-Torpor-Form-Action")).toBe("default");
+	expect((await res.json()).issues).toEqual([{ message: "title is required", path: ["title"] }]);
+});
+
+test("a failed no-javascript post sends back what the user entered", async () => {
+	const res = await schemaSite()(
+		fieldsEvent("/new", [
+			["title", ""],
+			["tags", "a"],
+			["tags", "b"],
+			["password", "hunter2"],
+			["csrf_token", "xyz"],
+			["avatar", new File(["x"], "a.png")],
+		]),
+		template,
+	);
+
+	const html = await res.text();
+	const values = JSON.parse(html.match(/id="t-form-values">(.*?)<\/script>/)![1]);
+	// Files and secrets are left out
+	expect(values).toEqual({ title: "", tags: ["a", "b"] });
+	expect(html).not.toContain("hunter2");
+});
+
+test("a failed action's re-render sends back what the user entered", async () => {
+	// The schema passes, but the action itself returns 422
+	const res = await schemaSite()(fieldsEvent("/new", [["title", "Hi"]]), template);
+
+	expect(res.status).toBe(422);
+	const html = await res.text();
+	expect(html).toContain('id="t-form-values">{"title":"Hi"}');
+	expect(schemaActionCalls.at(-1)).toEqual({ title: "Hi" });
+});
+
+test("a successful no-javascript post doesn't send back what the user entered", async () => {
+	const res = await load(postEvent("/posts?/save&page=3", "hello"), template);
+
+	expect(res.status).toBe(200);
+	expect(await res.text()).not.toContain("t-form-values");
+});

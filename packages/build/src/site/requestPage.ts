@@ -20,6 +20,7 @@ export default function pageOf(ev: ServerEvent): PageState {
 			search: {},
 			form: undefined,
 			formAction: undefined,
+			formValues: undefined,
 			flash: undefined,
 			meta: undefined,
 			error: {
