@@ -1,0 +1,170 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function MiddlewarePage() {
+	@head {
+		<title>Middleware | Build | Torpor</title>
+	}
+
+	@render {
+		<h1>Middleware</h1>
+		<p>
+			<code>&commat;torpor/build/middleware</code> has middleware for the things
+			most sites need. Add the ones for every request to
+			<code>site.middleware</code>, and the others to a route's
+			<code>middleware</code> (see <a href="/build/hooks">Hooks</a>):
+		</p>
+		<CodePreview
+			code={`
+// site.config.ts
+import { compress, cors, requestId, secureHeaders } from "@torpor/build/middleware";
+
+site.middleware.push(
+	requestId(),
+	secureHeaders(),
+	cors({ origin: "https://app.example.com", credentials: true }),
+	compress(),
+);
+`}
+		/>
+		<p>
+			Some of them add typed values to <code>appData</code>, and a route that
+			names them in its type reads those values without a <code>?</code>. They
+			can be required by middleware of your own (see <code>requires</code> on
+			the Hooks page).
+		</p>
+
+		<table>
+			<thead>
+				<tr>
+					<th>Middleware</th>
+					<th>What it does</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><code>cors(&#123; origin &#125;)</code></td>
+					<td>
+						Lets pages on other origins call the site from the browser: answers
+						preflight requests, and marks responses for allowed origins. Use it in
+						<code>site.middleware</code>, as preflights use OPTIONS.
+					</td>
+				</tr>
+				<tr>
+					<td><code>secureHeaders()</code></td>
+					<td>
+						Adds <code>X-Content-Type-Options</code>,
+						<code>Referrer-Policy</code>, <code>X-Frame-Options</code>,
+						cross-origin policies and (over https)
+						<code>Strict-Transport-Security</code>. Each can be changed or turned
+						off; <code>site.csp</code> handles the Content Security Policy.
+					</td>
+				</tr>
+				<tr>
+					<td><code>bodyLimit(&#123; max &#125;)</code></td>
+					<td>Refuses request bodies over a size with a 413.</td>
+				</tr>
+				<tr>
+					<td><code>requestId()</code></td>
+					<td>
+						Gives each request an id (<code>appData.requestId</code>), kept from an
+						<code>X-Request-Id</code> header or made new, and sends it back.
+					</td>
+				</tr>
+				<tr>
+					<td><code>serverTiming()</code></td>
+					<td>
+						Times parts of a request (<code>appData.timing</code>) and sends the
+						times in a <code>Server-Timing</code> header, which browsers' dev
+						tools show.
+					</td>
+				</tr>
+				<tr>
+					<td><code>compress()</code></td>
+					<td>
+						Compresses text responses with gzip, for Node servers without a proxy
+						that does it (Cloudflare compresses responses itself).
+					</td>
+				</tr>
+				<tr>
+					<td><code>rateLimit(&#123; limit, window, key &#125;)</code></td>
+					<td>
+						Answers with a 429 once a key (a user, a client) has made
+						<code>limit</code> requests in <code>window</code> seconds, counting in
+						<a href="/build/services">kv</a>.
+					</td>
+				</tr>
+				<tr>
+					<td><code>basicAuth(&#123; users &#125;)</code></td>
+					<td>
+						Asks for a name and password with the browser's own prompt, e.g. for
+						a staging site, and adds <code>appData.username</code>.
+					</td>
+				</tr>
+				<tr>
+					<td><code>jwt(&#123; secret &#125;)</code></td>
+					<td>
+						Checks a JSON Web Token signed with a shared secret (HS256, HS384 or
+						HS512), from the <code>Authorization</code> header or a cookie, and
+						adds its payload as <code>appData.jwt</code>.
+					</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<h2>Tokens</h2>
+		<p>
+			<code>jwt</code> takes the payload's type, and its secret can be read per
+			request, from the environment. <code>signJwt</code> makes tokens, e.g.
+			when a user signs in, and <code>verifyJwt</code> checks one anywhere
+			else:
+		</p>
+		<CodePreview
+			code={`
+import env from "@torpor/build/env";
+import { jwt, signJwt } from "@torpor/build/middleware";
+
+export const auth = jwt<{ sub: string; role: "admin" | "user" }>({
+	secret: () => env().JWT_SECRET,
+});
+
+// routes/api/me/+server.ts
+export default {
+	middleware: [auth],
+	get: async (event) => ok({ id: event.appData.jwt.sub }),
+} satisfies ServerEndPoint<"/api/me", {}, [typeof auth]>;
+
+// When a user signs in
+const token = await signJwt({ sub: user.id, role: user.role }, env().JWT_SECRET, {
+	expiresIn: 60 * 60,
+});
+`}
+		/>
+		<p>
+			Only the algorithms you allow are accepted (HS256 unless you say
+			otherwise), so a token can't pick a weaker one, or none.
+		</p>
+
+		<h2>Rate limits</h2>
+		<p>
+			<code>rateLimit</code> needs to know what to count requests by. A
+			signed-in user's id is the best key; a client's address is only safe
+			to use where the platform sets it, like Cloudflare's
+			<code>cf-connecting-ip</code> header, as clients can send any header they
+			like:
+		</p>
+		<CodePreview
+			code={`
+rateLimit({
+	limit: 5,
+	window: 60,
+	key: (ev) => ev.appData.user?.id ?? ev.request.headers.get("cf-connecting-ip") ?? undefined,
+});
+`}
+		/>
+		<p>
+			Counts are kept with the site's kv driver, so they're shared between
+			workers on Cloudflare, and kept per process on Node. Counting isn't
+			atomic, so a burst can get a few more requests through than the limit.
+		</p>
+	}
+}

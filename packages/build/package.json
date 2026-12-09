@@ -38,6 +38,10 @@
 			"types": "./dist/response.d.mts",
 			"import": "./dist/response.mjs"
 		},
+		"./middleware": {
+			"types": "./dist/middleware.d.mts",
+			"import": "./dist/middleware.mjs"
+		},
 		"./services": {
 			"types": "./dist/services.d.mts",
 			"import": "./dist/services.mjs"

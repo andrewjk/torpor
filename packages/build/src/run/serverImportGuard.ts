@@ -45,8 +45,8 @@ export default function serverImportGuard(site: Site): Plugin {
 	};
 }
 
-/** Packages that only work on the server: the services and their drivers. */
-const SERVER_ONLY_PACKAGES = /^@torpor\/(build\/services|driver-[^/]+)(\/|$)/;
+/** Packages that only work on the server: the services, their drivers, and the middleware. */
+const SERVER_ONLY_PACKAGES = /^@torpor\/(build\/(services|middleware)|driver-[^/]+)(\/|$)/;
 
 /**
  * Whether a resolved module is a server-only file of the site's: a server

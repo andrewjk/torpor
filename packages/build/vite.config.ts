@@ -15,6 +15,7 @@ export default defineConfig({
 			response: "src/response.ts",
 			run: "src/run.ts",
 			schema: "src/schema.ts",
+			middleware: "src/middleware.ts",
 			services: "src/services.ts",
 			discovery: "src/discovery.ts",
 			server: "src/server.ts",

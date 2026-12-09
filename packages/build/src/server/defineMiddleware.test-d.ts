@@ -6,6 +6,7 @@ import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
 import type ServerHook from "../types/ServerHook";
 import defineMiddleware from "./defineMiddleware";
+import { jwt, requestId } from "../middleware";
 import type {
 	MiddlewareContext,
 	MiddlewareFromClient,
@@ -74,6 +75,20 @@ const audited = {
 	},
 } satisfies ServerEndPoint<"/api/audited", {}, [typeof audit]>;
 void audited;
+
+// --- First-party middleware ---
+
+const signedToken = jwt<{ sub: string; role: "admin" | "user" }>({ secret: "x" });
+const withIds = requestId();
+const signedTokenRoute = {
+	middleware: [signedToken, withIds],
+	get: async (event) => {
+		expectType<Equals<typeof event.appData.jwt.role, "admin" | "user">>();
+		expectType<Equals<typeof event.appData.requestId, string>>();
+		return ok({ id: event.appData.jwt.sub });
+	},
+} satisfies ServerEndPoint<"/api/token", {}, [typeof signedToken, typeof withIds]>;
+void signedTokenRoute;
 
 // --- Endpoints ---
 

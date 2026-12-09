@@ -91,6 +91,7 @@ export const BUILD_LINKS: ReadonlyArray<SidebarLink> = [
 	{ label: "API Endpoints", href: "/build/api-endpoints" },
 	{ label: "Remote Functions", href: "/build/remote-functions" },
 	{ label: "Hooks", href: "/build/hooks" },
+	{ label: "Middleware", href: "/build/middleware" },
 	{ label: "Environment", href: "/build/env" },
 	{ label: "Sessions", href: "/build/sessions" },
 	{ label: "Services", href: "/build/services" },
