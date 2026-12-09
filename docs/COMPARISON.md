@@ -58,7 +58,7 @@ Gaps make more sense against what's there. In brief:
   - Security: a Content Security Policy (`site.csp`) with a nonce per
     response or hashes (always hashes for prerendered pages), and
     `$page.nonce` for components' own inline scripts.
-  - Adapters: Node, Cloudflare and Electron.
+  - Adapters: Node, Cloudflare, Vercel, Netlify, Electron and static files.
 - **Tooling:**
   - An early browser devtools extension in `dev-tools/`.
   - A language server and VS Code extension, `torp-check` type checking, and
@@ -159,14 +159,14 @@ Start and Astro.
 | WebSockets / realtime                | No     | No (experimental)      | No            | Yes (Nitro)   | Yes (Nitro)  | No             | Partly         | No            |
 | CSP nonces / hashes                  | Yes    | Yes                    | Yes           | Yes (module)  | No           | No             | No             | Yes           |
 | Typed env variables                  | Partly | Yes                    | Partly        | Yes           | No           | No             | No             | Yes           |
-| Background tasks / cron              | No     | No                     | No            | Yes (Nitro)   | Yes (Nitro)  | No             | No             | No            |
-| Deployment adapters                  | 4      | Many                   | Many          | Many (Nitro)  | Many (Nitro) | Many           | Many (Nitro)   | Many          |
+| Background tasks / cron              | Yes    | No                     | No            | Yes (Nitro)   | Yes (Nitro)  | No             | No             | No            |
+| Deployment adapters                  | 6      | Many                   | Many          | Many (Nitro)  | Many (Nitro) | Many           | Many (Nitro)   | Many          |
 | OpenAPI generation                   | Yes    | No                     | No            | Partly        | No           | No             | No             | No            |
 
 ### High
 
-- **More deployment adapters.** Node, Cloudflare, Electron and static files
-  leave out Vercel, Netlify, Deno, Bun and AWS Lambda. Nuxt, SolidStart and
+- **More deployment adapters.** Node, Cloudflare, Vercel, Netlify, Electron
+  and static files leave out Deno, Bun and AWS Lambda. Nuxt, SolidStart and
   TanStack Start get dozens of targets from Nitro. Either write the common
   ones, or emit a standard fetch handler and document wrapping it.
 
@@ -204,8 +204,6 @@ Start and Astro.
   README's "Maybe" list. Nitro-based frameworks expose WebSocket routes
   through crossws. The Cloudflare adapter would need Durable Objects for it to
   mean much.
-- **Background tasks.** Also in "Maybe". Nitro's tasks and scheduled jobs
-  are the model, but most hosts already offer cron.
 - **Fonts.** Self-hosting and preloading fonts with fallback metrics, as
   `next/font` and Astro's fonts API do. Nice to have; easy to do by hand.
 

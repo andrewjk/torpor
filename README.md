@@ -33,6 +33,8 @@ for simplicity and completeness.
 | [@torpor/adapter-cloudflare](./packages/adapters/adapter-cloudflare) | Deploys a site to Cloudflare Pages                             |
 | [@torpor/adapter-electron](./packages/adapters/adapter-electron)     | Builds a site as an Electron desktop app                       |
 | [@torpor/adapter-static](./packages/adapters/adapter-static)         | Deploys a site as static files                                 |
+| [@torpor/adapter-vercel](./packages/adapters/adapter-vercel)         | Deploys a site to Vercel                                       |
+| [@torpor/adapter-netlify](./packages/adapters/adapter-netlify)       | Deploys a site to Netlify                                      |
 | [@torpor/driver-node](./packages/drivers/driver-node)                | Files on disk and SQLite, for a site's services                |
 | [@torpor/driver-cloudflare](./packages/drivers/driver-cloudflare)    | R2, Workers KV, D1 and Email Service, for a site's services    |
 | [@torpor/driver-s3](./packages/drivers/driver-s3)                    | S3 and S3-compatible file storage                              |

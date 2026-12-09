@@ -27,3 +27,7 @@ export const load: ServerLoad = createServerLoad(
 setJobs(manifest.jobs ?? { crons: [], queues: [] });
 
 export { cronSchedules, deliver, runCron, startCrons } from "../services/jobs.ts";
+
+// For adapters that bundle the server for their platform, so that requests go
+// through the same Server class as the rest of the bundle
+export { default as Server } from "../server/Server.ts";

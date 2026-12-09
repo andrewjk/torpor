@@ -20,3 +20,5 @@ temp/
 
 # Generated
 benchmarks/results/
+.vercel
+.netlify

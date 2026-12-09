@@ -47,6 +47,8 @@ npm run dev
 - **Adapters** for deployment targets:
   [Node](../adapters/adapter-node),
   [Cloudflare](../adapters/adapter-cloudflare),
+  [Vercel](../adapters/adapter-vercel),
+  [Netlify](../adapters/adapter-netlify),
   [Electron](../adapters/adapter-electron) and
   [static files](../adapters/adapter-static)
 - **Testing:** `runTest` (`@torpor/build/test`) runs a route and returns its
