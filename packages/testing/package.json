@@ -55,7 +55,7 @@
 	},
 	"devDependencies": {
 		"@testing-library/jest-dom": "^7.0.1",
-		"@torpor/unplugin": "workspace:^",
+		"@torpor/vite": "workspace:^",
 		"@torpor/view": "workspace:^",
 		"@types/node": "^26.6.5",
 		"@typescript/native-preview": "7.0.0-dev.20260707.2",

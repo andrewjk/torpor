@@ -4,7 +4,7 @@ import type ServerSlotRender from "../types/ServerSlotRender";
 import { SERVER_ASYNC_TIMEOUT } from "./$serverAsync";
 import { currentServerAwait, type ServerPromiseEntry, withServerAwait } from "./serverAwaitState";
 
-/** Set on server components by @torpor/unplugin, to their source path */
+/** Set on server components by @torpor/vite, to their source path */
 const SOURCE: unique symbol = Symbol.for("torp.source");
 
 /** The key of a lazy component's read in an `@await` boundary */
@@ -20,7 +20,7 @@ type LazyServerComponent<P> = ServerComponent<P> & {
  * `lazy` hydrates.
  *
  * Its head includes a `<!--t-lazy:...-->` comment with the component's
- * source path (from @torpor/unplugin's server build), which @torpor/build
+ * source path (from @torpor/vite's server build), which @torpor/build
  * replaces with links that preload the component's client chunk, so it's
  * usually loaded by the time the page hydrates. A component that hydrates
  * later (`hydrate: "idle"` or `"visible"`) isn't preloaded: its code is

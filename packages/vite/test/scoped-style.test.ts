@@ -1,9 +1,8 @@
 import { build, parse } from "@torpor/view/compile";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { UnpluginOptions } from "unplugin";
 import { expect, test } from "vite-plus/test";
-import { unpluginFactory } from "../src/index";
+import torpor from "../src/index";
 
 const source = readFileSync(path.join(import.meta.dirname, "components/Styled.torp"), "utf8");
 const parsed = parse(source);
@@ -11,8 +10,8 @@ const built = build(parsed.template!, { server: false });
 const style = built.styles[0];
 const styleId = `${style.hash}.css`;
 
-function createPlugin(): UnpluginOptions {
-	return unpluginFactory({ test: true }, { framework: "vite", versions: {} }) as UnpluginOptions;
+function createPlugin(): any {
+	return torpor({ test: true }) as any;
 }
 
 // The plugin remembers a style only as a side effect of transforming its

@@ -1,10 +1,11 @@
 import { defineConfig, UserConfig } from "vite-plus";
+import { packOptions } from "../../packOptions.ts";
 
 export default defineConfig({
 	pack: [
 		{
+			...packOptions,
 			entry: ["src/index.ts", "src/compile.ts", "src/ssr.ts", "src/dev.ts"],
-			format: ["esm", "cjs"],
 		},
 		{
 			// A single-file, browser-ready build of the runtime, for REPLs and
@@ -17,6 +18,7 @@ export default defineConfig({
 			minify: true,
 			dts: false,
 			sourcemap: false,
+			outputOptions: packOptions.outputOptions,
 		},
 	],
 	lint: {

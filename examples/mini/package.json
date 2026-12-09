@@ -17,7 +17,7 @@
 		"@torpor/adapter-node": "workspace:^",
 		"@torpor/build": "workspace:^",
 		"@torpor/ui": "workspace:^",
-		"@torpor/unplugin": "workspace:^",
+		"@torpor/vite": "workspace:^",
 		"@torpor/view": "workspace:^"
 	},
 	"devDependencies": {

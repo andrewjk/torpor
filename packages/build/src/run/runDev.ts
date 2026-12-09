@@ -1,4 +1,4 @@
-import torpor from "@torpor/unplugin/vite";
+import torpor from "@torpor/vite";
 import { configDotenv } from "dotenv";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";

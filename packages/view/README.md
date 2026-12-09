@@ -275,7 +275,7 @@ mount(root, Main);
 mount(root, Main, { name: "World" });
 ```
 
-Components are compiled by [@torpor/unplugin](../unplugin), for the client or
+Components are compiled by [@torpor/vite](../vite), for the client or
 for the server. A server component renders to HTML (`{ body, head }`), and
 `hydrate` takes over that HTML on the client, with the same arguments as
 `mount`. `unmount` removes a mounted component and its effects.

@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test";
-import { unpluginFactory } from "../src/index";
+import torpor from "../src/index";
 
 function configHook(): (config: any) => void {
-	const plugin = unpluginFactory({}, { framework: "vite", versions: {} }) as any;
-	return plugin.vite.config;
+	const plugin = torpor({}) as any;
+	return plugin.config;
 }
 
 test("inlines @torpor/view for SSR so the server-runtime rewrite can run", () => {

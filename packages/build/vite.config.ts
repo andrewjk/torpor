@@ -1,7 +1,9 @@
 import { defineConfig, UserConfig } from "vite-plus";
+import { packOptions } from "../../packOptions.ts";
 
 export default defineConfig({
 	pack: {
+		...packOptions,
 		// Explicit names so the entry files have stable paths in dist (they're
 		// referenced by file name from site builds and the adapters)
 		entry: {
@@ -36,6 +38,7 @@ export default defineConfig({
 			"@torpor/build/manifest",
 		],
 		outputOptions: {
+			...packOptions.outputOptions,
 			entryFileNames: (chunk) => (chunk.name === "bin/index" ? "bin/index.js" : "[name].mjs"),
 		},
 	},

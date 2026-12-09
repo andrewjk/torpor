@@ -15,7 +15,7 @@
 	"dependencies": {
 		"@torpor/adapter-node": "^1.1.31",
 		"@torpor/build": "^1.13.0",
-		"@torpor/unplugin": "^1.4.0",
+		"@torpor/vite": "^1.0.0",
 		"@torpor/view": "^1.10.0",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^1.2.0"
 	},

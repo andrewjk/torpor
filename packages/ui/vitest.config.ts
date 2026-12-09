@@ -1,8 +1,8 @@
-import torpor from "@torpor/unplugin/vite";
+import torpor from "@torpor/vite";
 import { type ViteUserConfigFnObject, defineConfig } from "vite-plus";
 
 // Tests named `*-ssr.test.ts` run in the DOM-shimmed SSR environment (see
-// test/ssr-dom-env.ts) so the unplugin resolves `@torpor/view` to its server
+// test/ssr-dom-env.ts) so the plugin resolves `@torpor/view` to its server
 // runtime for shared `.ts`/`.js` helpers. Mounting tests stay on jsdom -- the
 // two must be separate projects, because a `viteEnvironment: "ssr"` project
 // resolves `mount`/`hydrate` to the server stubs that throw.

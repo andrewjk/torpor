@@ -50,6 +50,7 @@
 		"packages/textmate",
 		"packages/ui",
 		"packages/unplugin",
+		"packages/vite",
 		"packages/view",
 		"packages/vscode"
 	],

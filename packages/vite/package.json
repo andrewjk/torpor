@@ -1,0 +1,47 @@
+{
+	"name": "@torpor/vite",
+	"version": "0.0.0",
+	"description": "Vite plugin to compile Torpor components",
+	"keywords": [
+		"torpor",
+		"vite",
+		"vite-plugin"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.mts",
+			"default": "./dist/index.mjs"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"check": "tsgo --noEmit && pnpm dlx oxlint --type-aware",
+		"build": "tsgo --noEmit && vp pack",
+		"build:watch": "vp pack --watch src",
+		"test": "vp test"
+	},
+	"peerDependencies": {
+		"vite": "^1.2.0 || >=8"
+	},
+	"dependencies": {
+		"@torpor/view": "workspace:^"
+	},
+	"devDependencies": {
+		"@torpor/ui": "workspace:^",
+		"@types/node": "^26.6.5",
+		"@typescript/native-preview": "7.0.0-dev.20260707.2",
+		"jsdom": "^30.1.2",
+		"torp-lib": "workspace:*",
+		"typescript": "^7.0.2",
+		"vite": "catalog:",
+		"vite-plus": "catalog:"
+	},
+	"license": "ISC"
+}

@@ -1,4 +1,4 @@
-import torpor from "@torpor/unplugin/vite";
+import torpor from "@torpor/vite";
 import { type ViteUserConfigFnObject, defineConfig } from "vite-plus";
 
 export default defineConfig(({ mode }) => ({

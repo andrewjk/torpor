@@ -9,4 +9,3 @@ const scriptsFolder = dirname(fileURLToPath(import.meta.url));
 const distFolder = resolve(scriptsFolder, "../dist");
 
 renameSync(join(distFolder, "bin", "index.mjs"), join(distFolder, "bin", "index.js"));
-renameSync(join(distFolder, "bin", "index.mjs.map"), join(distFolder, "bin", "index.js.map"));

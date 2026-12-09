@@ -7,26 +7,22 @@
 		".": {
 			"torpor:source": "./src/index.ts",
 			"types": "./dist/index.d.mts",
-			"import": "./dist/index.mjs",
-			"require": "./dist/index.cjs"
+			"default": "./dist/index.mjs"
 		},
 		"./compile": {
 			"torpor:source": "./src/compile.ts",
 			"types": "./dist/compile.d.mts",
-			"import": "./dist/compile.mjs",
-			"require": "./dist/compile.cjs"
+			"default": "./dist/compile.mjs"
 		},
 		"./ssr": {
 			"torpor:source": "./src/ssr.ts",
 			"types": "./dist/ssr.d.mts",
-			"import": "./dist/ssr.mjs",
-			"require": "./dist/ssr.cjs"
+			"default": "./dist/ssr.mjs"
 		},
 		"./dev": {
 			"torpor:source": "./src/dev.ts",
 			"types": "./dist/dev.d.mts",
-			"import": "./dist/dev.mjs",
-			"require": "./dist/dev.cjs"
+			"default": "./dist/dev.mjs"
 		},
 		"./runtime": "./dist/runtime.iife.js",
 		"./package.json": "./package.json"

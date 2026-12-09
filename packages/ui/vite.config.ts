@@ -1,4 +1,5 @@
 import { defineConfig, type UserConfig } from "vite-plus";
+import { packOptions } from "../../packOptions.ts";
 
 const components = [
 	"Accordion",
@@ -57,10 +58,11 @@ const components = [
 /**
  * `.torp` component files are copied to the output folder as-is, and their
  * imports are kept external so that consumers compile them with
- * @torpor/unplugin
+ * @torpor/vite
  */
 export default defineConfig({
 	pack: {
+		...packOptions,
 		entry: {
 			...Object.fromEntries(components.map((c) => [`${c}/index`, `src/${c}/index.ts`])),
 			// The Vite plugin for `?image` imports, which runs in Node
@@ -68,9 +70,8 @@ export default defineConfig({
 		},
 		format: "esm",
 		platform: "neutral",
-		sourcemap: true,
 		exports: false,
-		dts: { entry: ["src/motion/index.ts", "src/vite/index.ts"] },
+		dts: { ...packOptions.dts, entry: ["src/motion/index.ts", "src/vite/index.ts"] },
 		deps: { neverBundle: [/\.torp$/, /^node:/, "sharp", "vite"] },
 		copy: [
 			{ from: [...components, "utils"].map((c) => `src/${c}/**/*.torp`), flatten: false },

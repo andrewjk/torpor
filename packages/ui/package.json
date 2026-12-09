@@ -234,7 +234,7 @@
 	"author": "",
 	"license": "ISC",
 	"dependencies": {
-		"@torpor/unplugin": "workspace:^",
+		"@torpor/vite": "workspace:^",
 		"@torpor/view": "workspace:^"
 	},
 	"peerDependencies": {

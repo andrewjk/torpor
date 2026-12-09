@@ -264,9 +264,9 @@ importers:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.1
         version: 7.3.1(@voidzero-dev/vite-plus-core@1.2.0(@types/node@26.6.5)(@typescript/native-preview@7.0.0-dev.20260707.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(svelte@5.57.3(@typescript-eslint/types@8.71.2))
-      '@torpor/unplugin':
+      '@torpor/vite':
         specifier: workspace:^
-        version: link:../../packages/unplugin
+        version: link:../../packages/vite
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -318,12 +318,12 @@ importers:
       '@torpor/ui':
         specifier: workspace:^
         version: link:../../packages/ui
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../../packages/unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../../packages/view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../../packages/vite
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -361,12 +361,12 @@ importers:
       '@torpor/ui':
         specifier: workspace:^
         version: link:../../packages/ui
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../../packages/unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../../packages/view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../../packages/vite
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -401,12 +401,12 @@ importers:
       '@torpor/build':
         specifier: workspace:^
         version: link:../../packages/build
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../../packages/unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../../packages/view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../../packages/vite
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -469,12 +469,12 @@ importers:
       '@torpor/ui':
         specifier: workspace:^
         version: link:../../packages/ui
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../../packages/unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../../packages/view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../../packages/vite
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -512,12 +512,12 @@ importers:
       '@torpor/ui':
         specifier: workspace:^
         version: link:../../packages/ui
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../../packages/unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../../packages/view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../../packages/vite
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -628,12 +628,12 @@ importers:
 
   packages/build:
     dependencies:
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../vite
       cookie:
         specifier: ^2.0.1
         version: 2.0.1
@@ -823,12 +823,12 @@ importers:
       '@testing-library/jest-dom':
         specifier: ^7.0.1
         version: 7.0.1(@testing-library/dom@10.4.2)(vitest@5.0.3)
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../vite
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5
@@ -874,12 +874,12 @@ importers:
 
   packages/ui:
     dependencies:
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../vite
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
@@ -935,6 +935,9 @@ importers:
       '@torpor/view':
         specifier: workspace:^
         version: link:../view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../vite
       esbuild:
         specifier: '*'
         version: 0.28.2
@@ -954,9 +957,6 @@ importers:
       '@nuxt/schema':
         specifier: ^4.6.1
         version: 4.6.1
-      '@torpor/ui':
-        specifier: workspace:^
-        version: link:../ui
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5
@@ -978,9 +978,6 @@ importers:
       fast-glob:
         specifier: ^3.3.3
         version: 3.3.3
-      jsdom:
-        specifier: ^30.1.2
-        version: 30.1.2
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
@@ -990,9 +987,6 @@ importers:
       rollup:
         specifier: ^4.64.6
         version: 4.64.6
-      torp-lib:
-        specifier: workspace:*
-        version: link:test/fixtures/torp-lib
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1002,12 +996,6 @@ importers:
       webpack:
         specifier: ^5.111.1
         version: 5.111.1(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@26.6.5))
-
-  packages/unplugin/test/fixtures/torp-lib:
-    dependencies:
-      '@torpor/view':
-        specifier: workspace:^
-        version: link:../../../../view
 
   packages/view:
     devDependencies:
@@ -1053,6 +1041,43 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.2.0(@types/node@26.6.5)(@typescript/native-preview@7.0.0-dev.20260707.2)(esbuild@0.28.2)(happy-dom@21.0.1)(jiti@2.7.0)(jsdom@30.1.2)(playwright@1.64.1)(svelte@5.57.3(@typescript-eslint/types@8.71.2))(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/vite:
+    dependencies:
+      '@torpor/view':
+        specifier: workspace:^
+        version: link:../view
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@1.2.0
+        version: '@voidzero-dev/vite-plus-core@1.2.0(@types/node@26.6.5)(@typescript/native-preview@7.0.0-dev.20260707.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)'
+    devDependencies:
+      '@torpor/ui':
+        specifier: workspace:^
+        version: link:../ui
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+      '@typescript/native-preview':
+        specifier: 7.0.0-dev.20260707.2
+        version: 7.0.0-dev.20260707.2
+      jsdom:
+        specifier: ^30.1.2
+        version: 30.1.2
+      torp-lib:
+        specifier: workspace:*
+        version: link:test/fixtures/torp-lib
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@26.6.5)(@typescript/native-preview@7.0.0-dev.20260707.2)(esbuild@0.28.2)(happy-dom@21.0.1)(jiti@2.7.0)(jsdom@30.1.2)(playwright@1.64.1)(svelte@5.57.3(@typescript-eslint/types@8.71.2))(terser@5.51.2)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/vite/test/fixtures/torp-lib:
+    dependencies:
+      '@torpor/view':
+        specifier: workspace:^
+        version: link:../../../../view
 
   packages/vscode:
     dependencies:
@@ -1108,12 +1133,12 @@ importers:
       '@torpor/ui':
         specifier: workspace:^
         version: link:../packages/ui
-      '@torpor/unplugin':
-        specifier: workspace:^
-        version: link:../packages/unplugin
       '@torpor/view':
         specifier: workspace:^
         version: link:../packages/view
+      '@torpor/vite':
+        specifier: workspace:^
+        version: link:../packages/vite
       allmark:
         specifier: ^1.0.23
         version: 1.0.23

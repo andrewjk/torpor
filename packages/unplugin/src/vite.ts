@@ -1,9 +1,2 @@
-import { createVitePlugin } from "unplugin";
-import type { Plugin } from "vite";
-import { unpluginFactory } from ".";
-import type Options from "./types";
-
-const plugin: (options?: Options) => Plugin<any> | Plugin<any>[] =
-	createVitePlugin(unpluginFactory);
-
-export default plugin;
+// The Vite plugin is `@torpor/vite` itself
+export { default } from "@torpor/vite";

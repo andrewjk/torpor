@@ -3,7 +3,7 @@ import { builtinEnvironments } from "vite-plus/test/runtime";
 /**
  * A DOM-shimmed SSR environment: happy-dom provides the browser globals some
  * server-rendered code touches, while `viteEnvironment: "ssr"` makes Vite
- * process this project's modules as SSR. That's what lets the unplugin resolve
+ * process this project's modules as SSR. That's what lets the plugin resolve
  * `@torpor/view` to its server runtime for shared `.ts`/`.js` modules (the
  * `resolveId` rewrite keys on Vite's ssr flag), which a plain jsdom project
  * (`viteEnvironment: "client"`) can't do.

@@ -12,7 +12,7 @@ const tempFolder = path.join(__dirname, "components", "temp");
 const renderFolder = path.resolve(__dirname, "../../src/index.ts").replaceAll("\\", "/");
 let version = 0;
 
-// Compiles a component file the way `@torpor/unplugin` does for a dev client
+// Compiles a component file the way `@torpor/vite` does for a dev client
 // build, wrapping each component for hot reloading under `id`, and imports it
 async function importVersion(id: string, source: string): Promise<any> {
 	const parsed = parse(source);

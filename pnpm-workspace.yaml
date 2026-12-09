@@ -1,7 +1,7 @@
 packages:
   - packages/*
   - packages/adapters/*
-  - packages/unplugin/test/fixtures/*
+  - packages/vite/test/fixtures/*
   - site
   - examples/*
   - benchmarks/*
@@ -36,10 +36,10 @@ allowBuilds:
 onlyBuiltDependencies:
   - esbuild
 
-# @torpor/ui lists @torpor/unplugin as a dependency (it's imported by ui's
-# vitest.config), and @torpor/unplugin devDepends on @torpor/ui for its tests.
+# @torpor/ui lists @torpor/vite as a dependency (it's imported by ui's
+# vitest.config), and @torpor/vite devDepends on @torpor/ui for its tests.
 # Neither `build` script needs the other (both tsconfigs only include `src`,
-# and ui's vite.config doesn't import the unplugin), but the package-level
+# and ui's vite.config doesn't import the plugin), but the package-level
 # cycle is real, so pnpm 11.25+/12 refuses to order the recursive build. Let
 # the two tasks run unordered rather than break a deliberate test dependency.
 ignoreWorkspaceCycles: true

@@ -1,5 +1,5 @@
 import { defineConfig, lazyPlugins } from 'vite-plus';
-import torpor from '@torpor/unplugin/vite';
+import torpor from '@torpor/vite';
 
 // Production-mode dev server: deps resolve with the `production` condition so
 // the framework runtimes are measured without dev-mode guards.

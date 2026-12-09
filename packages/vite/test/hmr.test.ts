@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { unpluginFactory } from "../src/index";
+import torpor from "../src/index";
 
 const source = `
 export default function Counter() {
@@ -17,8 +17,8 @@ function Label($props: { count: number }) {
 `;
 
 async function transform(config: Record<string, any>, ssr = false, code = source) {
-	const plugin = unpluginFactory(undefined, { framework: "vite" } as any) as any;
-	plugin.vite.configResolved({ server: {}, ...config });
+	const plugin = torpor() as any;
+	plugin.configResolved({ server: {}, ...config });
 	const result = await plugin.transform(code, "/src/Counter.torp", { ssr });
 	return result.code as string;
 }

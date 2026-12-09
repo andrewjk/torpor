@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { unpluginFactory } from "../src/index";
+import torpor, { shouldTransform } from "../src/index";
 
 const source = `
 export default function Chart() {
@@ -10,8 +10,8 @@ export default function Chart() {
 `;
 
 async function transform(ssr: boolean) {
-	const plugin = unpluginFactory(undefined, { framework: "vite" } as any) as any;
-	plugin.vite.configResolved({ root: "/site", command: "build", mode: "production", server: {} });
+	const plugin = torpor() as any;
+	plugin.configResolved({ root: "/site", command: "build", mode: "production", server: {} });
 	const result = await plugin.transform(source, "/site/src/views/Chart.torp", { ssr });
 	return result.code as string;
 }
@@ -27,9 +27,8 @@ test("client components aren't tagged", async () => {
 });
 
 test("?raw and other asset imports of .torp files aren't transformed", () => {
-	const plugin = unpluginFactory(undefined, { framework: "vite" } as any) as any;
-	expect(plugin.transformInclude("/site/src/views/Chart.torp?raw")).toBe(false);
-	expect(plugin.transformInclude("/site/src/views/Chart.torp?url")).toBe(false);
-	expect(plugin.transformInclude("/site/src/views/Chart.torp")).toBe(true);
-	expect(plugin.transformInclude("/site/src/views/Chart.torp?client")).toBe(true);
+	expect(shouldTransform("/site/src/views/Chart.torp?raw")).toBe(false);
+	expect(shouldTransform("/site/src/views/Chart.torp?url")).toBe(false);
+	expect(shouldTransform("/site/src/views/Chart.torp")).toBe(true);
+	expect(shouldTransform("/site/src/views/Chart.torp?client")).toBe(true);
 });

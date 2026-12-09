@@ -17,7 +17,7 @@
 	"dependencies": {
 		"@torpor/adapter-electron": "workspace:^",
 		"@torpor/build": "workspace:^",
-		"@torpor/unplugin": "workspace:^",
+		"@torpor/vite": "workspace:^",
 		"@torpor/view": "workspace:^"
 	},
 	"devDependencies": {

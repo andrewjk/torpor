@@ -403,7 +403,7 @@ test("on the server, its head reports the component's source path", async () => 
 	const serverChild = await loadChild("server");
 	const serverComponent = await importComponent(barePath, bareSource, "server");
 
-	// @torpor/unplugin tags server components with their source path
+	// @torpor/vite tags server components with their source path
 	const tagged = (...args: any[]) => serverChild(...args);
 	(tagged as any)[Symbol.for("torp.source")] = "src/LazyChild.torp";
 	const { head } = await serverComponent({

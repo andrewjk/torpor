@@ -9,12 +9,12 @@ npm install --save-dev @torpor/testing vitest jsdom
 
 ## Setup
 
-Compile `.torp` files with [@torpor/unplugin](../unplugin) in a DOM test
+Compile `.torp` files with [@torpor/vite](../vite) in a DOM test
 environment, and clean up after each test:
 
 ```ts
 // vite.config.ts (or vitest.config.ts)
-import torpor from "@torpor/unplugin/vite";
+import torpor from "@torpor/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -38,7 +38,7 @@ its own copy of Vitest, imported from `vite-plus/test`, so use the
 
 ```ts
 // vitest.config.ts
-import torpor from "@torpor/unplugin/vite";
+import torpor from "@torpor/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({

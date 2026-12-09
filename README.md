@@ -27,7 +27,8 @@ for simplicity and completeness.
 | [@torpor/build](./packages/build)                                    | The full-stack framework: routing, data, actions, endpoints    |
 | [@torpor/create-build](./packages/create-build)                      | A starter template (`npm init @torpor/build`)                  |
 | [@torpor/ui](./packages/ui)                                          | Accessible, unstyled components                                |
-| [@torpor/unplugin](./packages/unplugin)                              | Compiles `.torp` files for Vite, Rollup, webpack and others    |
+| [@torpor/vite](./packages/vite)                                      | Compiles `.torp` files with Vite (or Rollup)                   |
+| [@torpor/unplugin](./packages/unplugin)                              | Compiles `.torp` files for webpack, Rspack, esbuild and others |
 | [@torpor/adapter-node](./packages/adapters/adapter-node)             | Runs a site on Node                                            |
 | [@torpor/adapter-cloudflare](./packages/adapters/adapter-cloudflare) | Deploys a site to Cloudflare Pages                             |
 | [@torpor/adapter-electron](./packages/adapters/adapter-electron)     | Builds a site as an Electron desktop app                       |
@@ -100,11 +101,12 @@ npm run dev
 ```
 
 Otherwise, you can add Torpor's view layer directly to your project, with
-[@torpor/unplugin](./packages/unplugin) to compile `.torp` files:
+[@torpor/vite](./packages/vite) to compile `.torp` files (or
+[@torpor/unplugin](./packages/unplugin) for other bundlers):
 
 ```bash
 npm install @torpor/view
-npm install --save-dev @torpor/unplugin
+npm install --save-dev @torpor/vite
 ```
 
 ## Editor support

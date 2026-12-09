@@ -1,4 +1,4 @@
-import torpor from "@torpor/unplugin/vite";
+import torpor from "@torpor/vite";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
