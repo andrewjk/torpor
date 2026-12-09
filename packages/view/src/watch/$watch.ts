@@ -1,5 +1,4 @@
 import devContext from "../dev/devContext";
-import hmrState, { captureHmrState } from "../render/hmrState";
 import type ProxyData from "../types/ProxyData";
 import type WatchOptions from "../types/WatchOptions";
 import isWrappable from "./isWrappable";
@@ -56,6 +55,18 @@ const sharedHandler: ProxyHandler<Record<PropertyKey, any>> = {
 };
 
 /**
+ * Called with each object passed to `$watch`. Set by `t_hmr_wrap` to carry
+ * state over hot reloads; null otherwise, so that production bundles don't
+ * include the hot-reload code.
+ */
+let watchHook: ((object: object) => void) | null = null;
+
+/** Sets the hook that `$watch` calls with each object it's passed. */
+export function setWatchHook(hook: (object: object) => void): void {
+	watchHook = hook;
+}
+
+/**
  * Watches an object and runs effects when its properties are changed.
  *
  * Only plain objects, plain arrays, and exact Date/Map/Set/URL/
@@ -75,11 +86,8 @@ export default function $watch<T extends object>(object: T, options?: WatchOptio
 	// DEV: carry state over to a hot-reloaded component's new render (see
 	// render/hmr.ts). Only the component's own script's calls are recorded:
 	// nested values are wrapped with `watch` directly
-	const frame = hmrState.frame;
-	if (frame !== null && frame.open && object !== undefined && object !== null) {
-		if ((object as any)[proxyDataSymbol] === undefined) {
-			captureHmrState(frame, object);
-		}
+	if (watchHook !== null) {
+		watchHook(object);
 	}
 
 	return watch(object, options);

@@ -1,3 +1,5 @@
+import { proxyDataSymbol } from "../watch/symbols";
+
 /**
  * The state objects that one render of a hot-reloadable component created with
  * `$watch`, in call order, and those of the render it replaces, if any.
@@ -20,17 +22,30 @@ interface HmrState {
 	frame: HmrFrame | null;
 }
 
-const HMR_SYMBOL: unique symbol = Symbol.for("torp.Hmr");
+/**
+ * Gets the shared hot-reload state, which is only set while a hot-reloadable
+ * (dev) component renders. It's created on first use rather than when the
+ * module loads, so production bundles, which never call it, can drop it.
+ */
+export default function getHmrState(): HmrState {
+	return ((globalThis as any)[Symbol.for("torp.Hmr")] ??= {
+		frame: null,
+	} satisfies HmrState);
+}
 
 /**
- * Shared hot-reload state, which is only set while a hot-reloadable (dev)
- * component renders
+ * Records a state object created with `$watch`, if a hot-reloadable
+ * component's own script is running. Installed as `$watch`'s hook by
+ * `t_hmr_wrap`, so it's only called in dev builds.
  */
-const hmrState: HmrState = ((globalThis as any)[HMR_SYMBOL] ??= {
-	frame: null,
-} satisfies HmrState);
-
-export default hmrState;
+export function watchHmrState(object: object): void {
+	const frame = getHmrState().frame;
+	if (frame !== null && frame.open && object !== undefined && object !== null) {
+		if ((object as any)[proxyDataSymbol] === undefined) {
+			captureHmrState(frame, object);
+		}
+	}
+}
 
 /**
  * Records a state object that a component's script created with `$watch`,
