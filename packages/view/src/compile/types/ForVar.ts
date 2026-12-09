@@ -13,4 +13,14 @@ export default interface ForVar {
 	name: string;
 	path: string;
 	shadow: boolean;
+	/**
+	 * An `@const` name rather than a loop variable. It takes no `forVarMask`
+	 * bit (the row reconciler only changes loop vars); its readers bind it by
+	 * running its `declaration`, so they track what it reads
+	 */
+	constant?: boolean;
+	/** An `@const`'s declaration statement (`const [a, b] = expr;`). */
+	declaration?: string;
+	/** The names an `@const`'s declaration declares. */
+	declares?: string[];
 }

@@ -4,7 +4,7 @@ import nextVarName from "../utils/nextVarName";
 import type BuildStatus from "./BuildStatus";
 import addMappedText from "./addMappedText";
 import buildAddFragment from "./buildAddFragment";
-import { appendForVarBindings } from "./forVars";
+import { appendForVarBindings, controlHeaders } from "./forVars";
 
 // TODO: validate the @html control node's statement/children shape
 export default function buildHtmlNode(node: ControlNode, status: BuildStatus, b: Builder): void {
@@ -36,7 +36,7 @@ export default function buildHtmlNode(node: ControlNode, status: BuildStatus, b:
 	b.append(`let ${firstNodeVar}: ChildNode | null = null;`);
 	b.append(`let ${lastNodeVar}: ChildNode | null = null;`);
 	b.append(`t_run_control(t_region(), ${htmlAnchorName}, (t_before) => {`);
-	appendForVarBindings(b, status);
+	appendForVarBindings(b, status, undefined, controlHeaders(node));
 
 	// Read the html expression (for reactivity tracking)
 	b.append(`${node.statement};`);

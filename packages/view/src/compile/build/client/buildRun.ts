@@ -1,5 +1,5 @@
 import Builder from "../../utils/Builder";
-import forVarsReadIn from "../../utils/forVarsReadIn";
+import { forVarMaskFor } from "../../utils/forVarsReadIn";
 import type BuildStatus from "./BuildStatus";
 import addPopDevBoundary from "./addPopDevBoundary";
 import addPushDevBoundary from "./addPushDevBoundary";
@@ -13,8 +13,7 @@ export default function buildRun(
 ): void {
 	addPushDevBoundary("run", functionName, status, b);
 
-	let forVarMask =
-		status.forVars.length > 0 ? forVarsReadIn(functionBody, status.forVars) : undefined;
+	let forVarMask = forVarMaskFor(functionBody, status.forVars);
 	functionBody = forVarBindings(status, functionBody) + functionBody;
 	let trailing = "";
 	if (status.options.dev === true) {

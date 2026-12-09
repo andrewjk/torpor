@@ -53,6 +53,14 @@ export default function runEffect(effect: Effect): void {
 			(sources ??= []).push(sub.source);
 		}
 		effect.errorSources = sources;
+		// An error boundary rendering its try branch collects these too (see
+		// runTry), as a first run's error reaches it synchronously
+		if (sources !== null) {
+			const collected = (context.errorSources ??= []);
+			for (const source of sources) {
+				if (!collected.includes(source)) collected.push(source);
+			}
+		}
 		clearSources(effect);
 		throw err;
 	} finally {

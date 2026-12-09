@@ -5,9 +5,24 @@ import type RootNode from "../../types/nodes/RootNode";
 import Builder from "../../utils/Builder";
 import type BuildStatus from "./BuildStatus";
 import addMappedTextWithOffsets from "./addMappedTextWithOffsets";
+import { closeConstScope } from "./constScope";
 import { appendForVarBindings } from "./forVars";
 
 export default function buildAddFragment(
+	node: RootNode | ControlNode | ElementNode,
+	status: BuildStatus,
+	b: Builder,
+	parentName: string,
+	anchorName: string,
+): void {
+	try {
+		buildAddFragmentScope(node, status, b, parentName, anchorName);
+	} finally {
+		closeConstScope(node, status);
+	}
+}
+
+function buildAddFragmentScope(
 	node: RootNode | ControlNode | ElementNode,
 	status: BuildStatus,
 	b: Builder,

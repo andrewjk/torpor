@@ -1,6 +1,7 @@
 import type ForVar from "../types/ForVar";
 import type TemplateNode from "../types/nodes/TemplateNode";
 import containsIdentifier from "./containsIdentifier";
+import { declarationNames } from "./forLoopVarNames";
 import isComponentNode from "./isComponentNode";
 import isControlNode from "./isControlNode";
 import isElementNode from "./isElementNode";
@@ -31,10 +32,19 @@ export default function forVarsReadDirectlyIn(
 ): Set<string> {
 	const sources: string[] = [];
 	collectDirect(children, sources);
+	// An `@const` in the row declares its names in the row-create scope
+	// itself, so they must not be bound there as well (an enclosing name of
+	// the same name is shadowed by it)
+	const declared = new Set<string>();
+	for (const child of children) {
+		if (isControlNode(child) && child.operation === "@const") {
+			for (const name of declarationNames(child.statement)) declared.add(name);
+		}
+	}
 	const found = new Set<string>();
 	for (const forVar of forVars) {
 		// Written vars are substituted, never bound.
-		if (!forVar.shadow) continue;
+		if (!forVar.shadow || declared.has(forVar.name)) continue;
 		if (sources.some((source) => containsIdentifier(source, forVar.name))) {
 			found.add(forVar.name);
 		}

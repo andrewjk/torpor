@@ -235,7 +235,9 @@ export default function Component($props: { name: string }) {
 
 		<h2>&commat;const, @console and @debugger</h2>
 		<p>
-			The <code>&commat;const</code> keyword can be used to declare a constant value within markup, the
+			The <code>&commat;const</code> keyword can be used to declare a constant value within markup
+			(it's reactive: the markup that reads it is updated when the state it reads changes, as
+			it's computed again wherever it's read), the
 			<code>&commat;console</code> keyword can be used to log information within markup, and the
 			<code>&commat;debugger</code> keyword can be used to break code execution during markup rendering:
 		</p>

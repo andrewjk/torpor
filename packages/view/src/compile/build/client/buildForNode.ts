@@ -185,7 +185,8 @@ export default function buildForNode(node: ControlNode, status: BuildStatus, b: 
 	// (if any) occupy lower bit positions in `status.forVars`; this loop's
 	// vars start at `oldForVars.length`. Captured before the body is built so
 	// `forVarsReadIn` and `t_changed_mask` use the same index space.
-	const forVarBitBase = oldForVars.length;
+	// (`@const` names in scope take no bit.)
+	const forVarBitBase = oldForVars.filter((forVar) => !forVar.constant).length;
 	status.forVars = [
 		...oldForVars,
 		// singleVar stores the loop var directly as `data`, so the body

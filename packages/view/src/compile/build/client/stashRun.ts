@@ -1,6 +1,6 @@
 import type SourceSpan from "../../types/SourceSpan";
 import type Fragment from "../../types/nodes/Fragment";
-import forVarsReadIn from "../../utils/forVarsReadIn";
+import { forVarMaskFor } from "../../utils/forVarsReadIn";
 import type BuildStatus from "./BuildStatus";
 
 export default function stashRun(
@@ -12,7 +12,7 @@ export default function stashRun(
 	status: BuildStatus,
 ): void {
 	let functionBody = functionStart + value + functionEnd;
-	let forVarMask = status.forVars.length > 0 ? forVarsReadIn(value, status.forVars) : undefined;
+	let forVarMask = forVarMaskFor(value, status.forVars);
 	fragment.effects.push({
 		functionBody,
 		spans: [span],

@@ -11,7 +11,7 @@ import addPushDevBoundary from "./addPushDevBoundary";
 import buildAddFragment from "./buildAddFragment";
 import buildFragment from "./buildFragment";
 import buildNode from "./buildNode";
-import { appendForVarBindings } from "./forVars";
+import { appendForVarBindings, controlHeaders } from "./forVars";
 
 export default function buildTryNode(node: ControlNode, status: BuildStatus, b: Builder): void {
 	const anchorName = node.varName ?? "null";
@@ -35,7 +35,7 @@ export default function buildTryNode(node: ControlNode, status: BuildStatus, b: 
 	b.append(`
 		const ${regionName} = t_region(${status.options.dev === true ? `"try"` : ""});
 		${openControl(`t_run_try(${regionName}, ${anchorName}, `, status)}`);
-	appendForVarBindings(b, status);
+	appendForVarBindings(b, status, undefined, controlHeaders(node));
 
 	buildTryBranchBody(tryBranch, status, b, parentName);
 
@@ -53,7 +53,7 @@ export default function buildTryNode(node: ControlNode, status: BuildStatus, b: 
 		} else {
 			addMappedText("},", `(${catchParams}) => {`, "", catchBranch.span, status, b);
 		}
-		appendForVarBindings(b, status);
+		appendForVarBindings(b, status, undefined, controlHeaders(node));
 		buildTryBranchBody(catchBranch, status, b, parentName);
 		b.append(closeControl(status.options.dev === true ? `, "runTry"` : "", status, catchParams));
 	} else {

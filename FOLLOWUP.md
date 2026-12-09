@@ -334,16 +334,6 @@ default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
 
-### A destructured `path.split` lookup found nothing on the client
-
-Seen in another site while chasing a reused layout's dead
-bindings, 2026-12-08, and not reproduced since: in a .torp function,
-`const [, section, id] = path.split("/")` with `list.find((w) => w.id === id)`
-returned nothing on the client, where the same logic with plainer names
-worked. It may have been the same bug (fixed: a refilled layout slot was
-linked ahead of the layout's own blocks, which then died with the page), so
-check whether it still happens before digging in.
-
 ## adapter-static has no SPA fallback page
 
 `@torpor/adapter-static` fails the build (in strict mode) when a page isn't

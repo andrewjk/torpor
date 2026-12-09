@@ -44,6 +44,22 @@ export default function forLoopVarNames(statement: string): string[] {
 	return [...new Set(names)];
 }
 
+/**
+ * Extracts the declared names and the declarators from a declaration
+ * statement, like `@const`'s `const [, section, id] = path.split("/")` or
+ * `const a = 1, b = 2`. Each declarator is the source of one `pattern =
+ * value` pair.
+ */
+export function declarationNames(statement: string): string[] {
+	const source = maskComments(statement).trim().replace(/;$/, "");
+	const names: string[] = [];
+	for (const declarator of splitTopLevel(stripDeclarationKeyword(source), ",")) {
+		const eq = findTopLevel(declarator, (char) => char === "=");
+		collectBindings(eq === -1 ? declarator : declarator.slice(0, eq), names);
+	}
+	return [...new Set(names)];
+}
+
 /** Replaces comments with spaces, preserving length and string contents. */
 function maskComments(source: string): string {
 	let masked = "";
@@ -89,7 +105,10 @@ function findMatching(
 }
 
 /** Finds the first match of `predicate` outside nested delimiters and strings. */
-function findTopLevel(source: string, predicate: (char: string, index: number) => boolean): number {
+export function findTopLevel(
+	source: string,
+	predicate: (char: string, index: number) => boolean,
+): number {
 	let depth = 0;
 	for (let i = 0; i < source.length; i++) {
 		const skipped = skipStringOrComment(source, i);
@@ -145,7 +164,7 @@ function findLoopKeyword(source: string): number {
 }
 
 /** Splits at a separator that isn't inside strings or nested delimiters. */
-function splitTopLevel(source: string, separator: string): string[] {
+export function splitTopLevel(source: string, separator: string): string[] {
 	const parts: string[] = [];
 	let start = 0;
 	let depth = 0;

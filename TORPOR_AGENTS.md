@@ -560,6 +560,19 @@ Keyed list rendering. The `@key` value decides item identity for diffing.
 - Loop variables are the items themselves (use `@key = row.id` when items are
   objects).
 
+### `@const` — a value in markup
+
+```torp
+@const [, section, id] = $props.path.split("/")
+<p>{section}: {id}</p>
+```
+
+An `@const` is reactive: it's computed again wherever it's read (in each
+effect, handler or control condition that reads it), so what reads it updates
+when the state it reads changes, and an event handler sees its current value.
+Destructuring is supported. As each reader runs it, an expensive value read
+in several places is better as a `$cache` getter on `$watch`'d state.
+
 ### `@switch` / `@case` / `@default`
 
 ```torp
@@ -627,9 +640,10 @@ failed content:
 
 - A `@try` without a `catch` renders its content and lets errors bubble up to
   the nearest boundary.
-- If a tracked dependency is read _directly_ by the `@try` control (e.g. via a
-  `@const`), flipping it re-runs the try branch: if it now succeeds the
-  content renders again, otherwise the catch re-renders.
+- While the catch branch shows, a change to anything the failed attempt read
+  (the `@try` control's own reads, and those of the effect that threw, such
+  as an `@const` or a `{...}` interpolation) re-runs the try branch: if it now
+  succeeds the content renders again, otherwise the catch re-renders.
 
 ### `@error` — component-level error block
 

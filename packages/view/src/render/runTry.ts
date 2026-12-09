@@ -133,12 +133,23 @@ export default function runTry(
 			// First run, or the catch branch is showing and a dependency
 			// changed: (re-)attempt the try content
 			const snapshot = saveHydration();
+			// Collect the sources of nested effects that throw on their first
+			// run (see runEffect)
+			const outerErrorSources = context.errorSources;
+			context.errorSources = null;
 			try {
 				renderBranch(0, renderTry);
 				// The try attempt succeeded: stop holding routed signals (the
 				// attempt's own reads now drive future re-runs)
 				boundary.heldSignals = null;
+				context.errorSources = outerErrorSources;
 			} catch (err) {
+				// Hold what the effects that threw read (an `@const`, a text
+				// interpolation), as the boundary didn't read it itself: any
+				// of it changing re-attempts the try branch
+				const failedSources = context.errorSources ?? null;
+				context.errorSources = outerErrorSources;
+				boundary.heldSignals = failedSources;
 				// The failed attempt left its branch region active/stale and
 				// may have advanced the hydration cursor. Restore the control
 				// region and rewind the cursor before rendering the catch

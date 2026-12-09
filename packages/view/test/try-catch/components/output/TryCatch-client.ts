@@ -45,6 +45,7 @@ export default function TryCatch(
 		const t_p_1 = t_root_1 as HTMLElement;
 		const t_text_1 = t_child(t_p_1);
 		$run(() => {
+			const value = maybeThrow();
 			t_text_1.textContent = `Value: ${t_fmt(value)}`;
 		});
 		t_add_element(t_p_1, t_fragment_0, t_before);

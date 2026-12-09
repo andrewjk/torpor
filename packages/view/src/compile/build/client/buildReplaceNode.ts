@@ -6,7 +6,7 @@ import type BuildStatus from "./BuildStatus";
 import buildAddFragment from "./buildAddFragment";
 import buildFragment from "./buildFragment";
 import buildNode from "./buildNode";
-import { appendForVarBindings } from "./forVars";
+import { appendForVarBindings, controlHeaders } from "./forVars";
 
 // TODO: validate the @replace control node's statement/children shape
 export default function buildReplaceNode(node: ControlNode, status: BuildStatus, b: Builder): void {
@@ -31,7 +31,7 @@ export default function buildReplaceNode(node: ControlNode, status: BuildStatus,
 	let ${replaceKeyName}: unknown;
 	let ${replaceIndexName} = -1;
 	${openControl(`t_run_control(${replaceRegionName}, ${replaceAnchorName}, `, status, "t_before")}`);
-	appendForVarBindings(b, status);
+	appendForVarBindings(b, status, undefined, controlHeaders(node));
 
 	buildReplaceBranch(
 		node,

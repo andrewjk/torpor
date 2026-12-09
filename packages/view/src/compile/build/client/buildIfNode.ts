@@ -10,7 +10,7 @@ import addPushDevBoundary from "./addPushDevBoundary";
 import buildAddFragment from "./buildAddFragment";
 import buildFragment from "./buildFragment";
 import buildNode from "./buildNode";
-import { appendForVarBindings } from "./forVars";
+import { appendForVarBindings, controlHeaders } from "./forVars";
 
 export default function buildIfNode(node: ControlNode, status: BuildStatus, b: Builder): void {
 	const anchorName = node.varName ?? "null";
@@ -49,7 +49,7 @@ export default function buildIfNode(node: ControlNode, status: BuildStatus, b: B
 		${openControl(`t_run_control(${regionName}, ${anchorName}, `, status)}`);
 	// Shadow-bind enclosing loop vars so the branch conditions and any code
 	// emitted directly in this callback resolve lexically.
-	appendForVarBindings(b, status);
+	appendForVarBindings(b, status, undefined, controlHeaders(node));
 
 	let index = 0;
 	for (let branch of branches) {

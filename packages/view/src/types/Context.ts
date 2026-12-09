@@ -27,6 +27,15 @@ export default interface Context {
 	extent: number;
 
 	/**
+	 * The source signals of the effects that threw while an error boundary's
+	 * try branch rendered (an effect's first run throws synchronously, through
+	 * each enclosing effect), so the boundary can hold them for recovery: a
+	 * read in a nested effect (an `@const`, a text interpolation) isn't
+	 * tracked by the boundary itself. `runTry` resets and collects it.
+	 */
+	errorSources?: (ProxySignal | Computed)[] | null;
+
+	/**
 	 * The batch number. If 0, the batch will be flushed at the end of the operation.
 	 */
 	batch: number;

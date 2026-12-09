@@ -9,6 +9,7 @@ const context: Context =
 		activeTarget: null,
 		previousEffect: null,
 		extent: 0,
+		errorSources: null,
 		batch: 0,
 		registerComputed: null,
 

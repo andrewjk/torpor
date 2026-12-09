@@ -14,6 +14,7 @@ import { NON_RENDERING_OPERATIONS } from "../../utils/nonRenderingOperations";
 import trimQuotes from "../../utils/trimQuotes";
 import nextVarName from "../utils/nextVarName";
 import type BuildStatus from "./BuildStatus";
+import { openConstScope } from "./constScope";
 import buildNode from "./buildNode";
 
 interface VariablePath {
@@ -26,6 +27,20 @@ interface VariablePath {
  * Builds the variables and code in a fragment
  */
 export default function buildFragment(
+	node: RootNode | ControlNode | ElementNode,
+	status: BuildStatus,
+	b: Builder,
+	parentName: string,
+	anchorName: string,
+): void {
+	// An `@const` in this block adds its names to `status.forVars` for the
+	// rest of the block (and the blocks nested in it). The block ends after
+	// its effects are emitted, in `buildAddFragment`, which restores them
+	openConstScope(node, status);
+	buildFragmentScope(node, status, b, parentName, anchorName);
+}
+
+function buildFragmentScope(
 	node: RootNode | ControlNode | ElementNode,
 	status: BuildStatus,
 	b: Builder,

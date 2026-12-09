@@ -1,3 +1,4 @@
+import type ControlNode from "../../types/nodes/ControlNode";
 import Builder from "../../utils/Builder";
 import { skipStringOrComment } from "../../utils/codeScanner";
 import containsIdentifier from "../../utils/containsIdentifier";
@@ -19,14 +20,45 @@ import type BuildStatus from "./BuildStatus";
  * live and tracked (in the proxy path, reading `<dataPath>` subscribes the
  * effect to the loop variable's signal).
  */
-export default function forVarBindings(status: BuildStatus, source?: string): string {
+export default function forVarBindings(
+	status: BuildStatus,
+	source?: string,
+	headers?: string,
+): string {
 	// When the caller knows the code that will run in the scope (e.g. a stashed
 	// effect body), only bind the variables that code actually reads —
 	// otherwise every scope would read every enclosing loop var.
-	return collectBindings(
-		status,
-		(forVar) => source === undefined || containsIdentifier(source, forVar.name),
+	//
+	// An `@const` name is only bound where it's read, as binding it re-runs
+	// it: a control callback (no `source`) binds the ones its `headers` (the
+	// `@if`/`@switch`/... statements) read, and the rest of its code reads the
+	// enclosing block's declaration
+	return collectBindings(status, (forVar) =>
+		forVar.constant
+			? containsIdentifier(source ?? headers ?? "", forVar.name)
+			: source === undefined || containsIdentifier(source, forVar.name),
 	);
+}
+
+/**
+ * The code a control callback runs directly, for `appendForVarBindings`'s
+ * `headers`: the statements of a control node and its branches (`@if (a)`,
+ * `@else if (b)`, `case 1`, ...), and the branches' own `@const`s, which
+ * are declared in the callback.
+ */
+export function controlHeaders(node: ControlNode): string {
+	const headers = [node.statement];
+	for (const child of node.children) {
+		if (child.type !== "control") continue;
+		const branch = child as ControlNode;
+		headers.push(branch.statement);
+		for (const grandchild of branch.children) {
+			if (grandchild.type === "control" && (grandchild as ControlNode).operation === "@const") {
+				headers.push((grandchild as ControlNode).statement);
+			}
+		}
+	}
+	return headers.join("\n");
 }
 
 /**
@@ -46,6 +78,10 @@ function collectBindings(
 	// variables are in scope with their real types
 	if (status.options.check === true) return "";
 	const bound = new Set<string>();
+	const declared = new Set<string>();
+	// The declarations of the `@const`s bound so far, whose own reads must be
+	// bound too (an `@const` reading a loop variable or an earlier `@const`)
+	let needed = "";
 	let result = "";
 	// Iterate from the innermost loop outward, and emit each name at most once:
 	// a nested loop that reuses an enclosing loop variable's name would
@@ -53,9 +89,23 @@ function collectBindings(
 	// innermost binding wins, matching lexical shadowing.
 	for (let i = status.forVars.length - 1; i >= 0; i--) {
 		const forVar = status.forVars[i];
-		if (!forVar.shadow || bound.has(forVar.name) || !include(forVar)) continue;
-		bound.add(forVar.name);
-		result = `const ${forVar.name} = ${forVar.path};\n` + result;
+		if (!forVar.shadow || bound.has(forVar.name)) continue;
+		if (!include(forVar) && !(needed !== "" && containsIdentifier(needed, forVar.name))) {
+			continue;
+		}
+		if (forVar.declaration !== undefined) {
+			// An `@const` is re-run where it's read, so the reader tracks
+			// what it reads, and always sees its latest value
+			for (const name of forVar.declares ?? [forVar.name]) bound.add(name);
+			if (!declared.has(forVar.declaration)) {
+				declared.add(forVar.declaration);
+				result = `${forVar.declaration}\n` + result;
+				needed += "\n" + forVar.declaration;
+			}
+		} else {
+			bound.add(forVar.name);
+			result = `const ${forVar.name} = ${forVar.path};\n` + result;
+		}
 	}
 	return result;
 }
@@ -64,8 +114,13 @@ function collectBindings(
  * Appends the shadow bindings for `status` to the builder, if there are any.
  * (A bare `b.append("")` would still emit a blank line.)
  */
-export function appendForVarBindings(b: Builder, status: BuildStatus, source?: string): void {
-	const bindings = forVarBindings(status, source);
+export function appendForVarBindings(
+	b: Builder,
+	status: BuildStatus,
+	source?: string,
+	headers?: string,
+): void {
+	const bindings = forVarBindings(status, source, headers);
 	if (bindings !== "") {
 		b.append(bindings);
 	}

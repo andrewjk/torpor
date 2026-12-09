@@ -21,11 +21,31 @@ import containsIdentifier from "./containsIdentifier";
  * negative would drop a needed update.
  */
 export default function forVarsReadIn(expr: string, forVars: ForVar[]): number {
+	// `@const` names take no bit, so bit N is the Nth loop variable
+	const bits: number[] = [];
+	let bit = 0;
+	for (const forVar of forVars) {
+		bits.push(forVar.constant ? -1 : bit++);
+	}
+	// Walk from the innermost outward, so an `@const` read by `expr` adds
+	// what its declaration reads (e.g. the row's loop variable)
 	let mask = 0;
-	for (let i = 0; i < forVars.length; i++) {
-		if (containsIdentifier(expr, forVars[i].name)) {
-			mask |= 1 << i;
+	for (let i = forVars.length - 1; i >= 0; i--) {
+		const forVar = forVars[i];
+		if (!containsIdentifier(expr, forVar.name)) continue;
+		if (forVar.declaration !== undefined) {
+			expr += "\n" + forVar.declaration;
+		} else if (bits[i] !== -1) {
+			mask |= 1 << bits[i];
 		}
 	}
 	return mask;
+}
+
+/**
+ * The `forVarMask` for an effect running `expr`, or undefined outside a
+ * `@for` body (where there are no loop variables, only `@const` names).
+ */
+export function forVarMaskFor(expr: string, forVars: ForVar[]): number | undefined {
+	return forVars.some((forVar) => !forVar.constant) ? forVarsReadIn(expr, forVars) : undefined;
 }
