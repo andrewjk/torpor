@@ -2,6 +2,11 @@ import ServerEvent from "../ServerEvent";
 
 type MiddlewareFunction = {
 	/**
+	 * Middleware to run before this one, unless they've already run for the
+	 * request (see `requires` in `defineMiddleware`)
+	 */
+	requires?: readonly MiddlewareFunction[];
+	/**
 	 * Called before the route handler. Middleware are run in the order they
 	 * were added. Return a Response to short-circuit the request; the
 	 * remaining middleware and the route handler are then skipped.

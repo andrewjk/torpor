@@ -53,6 +53,28 @@ expectType<
 	>
 >();
 
+// --- Middleware that builds on other middleware ---
+
+const session = defineMiddleware({ requires: [db] }, (ev) => {
+	// What the required middleware added is typed
+	expectType<Equals<typeof ev.appData.db, Database>>();
+	return { sessionCount: ev.appData.db.query("select") };
+});
+const audit = defineMiddleware({ requires: [session, auth] }, (ev) => {
+	expectType<Equals<typeof ev.appData.sessionCount, number>>();
+	expectType<Equals<typeof ev.appData.user, User>>();
+});
+// A route that uses it gets what it and its requirements add
+const audited = {
+	middleware: [audit],
+	get: async (event) => {
+		expectType<Equals<typeof event.appData.db, Database>>();
+		expectType<Equals<typeof event.appData.user, User>>();
+		return ok({ count: event.appData.sessionCount });
+	},
+} satisfies ServerEndPoint<"/api/audited", {}, [typeof audit]>;
+void audited;
+
 // --- Endpoints ---
 
 const me = {

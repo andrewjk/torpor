@@ -1,5 +1,6 @@
 import { CLIENT_CONTEXT_HEADER, SERVER_CONTEXT_HEADER } from "../dataRequest.ts";
 import badRequest from "../response/badRequest.ts";
+import type { AppDataOf } from "../types/AppData";
 import type { StandardSchemaV1 } from "../types/StandardSchema";
 import validate from "../validation/validate.ts";
 import ValidationError from "../validation/ValidationError.ts";
@@ -83,11 +84,24 @@ type ClientOutput<Schema> = Schema extends StandardSchemaV1
 	? StandardSchemaV1.InferOutput<Schema> | undefined
 	: undefined;
 
+/** A server event whose `appData` has what a list of typed middleware added. */
+export type MiddlewareEvent<Requires extends readonly unknown[]> = ServerEvent & {
+	appData: AppDataOf<MiddlewareContext<Requires>>;
+};
+
 /** Options for `defineMiddleware`. */
 export type MiddlewareOptions<
 	Schema extends StandardSchemaV1 | undefined = undefined,
 	ToClient extends object = {},
+	Requires extends readonly TypedMiddleware<any, any, any>[] = [],
 > = {
+	/**
+	 * Middleware this one builds on, e.g. an auth middleware that reads the
+	 * database handle a db middleware adds. They run before it, unless they
+	 * have already run for the request, and what they add to `appData` is
+	 * typed in its `enter`, and for the routes that use it.
+	 */
+	requires?: Requires;
 	/**
 	 * A schema for the values the middleware reads from the client, which
 	 * client middleware and calls send with each call (see `clientMiddleware`
@@ -130,9 +144,18 @@ export type MiddlewareOptions<
  * middleware in its type must list it first in its `middleware`, in the same
  * order.
  *
- * With options as its first argument, it can also read values that the
+ * With options as its first argument, it can build on other middleware
+ * (`requires`, whose additions its `enter` can read), read values that the
  * client sends with each call (a `fromClient` schema, passed to `enter` as its
- * second argument), and send values back (a `toClient` function).
+ * second argument), and send values back (a `toClient` function):
+ *
+ * ```ts
+ * export const db = defineMiddleware(() => ({ db: connect() }));
+ * export const auth = defineMiddleware({ requires: [db] }, async (ev) => {
+ * 	const user = await findUser(ev.appData.db, ev.cookies.get("session"));
+ * 	return user ? { user } : seeOther("/login");
+ * });
+ * ```
  *
  * @param enter Runs before the route's handler: returns what it adds, or a Response
  * @param exit Runs after the route's handler, as a middleware's `exit` does
@@ -147,13 +170,23 @@ export default function defineMiddleware<
 	Result extends object | Response | void | undefined | null,
 	Schema extends StandardSchemaV1 | undefined = undefined,
 	ToClient extends object = {},
+	const Requires extends readonly TypedMiddleware<any, any, any>[] = [],
 >(
-	options: MiddlewareOptions<Schema, ToClient>,
-	enter: (ev: ServerEvent, fromClient: ClientOutput<Schema>) => Result | Promise<Result>,
+	options: MiddlewareOptions<Schema, ToClient, Requires>,
+	enter: (
+		ev: MiddlewareEvent<Requires>,
+		fromClient: ClientOutput<Schema>,
+	) => Result | Promise<Result>,
 	exit?: MiddlewareFunction["exit"],
-): TypedMiddleware<AddedContext<Result>, ClientInput<Schema>, ToClient>;
+): TypedMiddleware<
+	MiddlewareContext<Requires> & AddedContext<Result>,
+	MiddlewareFromClient<Requires> & ClientInput<Schema>,
+	MiddlewareToClient<Requires> & ToClient
+>;
 export default function defineMiddleware(
-	first: MiddlewareOptions<StandardSchemaV1 | undefined, object> | ((ev: ServerEvent) => unknown),
+	first:
+		| MiddlewareOptions<StandardSchemaV1 | undefined, object, readonly TypedMiddleware<any>[]>
+		| ((ev: ServerEvent) => unknown),
 	second?: ((ev: ServerEvent, fromClient: unknown) => unknown) | MiddlewareFunction["exit"],
 	third?: MiddlewareFunction["exit"],
 ): TypedMiddleware<any, any, any> {
@@ -165,6 +198,7 @@ export default function defineMiddleware(
 	const exit = typeof first === "function" ? (second as MiddlewareFunction["exit"]) : third;
 	const toClient = options?.toClient;
 	return {
+		requires: options?.requires,
 		enter: async (ev) => {
 			let fromClient: unknown;
 			if (options?.fromClient) {

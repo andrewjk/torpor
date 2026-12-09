@@ -137,6 +137,26 @@ export default {
 			is listed, so a handler can't read a value that nothing added.
 		</p>
 
+		<p>
+			Middleware can build on other middleware: list what it needs in
+			<code>requires</code>, and its function can read what they add. They run
+			before it, unless they've already run for the request (as global
+			middleware, say), and a route that uses it sees what they add too:
+		</p>
+		<CodePreview
+			code={`
+export const db = defineMiddleware(() => ({ db: connect() }));
+
+export const auth = defineMiddleware({ requires: [db] }, async (ev) => {
+	const user = await findUser(ev.appData.db, ev.cookies.get("session"));
+	if (!user) return seeOther("/login");
+	return { user };
+});
+
+// A route listing [auth] gets both event.appData.db and event.appData.user
+`}
+		/>
+
 		<h2>Client middleware</h2>
 		<p>
 			Client middleware runs in the browser around each call to the server:

@@ -1,4 +1,5 @@
 import type ServerEvent from "./ServerEvent";
+import withRequirements from "./withRequirements";
 
 /**
  * One entry in a hook list: middleware (`MiddlewareFunction`) and server hooks
@@ -49,12 +50,20 @@ export default async function runHooks(
 		onError?: (ev: ServerEvent, error: unknown) => Promise<Response | undefined>;
 	},
 ): Promise<{ response: Response | undefined; error: unknown }> {
-	const flat = phases.flatMap((phase) => phase.hooks.map((hook) => ({ hook, arg: phase.arg })));
+	const ev = options?.event;
+	// Middleware phases (whose argument is the event) run what each
+	// middleware requires before it
+	let flat: { hook: Hook; arg: any }[] = [];
 	let entered = 0;
 	let response: Response | undefined = undefined;
 	let error: unknown = undefined;
-	const ev = options?.event;
 	try {
+		flat = phases.flatMap((phase) =>
+			(ev && phase.arg === ev ? withRequirements(ev, phase.hooks) : phase.hooks).map((hook) => ({
+				hook,
+				arg: phase.arg,
+			})),
+		);
 		for (; entered < flat.length && !response; entered++) {
 			// A hook returns a Response to short-circuit the request
 			const result = await flat[entered].hook.enter?.(flat[entered].arg);

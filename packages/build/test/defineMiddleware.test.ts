@@ -69,3 +69,73 @@ test("a route's handlers read what its typed middleware added", async () => {
 	expect(signedOut.status).toBe(303);
 	expect(signedOut.headers.get("Location")).toBe("/login");
 });
+
+function routeLoad(endPoint: object, global: any[] = []) {
+	const routes: ManifestRoute[] = [
+		{
+			path: "/api",
+			type: SERVER_ROUTE,
+			endPoint: () => Promise.resolve({ default: endPoint }),
+			subFolder: undefined,
+		},
+	];
+	return createServerLoad(new Router().addPages(routes), "", global);
+}
+
+test("required middleware runs first, once, and its exit runs after", async () => {
+	const log: string[] = [];
+	const db = defineMiddleware(
+		() => {
+			log.push("db");
+			return { db: { name: "main" } };
+		},
+		() => void log.push("db exit"),
+	);
+	const auth = defineMiddleware({ requires: [db] }, (ev) => {
+		log.push(`auth reads ${ev.appData.db.name}`);
+		return { user: "Ann" };
+	});
+	const audit = defineMiddleware({ requires: [db, auth] }, (ev) => {
+		log.push(`audit ${ev.appData.user}`);
+	});
+	const load = routeLoad({
+		middleware: [auth, audit],
+		get: async (event: any) => {
+			log.push("get");
+			return ok(event.appData.user);
+		},
+	});
+
+	expect(await (await load(event("/api"))).text()).toBe("Ann");
+	expect(log).toEqual(["db", "auth reads main", "audit Ann", "get", "db exit"]);
+});
+
+test("required middleware that already ran for the request isn't run again", async () => {
+	let runs = 0;
+	const db = defineMiddleware(() => ({ db: ++runs }));
+	const auth = defineMiddleware({ requires: [db] }, (ev) => ({ user: `user of ${ev.appData.db}` }));
+	const load = routeLoad(
+		{ middleware: [auth], get: async (event: any) => ok(event.appData.user) },
+		[db],
+	);
+	expect(await (await load(event("/api"))).text()).toBe("user of 1");
+	expect(runs).toBe(1);
+});
+
+test("a short-circuit in required middleware skips the rest", async () => {
+	const guard = defineMiddleware(() => seeOther("/login"));
+	const after = vi.fn();
+	const page = defineMiddleware({ requires: [guard] }, after);
+	const response = await routeLoad({ middleware: [page], get: async () => ok("1") })(event("/api"));
+	expect(response.status).toBe(303);
+	expect(after).not.toHaveBeenCalled();
+});
+
+test("middleware can't require each other in a loop", async () => {
+	const a: any = { enter: () => {} };
+	const b: any = { enter: () => {}, requires: [a] };
+	a.requires = [b];
+	await expect(
+		routeLoad({ middleware: [a], get: async () => ok("1") })(event("/api")),
+	).rejects.toThrow("in a loop");
+});
