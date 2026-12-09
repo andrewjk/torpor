@@ -1,0 +1,264 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function ServicesPage() {
+	@head {
+		<title>Services | Build | Torpor</title>
+	}
+
+	@render {
+		<h1>Services</h1>
+		<p>
+			Server code can store files, keep key-value entries, send mail and query a
+			SQL database through <code>&commat;torpor/build/services</code>:
+		</p>
+		<CodePreview
+			code={`
+import { db, kv, mail, storage } from "@torpor/build/services";
+
+await storage.put(\`avatars/\${user.id}.png\`, file, { contentType: "image/png" });
+await kv.set(\`visits:\${user.id}\`, visits + 1, { ttl: 3600 });
+const posts = await db.sql<Post>\`select * from posts where author = \${user.id}\`;
+await mail.send({ to: user.email, subject: "Welcome", text: "Thanks for signing up!" });
+`}
+		/>
+		<p>
+			Each service uses a <em>driver</em>. Where a site runs (Node, Cloudflare)
+			is up to its deploy adapter, and what each service talks to is up to its
+			driver, so a Node site can keep its files in S3 and its database in
+			Postgres. Services are server-only: they work in load functions, actions,
+			<code>+server.ts</code> endpoints and hooks, and the build fails if client
+			code imports them.
+		</p>
+
+		<h2>Drivers</h2>
+		<p>
+			Set the drivers in your config file. Each comes from a
+			<code>&commat;torpor/driver-*</code> package:
+		</p>
+		<CodePreview
+			code={`
+// site.config.ts
+import { node } from "@torpor/adapter-node";
+import { Site } from "@torpor/build";
+import { postgres } from "@torpor/driver-postgres";
+import { resend } from "@torpor/driver-resend";
+import { s3 } from "@torpor/driver-s3";
+
+const site = new Site();
+site.adapter = node;
+site.storage = s3({ bucket: "my-site-uploads", region: "ap-southeast-2" });
+site.mail = resend({ from: "My Site <hello@example.com>" });
+site.db = postgres(); // reads DATABASE_URL
+
+export default site;
+`}
+		/>
+		<table>
+			<thead>
+				<tr>
+					<th>Package</th>
+					<th>Drivers</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><code>&commat;torpor/driver-node</code></td>
+					<td>
+						<code>fsStorage(&#123; dir &#125;)</code> (files on disk) and
+						<code>sqlite(&#123; file &#125;)</code> (Node's built-in
+						<code>node:sqlite</code>)
+					</td>
+				</tr>
+				<tr>
+					<td><code>&commat;torpor/driver-cloudflare</code></td>
+					<td>
+						<code>r2()</code>, <code>cloudflareKv()</code>, <code>d1()</code> and
+						<code>cloudflareEmail()</code>, through bindings
+					</td>
+				</tr>
+				<tr>
+					<td><code>&commat;torpor/driver-s3</code></td>
+					<td>
+						<code>s3()</code>, for AWS S3 and S3-compatible stores (R2's S3 api,
+						MinIO, Backblaze B2...), with signed urls
+					</td>
+				</tr>
+				<tr>
+					<td><code>&commat;torpor/driver-postgres</code></td>
+					<td><code>postgres()</code>, for RDS, Supabase, Neon and other Postgres</td>
+				</tr>
+				<tr>
+					<td><code>&commat;torpor/driver-resend</code></td>
+					<td><code>resend()</code>, for mail</td>
+				</tr>
+				<tr>
+					<td><code>&commat;torpor/build/services</code></td>
+					<td>
+						<code>memoryStorage()</code>, <code>memoryKv()</code>,
+						<code>logMail()</code> (prints messages) and <code>fakeMail()</code>
+						(keeps them, for tests)
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<p>
+			Drivers read their keys from the environment when they're first used, so
+			<code>s3()</code> reads <code>AWS_ACCESS_KEY_ID</code> etc,
+			<code>resend()</code> reads <code>RESEND_API_KEY</code> and
+			<code>postgres()</code> reads <code>DATABASE_URL</code> unless they're
+			passed in.
+		</p>
+
+		<h2>Defaults</h2>
+		<p>
+			A service the site doesn't set uses its deploy adapter's driver, and
+			nothing is created until it's used:
+		</p>
+		<table>
+			<thead>
+				<tr>
+					<th>Service</th>
+					<th>Node</th>
+					<th>Cloudflare</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>storage</td>
+					<td>Files in <code>storage/</code></td>
+					<td>R2, bound as <code>BUCKET</code></td>
+				</tr>
+				<tr>
+					<td>kv</td>
+					<td>Memory (not shared between processes)</td>
+					<td>Workers KV, bound as <code>KV</code></td>
+				</tr>
+				<tr>
+					<td>mail</td>
+					<td>Printed to the console, not sent</td>
+					<td>Email Service, bound as <code>EMAIL</code></td>
+				</tr>
+				<tr>
+					<td>db</td>
+					<td>SQLite in <code>data.db</code></td>
+					<td>D1, bound as <code>DB</code></td>
+				</tr>
+			</tbody>
+		</table>
+		<p>
+			Cloudflare bindings are set up in <code>wrangler.toml</code>. To use other
+			names, set the driver with its binding, e.g.
+			<code>site.db = d1(&#123; binding: "MAIN_DB" &#125;)</code>.
+		</p>
+
+		<h2>Storage</h2>
+		<p>
+			<code>storage</code> keeps files by key. <code>get</code> returns the file
+			(with its <code>body</code> stream, <code>text()</code>,
+			<code>arrayBuffer()</code>, <code>contentType</code> and
+			<code>size</code>) or <code>undefined</code>; <code>list</code> returns a
+			page of keys and a <code>cursor</code> for the next one. To serve a file,
+			return <code>storage.response(key)</code> from an endpoint:
+		</p>
+		<CodePreview
+			code={`
+// src/routes/files/[...key]/+server.ts
+import type { ServerEndPoint } from "@torpor/build";
+import { storage } from "@torpor/build/services";
+
+export default {
+	get: ({ params }) => storage.response(params.key, { headers: { "Cache-Control": "max-age=3600" } }),
+} satisfies ServerEndPoint;
+`}
+		/>
+		<p>
+			With <code>s3()</code>, <code>storage.signedUrl(key, &#123; expiresIn, method &#125;)</code>
+			gives a url that works for a while without the app, e.g. for the browser
+			to upload straight to the bucket.
+		</p>
+
+		<h2>Key-value</h2>
+		<p>
+			<code>kv</code> stores JSON values by key, for <code>ttl</code> seconds if
+			given: <code>kv.get</code>, <code>kv.set</code> and
+			<code>kv.delete</code>.
+		</p>
+
+		<h2>Mail</h2>
+		<p>
+			<code>mail.send</code> takes <code>to</code>, <code>subject</code> and a
+			<code>text</code> or <code>html</code> body, and optionally
+			<code>from</code>, <code>cc</code>, <code>bcc</code> and
+			<code>replyTo</code>. The body can also be a component, rendered on the
+			server (use inline styles, as mail clients ignore stylesheets):
+		</p>
+		<CodePreview
+			code={`
+import { mail } from "@torpor/build/services";
+import Welcome from "../mail/Welcome.torp";
+
+await mail.send({ to: user.email, subject: "Welcome", component: Welcome, props: { user } });
+`}
+		/>
+
+		<h2>Database</h2>
+		<p>
+			<code>db.sql</code> runs a query and returns its rows. Values in the
+			template are bound as parameters, never put into the query's text, so
+			they can't change what it does. <code>db.transaction</code> runs queries
+			that succeed or fail together:
+		</p>
+		<CodePreview
+			code={`
+import { db } from "@torpor/build/services";
+
+await db.transaction(async (tx) => {
+	await tx.sql\`update accounts set balance = balance - \${amount} where id = \${from}\`;
+	await tx.sql\`update accounts set balance = balance + \${amount} where id = \${to}\`;
+});
+`}
+		/>
+		<p>
+			SQL differs between databases, so a query written for SQLite may not
+			work on Postgres. D1 can't run transactions like this; use the client's
+			<code>batch</code> instead. For an ORM or query builder, hand it the
+			driver's connection from <code>db.client()</code>: a
+			<code>node:sqlite</code> database, a D1 database, or a
+			<code>postgres</code> client:
+		</p>
+		<CodePreview
+			code={`
+import { db } from "@torpor/build/services";
+import { drizzle } from "drizzle-orm/d1";
+
+const orm = drizzle(db.client<D1Database>());
+`}
+		/>
+
+		<h2>Testing</h2>
+		<p>
+			<code>runTest</code> from <code>&commat;torpor/build/test</code> uses the
+			site's drivers, and in-memory ones for the services it doesn't set (with
+			mail that's never sent). Set <code>fakeMail()</code> to check what was
+			sent:
+		</p>
+		<CodePreview
+			code={`
+import { fakeMail, runTest } from "@torpor/build/test";
+
+const sent = fakeMail();
+site.mail = sent;
+await runTest(site, "/signup", signupEvent);
+expect(sent.sent[0].subject).toBe("Welcome");
+`}
+		/>
+
+		<h2>Writing a driver</h2>
+		<p>
+			A driver is an object with the service's methods &mdash;
+			<code>StorageDriver</code>, <code>KvDriver</code>, <code>MailDriver</code>
+			or <code>DbDriver</code> from <code>&commat;torpor/build/services</code>
+			&mdash; so another provider is a small function away.
+		</p>
+	}
+}

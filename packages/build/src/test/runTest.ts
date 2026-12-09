@@ -2,6 +2,9 @@ import path from "node:path";
 import ServerEvent from "../server/ServerEvent.ts";
 import Router from "../site/Router.ts";
 import Site from "../site/Site";
+import { fakeMail, memoryKv, memoryStorage } from "../services/memory";
+import { setDefaultDrivers, setDrivers } from "../services/registry";
+import type { Drivers } from "../services/types";
 import { createServerLoad } from "../site/serverHandlers.ts";
 
 /**
@@ -11,6 +14,8 @@ import { createServerLoad } from "../site/serverHandlers.ts";
  * @param ev An optional ServerEvent, which you can use to set test cookies and headers
  * @returns An HTTP response containing the requested data, HTML, or error status
  */
+let testDrivers: Drivers | undefined;
+
 export default async function runTest(
 	site: Site,
 	route: string,
@@ -21,6 +26,13 @@ export default async function runTest(
 		const req = new Request(`http://localhost${route}`);
 		ev = new ServerEvent(req);
 	}
+
+	// Use the site's drivers, with in-memory ones (and a mail driver that sends
+	// nothing) for the services it doesn't set, kept for the whole test run
+	setDrivers(site);
+	setDefaultDrivers(
+		(testDrivers ??= { storage: memoryStorage(), kv: memoryKv(), mail: fakeMail() }),
+	);
 
 	// Build the router from the Site object created by the user
 	const router = new Router();

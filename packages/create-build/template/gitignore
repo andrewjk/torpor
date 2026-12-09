@@ -11,6 +11,7 @@ dist/
 temp/
 .DS_Store
 *.db
+storage/
 .env*
 
 # Editor directories and files

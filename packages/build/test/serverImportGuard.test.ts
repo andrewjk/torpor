@@ -125,3 +125,30 @@ test("the guard only runs in the client environment", () => {
 	expect(apply({ name: "client" })).toBe(true);
 	expect(apply({ name: "ssr" })).toBe(false);
 });
+
+test("client code importing the services or a driver fails", async () => {
+	for (const source of [
+		"@torpor/build/services",
+		"@torpor/driver-s3",
+		"@torpor/driver-node/defaults",
+	]) {
+		const { errors } = await resolve(
+			source,
+			path.join(root, "src/routes/Posts.torp"),
+			path.join(root, "node_modules/x/index.mjs"),
+		);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toContain(`"${source}"`);
+		expect(errors[0]).toContain("server-only");
+	}
+});
+
+test("server code may import the services", async () => {
+	const { errors } = await resolve(
+		"@torpor/build/services",
+		path.join(root, "src/routes/posts/+page.server.ts"),
+		path.join(root, "node_modules/x/index.mjs"),
+		true,
+	);
+	expect(errors).toEqual([]);
+});

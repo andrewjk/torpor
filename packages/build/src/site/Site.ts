@@ -18,6 +18,7 @@ import type ServerEndPoint from "../types/ServerEndPoint";
 type AnyServerEndPoint = ServerEndPoint<any, any, any>;
 type AnyPageServerEndPoint = PageServerEndPoint<any, any, any, any>;
 import type Budgets from "../types/Budgets";
+import type { DbDriver, KvDriver, MailDriver, StorageDriver } from "../services/types";
 import type ServerHook from "../types/ServerHook";
 import {
 	ERROR_ROUTE,
@@ -197,6 +198,30 @@ export default class Site {
 	 * validate synchronously.
 	 */
 	env?: StandardSchemaV1<unknown, TorporEnv>;
+	/**
+	 * The file storage driver for `storage` from `@torpor/build/services`,
+	 * e.g. `s3({ ... })` from `@torpor/driver-s3`. Defaults to the deploy
+	 * adapter's (the filesystem on Node, R2 on Cloudflare).
+	 */
+	storage?: StorageDriver;
+	/**
+	 * The key-value driver for `kv` from `@torpor/build/services`. Defaults to
+	 * the deploy adapter's (memory on Node, Workers KV on Cloudflare).
+	 */
+	kv?: KvDriver;
+	/**
+	 * The mail driver for `mail` from `@torpor/build/services`, e.g.
+	 * `resend({ ... })` from `@torpor/driver-resend`. Defaults to the deploy
+	 * adapter's (printing messages on Node, Cloudflare's email service on
+	 * Cloudflare).
+	 */
+	mail?: MailDriver;
+	/**
+	 * The SQL database driver for `db` from `@torpor/build/services`, e.g.
+	 * `postgres({ url })` from `@torpor/driver-postgres`. Defaults to the
+	 * deploy adapter's (an SQLite file on Node, D1 on Cloudflare).
+	 */
+	db?: DbDriver<any>;
 	/**
 	 * Inline endpoints keyed by `"path:type"`. Populated by `addRoute` when
 	 * the user passes an inline endpoint object instead of a file path.

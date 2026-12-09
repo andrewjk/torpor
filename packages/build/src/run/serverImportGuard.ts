@@ -21,6 +21,13 @@ export default function serverImportGuard(site: Site): Plugin {
 		applyToEnvironment: (environment) => environment.name === "client",
 		async resolveId(source, importer, options) {
 			if (!importer || options?.ssr || source.startsWith("\0")) return null;
+			if (SERVER_ONLY_PACKAGES.test(source)) {
+				this.error(
+					`"${relative(site, importer.split("?")[0])}" imports "${source}", which is ` +
+						`server-only (it uses the site's storage, database and other services). Use it ` +
+						`in load functions, actions, +server endpoints and hooks instead.`,
+				);
+			}
 			const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
 			if (!resolved || resolved.external) return resolved;
 			const file = resolved.id.split("?")[0];
@@ -37,6 +44,9 @@ export default function serverImportGuard(site: Site): Plugin {
 		},
 	};
 }
+
+/** Packages that only work on the server: the services and their drivers. */
+const SERVER_ONLY_PACKAGES = /^@torpor\/(build\/services|driver-[^/]+)(\/|$)/;
 
 /** Whether a resolved module is a server-only file of the site's. */
 export function isServerOnlyFile(site: Site, file: string): boolean {

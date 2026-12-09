@@ -26,4 +26,12 @@ export default interface Adapter {
 	 * load the built server entry.
 	 */
 	serve: (server: Server, site: Site) => void | Promise<void>;
+	/**
+	 * A module whose default export is the adapter's default drivers (a
+	 * `Drivers` object), for the services a site doesn't set itself: an
+	 * absolute path or a package specifier the site can resolve. It's
+	 * imported into the server bundle on its own, so the adapter's build code
+	 * stays out of it.
+	 */
+	drivers?: string;
 }

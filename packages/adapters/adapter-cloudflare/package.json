@@ -23,7 +23,8 @@
 	"author": "",
 	"license": "ISC",
 	"dependencies": {
-		"@torpor/build": "workspace:^"
+		"@torpor/build": "workspace:^",
+		"@torpor/driver-cloudflare": "workspace:^"
 	},
 	"peerDependencies": {
 		"@cloudflare/vite-plugin": "^1.0.0",

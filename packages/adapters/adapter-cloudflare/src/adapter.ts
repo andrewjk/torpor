@@ -8,8 +8,16 @@ import { writeAssetHeaders } from "./assetHeaders";
 import { detectSourceMode, serverClassPath } from "./entryPaths";
 import cloudflareDev from "./cloudflareDev";
 import prepareTemplate from "./prepareTemplate";
+import { fileURLToPath } from "node:url";
 
 export default {
+	// R2, Workers KV, Email Service and D1 through their bindings, for the
+	// services the site doesn't set
+	// (A getter, as it's only for the build: the adapter can end up in the
+	// server bundle, which can't resolve the drivers package from there)
+	get drivers() {
+		return fileURLToPath(import.meta.resolve("@torpor/driver-cloudflare/defaults"));
+	},
 	postbuild,
 	dev: (site: Site) => cloudflareDev(site),
 	serve: (_server, site: Site) => {

@@ -1,8 +1,16 @@
 import { type Adapter } from "@torpor/build";
 import { Server } from "@torpor/build/server";
+import { fileURLToPath } from "node:url";
 import createNodeServer from "./createNodeServer";
 
 export default {
+	// Files on disk, memory key-value, printed mail and an SQLite file, for
+	// the services the site doesn't set
+	// (A getter, as it's only for the build: the adapter can end up in the
+	// server bundle, which can't resolve the drivers package from there)
+	get drivers() {
+		return fileURLToPath(import.meta.resolve("@torpor/driver-node/defaults"));
+	},
 	serve: (server: Server) => {
 		process.env.PROTOCOL ??= "http:";
 		process.env.HOST ??= "localhost";

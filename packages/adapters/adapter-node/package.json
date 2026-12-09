@@ -23,7 +23,8 @@
 	"author": "",
 	"license": "ISC",
 	"dependencies": {
-		"@torpor/build": "workspace:^"
+		"@torpor/build": "workspace:^",
+		"@torpor/driver-node": "workspace:^"
 	},
 	"devDependencies": {
 		"@typescript/native-preview": "7.0.0-dev.20260707.2",

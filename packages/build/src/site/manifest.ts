@@ -84,8 +84,15 @@ export default function manifest(
 				const hasEnv = !!site.env;
 				const hasMiddleware = site.middleware.length > 0;
 				const hasRuntimeSitemap = typeof site.sitemap === "object" && site.sitemap !== null;
+				const hasDrivers = !!(site.storage || site.kv || site.mail || site.db);
 				const configImport =
-					hasInline || hasPlugins || hasOpenApi || hasEnv || hasRuntimeSitemap || hasMiddleware
+					hasInline ||
+					hasPlugins ||
+					hasOpenApi ||
+					hasEnv ||
+					hasRuntimeSitemap ||
+					hasMiddleware ||
+					hasDrivers
 						? serverRequest && site.configFile
 							? `import __site from ${JSON.stringify(site.configFile)};`
 							: ""
@@ -98,6 +105,24 @@ export default function manifest(
 						? `import { setEnvSchema } from "@torpor/build/env";
 setEnvSchema(__site.env);`
 						: "";
+
+				// The site's service drivers (`site.storage` etc) and the deploy
+				// adapter's defaults are handed to @torpor/build/services at
+				// startup. The defaults come from their own module, so that the
+				// adapter's build code stays out of the server bundle
+				const driversGlue = serverRequest
+					? [
+							hasDrivers && site.configFile
+								? `import { setDrivers as __setDrivers } from "@torpor/build/services";
+__setDrivers(__site);`
+								: "",
+							site.adapter.drivers
+								? `import __adapterDrivers from ${JSON.stringify(site.adapter.drivers)};
+import { setDefaultDrivers as __setDefaultDrivers } from "@torpor/build/services";
+__setDefaultDrivers(__adapterDrivers);`
+								: "",
+						].join("\n")
+					: "";
 
 				// Site plugins are run when the server starts up (in dev and in
 				// production), so that routes they register are available at
@@ -148,6 +173,7 @@ async function __sitemapGet(event) {
 ${!serverRequest ? "const load = { default: { load: true } };" : ""}
 ${configImport}
 ${envGlue}
+${driversGlue}
 ${pluginLoop}
 ${openApiGlue}
 ${sitemapGlue}
