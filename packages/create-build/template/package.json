@@ -13,14 +13,14 @@
 	"author": "",
 	"license": "ISC",
 	"dependencies": {
-		"@torpor/adapter-node": "^1.1.31",
-		"@torpor/build": "^1.13.0",
+		"@torpor/adapter-node": "^1.1.32",
+		"@torpor/build": "^1.14.0",
 		"@torpor/vite": "^1.0.0",
-		"@torpor/view": "^1.10.0",
+		"@torpor/view": "^1.10.1",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^1.2.0"
 	},
 	"devDependencies": {
-		"@torpor/testing": "^1.0.0",
+		"@torpor/testing": "^1.0.1",
 		"@typescript/native-preview": "7.0.0-dev.20260707.2",
 		"jsdom": "^30.1.2",
 		"oxlint-tsgolint": "^7.0.2009",

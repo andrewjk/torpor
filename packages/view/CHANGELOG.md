@@ -1,5 +1,16 @@
 # @torpor/view
 
+## 1.10.1
+
+<sub>2026-12-09</sub>
+
+- _(patch)_ Fix: reject calls in shorthand attributes
+- _(patch)_ Fix: make @const reactive
+- _(patch)_ Fix: drop HMR code from production bundles
+- _(patch)_ Fix: drop exit transition code when unused
+- _(patch)_ Fix: publish without source maps or JSDoc in the JS, for smaller installs
+- _(patch)_ Fix: ship ESM only, dropping the CommonJS build (require() loads the ESM on Node 20.19+)
+
 ## 1.10.0
 
 <sub>2026-12-09</sub>

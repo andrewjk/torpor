@@ -1,5 +1,15 @@
 # @torpor/ui
 
+## 1.7.0
+
+<sub>2026-12-09</sub>
+
+- _(minor)_ Feat: Form shows its pending state ($slot.pending) and its server action's issues on its fields
+- _(minor)_ Feat: Form takes queries (from queryRef) whose results come back with its action's
+- _(minor)_ Feat: Form refills its data with what the user entered after a failed submit without JavaScript
+- _(patch)_ Fix: Input sets its type attribute (it rendered a broken getType() attribute)
+- _(patch)_ Fix: publish without source maps or JSDoc in the JS, for smaller installs
+
 ## 1.6.0
 
 <sub>2026-12-09</sub>

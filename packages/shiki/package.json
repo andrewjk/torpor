@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/shiki",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "A Shiki highlighter for displaying highlighted Torpor code",
 	"type": "module",
 	"exports": {

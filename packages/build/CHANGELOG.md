@@ -1,5 +1,19 @@
 # @torpor/build
 
+## 1.14.0
+
+<sub>2026-12-09</sub>
+
+- _(minor)_ Feat: remote() calls by route, typed, cached, batched and optimistic; makeApi is deprecated
+- _(minor)_ Feat: action and command responses carry the page's refreshed data and chosen queries
+- _(minor)_ Feat: $page.formAction names the action that produced $page.form
+- _(minor)_ Feat: typed appData (AppData, defineMiddleware), and client middleware with typed values both ways
+- _(minor)_ Feat: actionForms types forms' action names, fields and results, and action schemas type form()
+- _(minor)_ Feat: $page.formValues holds what the user entered after a failed submit without JavaScript
+- _(patch)_ Fix: update $page.url with the new page
+- _(patch)_ Fix: a form failing its action schema without JavaScript re-renders the page instead of showing JSON
+- _(patch)_ Fix: publish without source maps or JSDoc in the JS, for smaller installs
+
 ## 1.13.0
 
 <sub>2026-12-09</sub>

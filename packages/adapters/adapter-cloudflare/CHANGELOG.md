@@ -1,5 +1,11 @@
 # @torpor/adapter-cloudflare
 
+## 1.0.47
+
+<sub>2026-12-09</sub>
+
+- _(patch)_ Fix: publish without source maps or JSDoc in the JS, for smaller installs
+
 ## 1.0.46
 
 <sub>2026-12-09</sub>

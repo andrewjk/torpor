@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+<sub>2026-12-09</sub>
+
+- _(patch)_ Fix: publish without source maps or JSDoc in the JS, for smaller installs
+- _(patch)_ Fix: ship ESM only, dropping the CommonJS build (require() loads the ESM on Node 20.19+)
+
 ## 1.0.2
 
 <sub>2026-11-26</sub>

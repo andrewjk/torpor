@@ -1,5 +1,12 @@
 # @torpor/adapter-node
 
+## 1.1.32
+
+<sub>2026-12-09</sub>
+
+- _(patch)_ Fix: Response.json(), FormData, URLSearchParams and typed-array views send their bodies
+- _(patch)_ Fix: publish without source maps or JSDoc in the JS, for smaller installs
+
 ## 1.1.31
 
 <sub>2026-12-09</sub>
