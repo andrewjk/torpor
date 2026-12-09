@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { resolveAdapter } from "../src/site/defaultAdapter";
+import { adapterOf, resolveAdapter } from "../src/site/defaultAdapter";
 import Site from "../src/site/Site";
 import defaultAdapter from "../src/site/defaultAdapter";
 import type Adapter from "../src/types/Adapter";
@@ -75,4 +75,38 @@ test("the default adapter serves on the current runtime as a last resort", async
 	} finally {
 		delete (globalThis as any).Bun;
 	}
+});
+
+test("Vercel and Netlify builds select their adapters", async () => {
+	const vercel = await resolveAdapter({
+		env: { VERCEL: "1" },
+		load: loader([NODE_PKG, "@torpor/adapter-vercel", "@torpor/adapter-netlify"]),
+	});
+	expect(vercel.pkg).toBe("@torpor/adapter-vercel");
+	const netlify = await resolveAdapter({
+		env: { NETLIFY: "true" },
+		load: loader([NODE_PKG, "@torpor/adapter-vercel", "@torpor/adapter-netlify"]),
+	});
+	expect(netlify.pkg).toBe("@torpor/adapter-netlify");
+});
+
+test("an adapter package's adapter is its default or its one adapter export", () => {
+	const adapter = { serve: () => {} };
+	expect(adapterOf({ default: adapter })).toBe(adapter);
+	expect(adapterOf({ node: adapter, createNodeServer: () => {} })).toBe(adapter);
+	expect(adapterOf({ a: adapter, b: { serve: () => {} } })).toBeUndefined();
+	expect(adapterOf({ helper: () => {} })).toBeUndefined();
+});
+
+test("adapter packages are found where the site installed them", async () => {
+	// The demo site has adapter-node installed, which @torpor/build doesn't
+	const root = new URL("../../../examples/demo", import.meta.url).pathname;
+	const res = await resolveAdapter({ env: {}, root });
+	expect(res.pkg).toBe(NODE_PKG);
+	expect(typeof res.adapter?.serve).toBe("function");
+});
+
+test("a site with no adapter packages finds none", async () => {
+	const res = await resolveAdapter({ env: {}, root: "/" });
+	expect(res.adapter).toBeUndefined();
 });

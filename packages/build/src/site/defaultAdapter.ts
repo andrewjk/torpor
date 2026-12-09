@@ -15,23 +15,85 @@ const ADAPTER_PACKAGES = [
 	},
 	{
 		pkg: "@torpor/adapter-cloudflare",
-		// Set when building in a Cloudflare Pages environment. More markers
-		// can be added as adapters are (e.g. `VERCEL` for an adapter-vercel)
+		// Set when building in a Cloudflare Pages environment
 		platforms: ["CF_PAGES"],
+	},
+	{
+		pkg: "@torpor/adapter-vercel",
+		platforms: ["VERCEL"],
+	},
+	{
+		pkg: "@torpor/adapter-netlify",
+		platforms: ["NETLIFY"],
 	},
 ];
 
 /**
- * Loads an adapter package, returning undefined when it isn't installed.
- * The import deliberately uses a variable specifier so that bundlers never
- * try to resolve adapter packages from @torpor/build.
+ * Loads an adapter package installed for the site, returning undefined when
+ * it isn't. It's found from the site's root, as @torpor/build can't see the
+ * site's own dependencies (e.g. with pnpm), and imported by its file path, so
+ * that bundlers never try to resolve adapter packages from @torpor/build.
  */
-async function loadAdapterPackage(pkg: string): Promise<Adapter | undefined> {
+async function loadAdapterPackage(pkg: string, root: string): Promise<Adapter | undefined> {
+	const entry = findPackageEntry(pkg, root);
+	if (!entry) return undefined;
 	try {
-		return (await import(/* @vite-ignore */ pkg)).default;
+		const { pathToFileURL } = process.getBuiltinModule("node:url");
+		return adapterOf(await import(/* @vite-ignore */ pathToFileURL(entry).href));
 	} catch {
 		return undefined;
 	}
+}
+
+/** The ES module entry of a package in a `node_modules` at or above `root`. */
+function findPackageEntry(pkg: string, root: string): string | undefined {
+	const fs = process.getBuiltinModule("node:fs");
+	const path = process.getBuiltinModule("node:path");
+	for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+		const folder = path.join(dir, "node_modules", pkg);
+		const manifest = path.join(folder, "package.json");
+		if (fs.existsSync(manifest)) {
+			const json = JSON.parse(fs.readFileSync(manifest, "utf-8"));
+			const entry = exportEntry(json.exports) ?? json.module ?? json.main;
+			return typeof entry === "string" ? path.join(folder, entry) : undefined;
+		}
+		if (path.dirname(dir) === dir) return undefined;
+	}
+}
+
+/** The import entry for "." in a package's `exports`. */
+function exportEntry(exports: unknown): string | undefined {
+	if (typeof exports === "string") return exports;
+	if (!exports || typeof exports !== "object") return undefined;
+	const map = exports as Record<string, unknown>;
+	const root = "." in map ? map["."] : map;
+	if (typeof root === "string") return root;
+	if (!root || typeof root !== "object") return undefined;
+	const conditions = root as Record<string, unknown>;
+	for (const condition of ["import", "default"]) {
+		const value = conditions[condition];
+		const entry = typeof value === "string" ? value : exportEntry(value);
+		if (entry) return entry;
+	}
+	return undefined;
+}
+
+/**
+ * The adapter a package exports: its default export, or else its one named
+ * export that is an adapter (e.g. `node` from `@torpor/adapter-node`).
+ */
+export function adapterOf(mod: Record<string, unknown>): Adapter | undefined {
+	if (isAdapter(mod.default)) return mod.default;
+	const adapters = Object.values(mod).filter(isAdapter);
+	return adapters.length === 1 ? adapters[0] : undefined;
+}
+
+function isAdapter(value: unknown): value is Adapter {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as { serve?: unknown }).serve === "function"
+	);
 }
 
 export type AdapterResolution = {
@@ -46,7 +108,9 @@ export type AdapterResolution = {
 export type ResolveAdapterOptions = {
 	/** The environment to check for platform markers (defaults to process.env) */
 	env?: Record<string, string | undefined>;
-	/** Loads an adapter package by name (defaults to a dynamic import) */
+	/** The site's root, where its packages are installed (defaults to the cwd) */
+	root?: string;
+	/** Loads an adapter package by name (defaults to importing it from `root`) */
 	load?: (pkg: string) => Promise<Adapter | undefined>;
 };
 
@@ -64,7 +128,8 @@ export async function resolveAdapter(
 	options: ResolveAdapterOptions = {},
 ): Promise<AdapterResolution> {
 	const env = options.env ?? process.env;
-	const load = options.load ?? loadAdapterPackage;
+	const root = options.root ?? process.cwd();
+	const load = options.load ?? ((pkg: string) => loadAdapterPackage(pkg, root));
 
 	// Import each package at most once
 	const loaded = new Map<string, Adapter | undefined>();
@@ -130,11 +195,16 @@ function serveOnCurrentRuntime(server: Server): boolean {
 
 // The resolution is cached per process, and the "Using ..." message is only
 // logged once
-let cache: Promise<AdapterResolution> | undefined;
+const cache = new Map<string, Promise<AdapterResolution>>();
 let loggedPkg: string | undefined;
 
-function getCachedResolution(): Promise<AdapterResolution> {
-	return (cache ??= resolveAdapter());
+function getCachedResolution(root: string): Promise<AdapterResolution> {
+	let resolution = cache.get(root);
+	if (!resolution) {
+		resolution = resolveAdapter({ root });
+		cache.set(root, resolution);
+	}
+	return resolution;
 }
 
 function logAdapter(pkg: string, reason: string): void {
@@ -155,7 +225,7 @@ function logAdapter(pkg: string, reason: string): void {
  */
 const defaultAdapter: Adapter = {
 	async serve(server, site, runtime) {
-		const { adapter, pkg, reason } = await getCachedResolution();
+		const { adapter, pkg, reason } = await getCachedResolution(site.root);
 		if (adapter && pkg) {
 			logAdapter(pkg, reason);
 			await adapter.serve(server, site, runtime);
@@ -171,13 +241,13 @@ const defaultAdapter: Adapter = {
 		);
 	},
 	async prebuild(site) {
-		const { adapter, pkg, reason } = await getCachedResolution();
+		const { adapter, pkg, reason } = await getCachedResolution(site.root);
 		if (!adapter || !pkg) return;
 		logAdapter(pkg, reason);
 		await adapter.prebuild?.(site);
 	},
 	async postbuild(site, result) {
-		const { adapter, pkg, reason } = await getCachedResolution();
+		const { adapter, pkg, reason } = await getCachedResolution(site.root);
 		if (!adapter || !pkg) return;
 		logAdapter(pkg, reason);
 		await adapter.postbuild?.(site, result);

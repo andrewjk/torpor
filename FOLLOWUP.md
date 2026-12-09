@@ -379,3 +379,11 @@ runtime fields don't reach, or split runtime settings into their own file.
 - On Cloudflare the preview wrangler.toml gets cron triggers and queues, but
   a deploy's own wrangler config has to declare them too, with producer
   bindings named as the queue driver expects (`QUEUE_<NAME>` by default).
+
+## The default adapter has no default drivers
+
+`defaultAdapter` (packages/build/src/site/defaultAdapter.ts) resolves an
+installed adapter lazily, in `serve`, `prebuild` and `postbuild`, but has no
+`drivers`. So a site that doesn't set `site.adapter` gets no default service
+drivers, even when the adapter it resolves (node, cloudflare) has them; it
+would need to resolve the adapter before the server build reads `drivers`.
