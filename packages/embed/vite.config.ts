@@ -6,7 +6,6 @@ export default defineConfig({
 		{
 			...packOptions,
 			entry: ["src/index.ts", "src/artifact.ts", "src/app.ts"],
-			format: ["esm", "cjs"],
 		},
 	],
 	lint: {

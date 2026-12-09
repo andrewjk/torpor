@@ -7,20 +7,17 @@
 		".": {
 			"torpor:source": "./src/index.ts",
 			"types": "./dist/index.d.mts",
-			"import": "./dist/index.mjs",
-			"require": "./dist/index.cjs"
+			"default": "./dist/index.mjs"
 		},
 		"./artifact": {
 			"torpor:source": "./src/artifact.ts",
 			"types": "./dist/artifact.d.mts",
-			"import": "./dist/artifact.mjs",
-			"require": "./dist/artifact.cjs"
+			"default": "./dist/artifact.mjs"
 		},
 		"./app": {
 			"torpor:source": "./src/app.ts",
 			"types": "./dist/app.d.mts",
-			"import": "./dist/app.mjs",
-			"require": "./dist/app.cjs"
+			"default": "./dist/app.mjs"
 		}
 	},
 	"files": [
