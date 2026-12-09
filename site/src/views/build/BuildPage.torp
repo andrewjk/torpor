@@ -53,8 +53,12 @@ npm run dev
 				<a href="/build/actions">Actions</a>
 			</li>
 			<li>
-				JSON API endpoints and typed clients &mdash; see
+				JSON API endpoints &mdash; see
 				<a href="/build/api-endpoints">API Endpoints</a>
+			</li>
+			<li>
+				Typed, cached calls to endpoints and actions from the client &mdash;
+				see <a href="/build/remote-functions">Remote Functions</a>
 			</li>
 			<li>
 				Request hooks for auth, logging and shared data &mdash; see

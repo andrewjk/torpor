@@ -261,7 +261,7 @@ if (result.ok) {
 			&#125;).actions.save</code>. A <code>&lt;Form&gt;</code> shows its own pending
 			state as <code>$slot.pending</code>. An <code>optimistic</code> option
 			shows the action's expected result in queries while it runs, as for
-			<a href="/build/api-endpoints">commands</a>; a failure (<code>ok:
+			<a href="/build/remote-functions">commands</a>; a failure (<code>ok:
 			false</code>) drops it. A <code>queries</code> option names queries
 			whose results come back with the action's, also as for commands
 			(<code>&lt;Form&gt;</code> takes them as its <code>queries</code>
@@ -272,7 +272,7 @@ if (result.ok) {
 			<code>pageServer</code>, or of an inline endpoint exported as a named
 			const with a route annotation. The build check only covers the file
 			form, as with
-			<a href="/build/api-endpoints">calling endpoints</a>.
+			<a href="/build/remote-functions">calling endpoints</a>.
 		</p>
 
 		<h2>Failed submissions</h2>
