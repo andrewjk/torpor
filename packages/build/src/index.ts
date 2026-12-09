@@ -38,6 +38,7 @@ import type {
 	SchemaQuery,
 	ServerEndPointSchemas,
 } from "./types/ServerEndPoint";
+import type AppData from "./types/AppData";
 import type ServerHook from "./types/ServerHook";
 import type ServerLoadEvent from "./types/ServerLoadEvent";
 import type { FormDataRecord, QueryRecord } from "./types/ServerLoadEvent";
@@ -52,6 +53,7 @@ export { Site, Router };
 
 export type {
 	Adapter,
+	AppData,
 	BuildResult,
 	Budgets,
 	PageEndPoint,

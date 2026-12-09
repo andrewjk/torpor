@@ -7,7 +7,11 @@ import { type RouteType } from "./RouteType";
 /**
  * Any endpoint shape that can be stored inline on a Route.
  */
-export type InlineEndPoint = PageServerEndPoint | ServerEndPoint | ServerHook | PageEndPoint;
+export type InlineEndPoint =
+	| PageServerEndPoint<any, any, any, any>
+	| ServerEndPoint<any, any, any>
+	| ServerHook
+	| PageEndPoint;
 
 /**
  * A route that is added to the Site.

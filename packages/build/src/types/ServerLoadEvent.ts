@@ -3,6 +3,7 @@ import FlashHelper from "../server/FlashHelper";
 import HeaderHelper from "../server/HeaderHelper";
 import SessionHelper from "../server/SessionHelper";
 import type CacheOptions from "../server/types/CacheOptions";
+import type { AppDataOf } from "./AppData";
 import type { RouteParamsOf } from "./ParseRouteParams";
 
 /**
@@ -30,6 +31,7 @@ export default interface ServerLoadEvent<
 	FormBody = FormDataRecord,
 	QueryBody = QueryRecord,
 	Params = RouteParamsOf<Route>,
+	Context extends object = {},
 > {
 	/**
 	 * The URL for the server function.
@@ -58,9 +60,10 @@ export default interface ServerLoadEvent<
 	/**
 	 * Data that is available to functions in +server hooks, route middleware
 	 * (as `ev.appData`), layouts, endpoints and pages. It flows down in that
-	 * order.
+	 * order. Typed by the `AppData` interface, and by the route's typed
+	 * middleware (`Context`, see `defineMiddleware`).
 	 */
-	appData: Record<string, any>;
+	appData: AppDataOf<Context>;
 	/**
 	 * The server request.
 	 */

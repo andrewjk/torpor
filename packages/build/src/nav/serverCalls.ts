@@ -27,7 +27,7 @@ import { fillRoute } from "./route";
 
 /** The route annotation on a handler's event, or `never` when it has none. */
 type HandlerRoute<Handler> = Handler extends (event: infer Event) => any
-	? Event extends ServerLoadEvent<infer Route, any, any, any, any>
+	? Event extends ServerLoadEvent<infer Route, any, any, any, any, any>
 		? Route extends string
 			? string extends Route
 				? never

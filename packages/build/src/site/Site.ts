@@ -12,6 +12,11 @@ import type { InlineEndPoint } from "../types/Route";
 import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type Route from "../types/Route";
 import type ServerEndPoint from "../types/ServerEndPoint";
+
+// Any endpoint, whatever its route, schemas and typed middleware (whose
+// handlers' events are narrower than an unannotated endpoint's)
+type AnyServerEndPoint = ServerEndPoint<any, any, any>;
+type AnyPageServerEndPoint = PageServerEndPoint<any, any, any, any>;
 import type Budgets from "../types/Budgets";
 import type ServerHook from "../types/ServerHook";
 import {
@@ -427,10 +432,10 @@ export default class Site {
 		path: string,
 		options: {
 			page?: string;
-			pageServer?: string | PageServerEndPoint;
-			server?: string | ServerEndPoint;
+			pageServer?: string | AnyPageServerEndPoint;
+			server?: string | AnyServerEndPoint;
 			layout?: string;
-			layoutServer?: string | PageServerEndPoint;
+			layoutServer?: string | AnyPageServerEndPoint;
 			hookServer?: string | ServerHook;
 			error?: string;
 		},

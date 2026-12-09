@@ -8,8 +8,9 @@ type PageServerLoad<
 	Data = Record<string, any>,
 	QueryBody = QueryRecord,
 	Params = RouteParamsOf<Route>,
+	Context extends object = {},
 > = (
-	event: ServerLoadEvent<Route, unknown, FormDataRecord, QueryBody, Params>,
+	event: ServerLoadEvent<Route, unknown, FormDataRecord, QueryBody, Params, Context>,
 ) => PageLoadReturn<Data> | Promise<PageLoadReturn<Data>>;
 
 export default PageServerLoad;

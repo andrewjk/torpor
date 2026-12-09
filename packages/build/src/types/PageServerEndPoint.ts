@@ -1,7 +1,8 @@
 import type { RouteParamsOf } from "./ParseRouteParams";
 import type PageServerAction from "./PageServerAction";
 import type PageServerLoad from "./PageServerLoad";
-import type MiddlewareFunction from "../server/types/MiddlewareFunction";
+import type { MiddlewareContext, TypedMiddleware } from "../server/defineMiddleware";
+import type { MiddlewareOption } from "./ServerEndPoint";
 import type { FormDataRecord, QueryRecord } from "./ServerLoadEvent";
 import type { StandardSchemaV1 } from "./StandardSchema";
 
@@ -67,16 +68,23 @@ export type LoadParams<
  * schemas object to get typed (and validated) form values, query strings and
  * params, e.g. `PageServerEndPoint<"/posts", Record<string, any>, typeof schema>`.
  */
-export default interface PageServerEndPoint<
+type PageServerEndPoint<
 	Route extends string | undefined = undefined,
 	Data = Record<string, any>,
 	Schemas extends PageServerActionSchemas = PageServerActionSchemas,
-> {
+	Middleware extends readonly TypedMiddleware<any>[] = [],
+> = MiddlewareOption<Middleware> & {
 	/**
 	 * Loads data from the server for a page. Its schema (the `load` key)
 	 * validates the URL's query string.
 	 */
-	load?: PageServerLoad<Route, Data, LoadQuery<Schemas>, LoadParams<Schemas, Route>>;
+	load?: PageServerLoad<
+		Route,
+		Data,
+		LoadQuery<Schemas>,
+		LoadParams<Schemas, Route>,
+		MiddlewareContext<Middleware>
+	>;
 	/**
 	 * A map of actions that can be performed on the server for a page, generally from a form submit.
 	 */
@@ -84,7 +92,8 @@ export default interface PageServerEndPoint<
 		[Name in string]: PageServerAction<
 			Route,
 			ActionBody<Schemas, Name>,
-			LoadParams<Schemas, Route>
+			LoadParams<Schemas, Route>,
+			MiddlewareContext<Middleware>
 		>;
 	};
 	/**
@@ -119,12 +128,6 @@ export default interface PageServerEndPoint<
 	 * as for a real GET.
 	 */
 	prerender?: boolean | { params: LoadParams<Schemas, Route>[] };
-	/**
-	 * Route middleware, run for this route's loads and actions after the
-	 * global middleware (see `site.middleware`) and the folder hooks, so it
-	 * can read what the hooks loaded from `ev.appData` (e.g. the user).
-	 * `enter` may return a Response to short-circuit; `exit` hooks run in
-	 * reverse. Middleware see the raw request url.
-	 */
-	middleware?: MiddlewareFunction[];
-}
+};
+
+export default PageServerEndPoint;

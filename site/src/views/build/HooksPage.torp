@@ -56,6 +56,23 @@ enter: async (event) => {
 			endpoints in the same request, so a user loaded in a hook is available
 			everywhere else without fetching it again.
 		</p>
+		<p>
+			To type it, declare what the global middleware and folder hooks put
+			there in the <code>AppData</code> interface. Every
+			<code>appData</code> is then typed with it, and keys that aren't
+			declared are still allowed:
+		</p>
+		<CodePreview
+			code={`
+// src/app.d.ts
+declare module "@torpor/build" {
+	interface AppData {
+		requestId: string;
+		user?: User;
+	}
+}
+`}
+		/>
 
 		<h2>Hooks and middleware</h2>
 		<p>
@@ -83,6 +100,41 @@ export default {
 		<p>
 			To guard a whole folder, use a <code>_hook.server.ts</code> in it rather
 			than middleware: hooks run for every page and endpoint below them.
+		</p>
+
+		<h2>Typed middleware</h2>
+		<p>
+			A value that a route's middleware guarantees, like a signed-in user,
+			can be typed for that route alone. Make the middleware with
+			<code>defineMiddleware</code>: its function returns what it adds to
+			<code>appData</code>, or a Response to stop the request. Then name it in
+			the route's type, after the route and schemas, and list it first in its
+			<code>middleware</code>, in the same order. The route's handlers see
+			what it adds, without the <code>?</code>:
+		</p>
+		<CodePreview
+			code={`
+// src/middleware.ts
+import { defineMiddleware } from "@torpor/build/server";
+
+export const auth = defineMiddleware(async (ev) => {
+	const user = await getUser(ev.cookies);
+	if (!user) return seeOther("/login");
+	return { user };
+});
+
+// routes/api/me/+server.ts
+export default {
+	middleware: [auth],
+	get: async (event) => ok({ name: event.appData.user.name }),
+} satisfies ServerEndPoint<"/api/me", {}, [typeof auth]>;
+`}
+		/>
+		<p>
+			A page's server file takes it as its fourth type argument, e.g.
+			<code>PageServerEndPoint&lt;"/account", Record&lt;string, any&gt;, &#123;&#125;, [typeof auth]&gt;</code>,
+			and its loads and actions are typed. The types check that the middleware
+			is listed, so a handler can't read a value that nothing added.
 		</p>
 	}
 }

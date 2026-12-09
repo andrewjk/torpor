@@ -8,8 +8,9 @@ type ServerRequest<
 	FormBody = FormDataRecord,
 	QueryBody = QueryRecord,
 	Params = RouteParamsOf<Route>,
+	Context extends object = {},
 > = (
-	event: ServerLoadEvent<Route, Body, FormBody, QueryBody, Params>,
+	event: ServerLoadEvent<Route, Body, FormBody, QueryBody, Params, Context>,
 ) => Response | undefined | void | Promise<Response | undefined | void>;
 
 export default ServerRequest;

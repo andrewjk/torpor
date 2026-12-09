@@ -5,6 +5,7 @@ import FlashHelper from "./FlashHelper";
 import HeaderHelper from "./HeaderHelper";
 import SessionHelper from "./SessionHelper";
 import type CacheOptions from "./types/CacheOptions";
+import type { AppDataOf } from "../types/AppData";
 
 export default class ServerEvent {
 	request: Request;
@@ -23,7 +24,7 @@ export default class ServerEvent {
 	 * Folder hooks run before route middleware, so a route's guard can read
 	 * e.g. the user that an auth hook loaded.
 	 */
-	appData: Record<string, any> = {};
+	appData: AppDataOf = {} as AppDataOf;
 	/**
 	 * The request's locale, from its url (`/fr/about`), when the site has
 	 * locales (`site.i18n`). Set before any middleware runs.

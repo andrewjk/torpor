@@ -6,8 +6,9 @@ type PageServerAction<
 	Route extends string | undefined = undefined,
 	FormBody = FormDataRecord,
 	Params = RouteParamsOf<Route>,
+	Context extends object = {},
 > = (
-	event: ServerLoadEvent<Route, unknown, FormBody, QueryRecord, Params>,
+	event: ServerLoadEvent<Route, unknown, FormBody, QueryRecord, Params, Context>,
 ) => Response | undefined | void | Promise<Response | undefined | void>;
 
 export default PageServerAction;

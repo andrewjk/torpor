@@ -5,9 +5,21 @@ import ServerEvent from "./server/ServerEvent";
 import dedupe from "./server/dedupe";
 import invokeHook from "./server/invokeHook";
 import connectMiddleware from "./server/connect/connectMiddleware";
+import defineMiddleware from "./server/defineMiddleware";
+import type { MiddlewareContext, TypedMiddleware } from "./server/defineMiddleware";
+import type MiddlewareFunction from "./server/types/MiddlewareFunction";
 
 import type CacheOptions from "./server/types/CacheOptions";
 
-export { Server, ServerEvent, CookieHelper, HeaderHelper, connectMiddleware, dedupe, invokeHook };
+export {
+	Server,
+	ServerEvent,
+	CookieHelper,
+	HeaderHelper,
+	connectMiddleware,
+	dedupe,
+	defineMiddleware,
+	invokeHook,
+};
 
-export type { CacheOptions };
+export type { CacheOptions, MiddlewareContext, MiddlewareFunction, TypedMiddleware };

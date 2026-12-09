@@ -1,5 +1,6 @@
 import type { RouteParamsOf } from "./ParseRouteParams";
 import type MiddlewareFunction from "../server/types/MiddlewareFunction";
+import type { MiddlewareContext, TypedMiddleware } from "../server/defineMiddleware";
 import type { OpenApiEndpointOverrides } from "../openapi/types";
 import type ServerLoadEvent from "./ServerLoadEvent";
 import type { FormDataRecord, QueryRecord } from "./ServerLoadEvent";
@@ -78,7 +79,8 @@ export type ParamsOf<
 type ServerEndPoint<
 	Route extends string | undefined = undefined,
 	Schemas extends ServerEndPointSchemas = ServerEndPointSchemas,
-> = {
+	Middleware extends readonly TypedMiddleware<any>[] = [],
+> = MiddlewareOption<Middleware> & {
 	/**
 	 * Optional standard schemas for validating requests, keyed by handler
 	 * name (plus a `params` schema for the route params), e.g.
@@ -128,7 +130,8 @@ type ServerEndPoint<
 		unknown,
 		FormDataRecord,
 		SchemaQuery<Schemas, "get">,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
 	/**
 	 * Answers several GETs together, when client queries made with
@@ -144,7 +147,8 @@ type ServerEndPoint<
 			unknown,
 			FormDataRecord,
 			SchemaQuery<Schemas, "get">,
-			ParamsOf<Schemas, Route>
+			ParamsOf<Schemas, Route>,
+			MiddlewareContext<Middleware>
 		>[],
 	) => readonly (Response | undefined | void)[] | Promise<readonly (Response | undefined | void)[]>;
 	/**
@@ -155,7 +159,8 @@ type ServerEndPoint<
 		SchemaBody<Schemas, "post">,
 		FormDataRecord,
 		QueryRecord,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
 	/**
 	 * Performs a PATCH. Its schema validates the JSON request body.
@@ -165,7 +170,8 @@ type ServerEndPoint<
 		SchemaBody<Schemas, "patch">,
 		FormDataRecord,
 		QueryRecord,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
 	/**
 	 * Performs a PUT. Its schema validates the JSON request body.
@@ -175,7 +181,8 @@ type ServerEndPoint<
 		SchemaBody<Schemas, "put">,
 		FormDataRecord,
 		QueryRecord,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
 	/**
 	 * Performs a DELETE. Its schema validates the JSON request body.
@@ -185,7 +192,8 @@ type ServerEndPoint<
 		SchemaBody<Schemas, "del">,
 		FormDataRecord,
 		QueryRecord,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
 	/**
 	 * Performs an OPTIONS request. Its schema validates the JSON request body.
@@ -195,7 +203,8 @@ type ServerEndPoint<
 		SchemaBody<Schemas, "options">,
 		FormDataRecord,
 		QueryRecord,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
 	/**
 	 * Performs a HEAD request. Its schema validates the query string.
@@ -205,16 +214,38 @@ type ServerEndPoint<
 		unknown,
 		FormDataRecord,
 		SchemaQuery<Schemas, "head">,
-		ParamsOf<Schemas, Route>
+		ParamsOf<Schemas, Route>,
+		MiddlewareContext<Middleware>
 	>;
-	/**
-	 * Route middleware, run for this endpoint's handlers after the global
-	 * middleware (see `site.middleware`) and the folder hooks, so it can
-	 * read what the hooks loaded from `ev.appData` (e.g. the user). `enter`
-	 * may return a Response to short-circuit; `exit` hooks run in reverse.
-	 * Middleware see the raw request url.
-	 */
-	middleware?: MiddlewareFunction[];
 };
+
+/**
+ * The `middleware` option of a server endpoint. When the endpoint's type names
+ * typed middleware (see `defineMiddleware`), it's required, and must start
+ * with them in the same order, so that what they add to `appData` is there.
+ */
+export type MiddlewareOption<Middleware extends readonly TypedMiddleware<any>[]> = 0 extends 1 &
+	Middleware
+	? { middleware?: readonly MiddlewareFunction[] }
+	: Middleware extends readonly []
+		? {
+				/**
+				 * Route middleware, run for this route's handlers after the
+				 * global middleware (see `site.middleware`) and the folder
+				 * hooks, so it can read what the hooks loaded from
+				 * `ev.appData` (e.g. the user). `enter` may return a Response
+				 * to short-circuit; `exit` hooks run in reverse. Middleware see
+				 * the raw request url.
+				 */
+				middleware?: readonly MiddlewareFunction[];
+			}
+		: {
+				/**
+				 * Route middleware, starting with the typed middleware named in
+				 * the route's type, whose additions to `appData` its handlers
+				 * read. See `defineMiddleware`.
+				 */
+				middleware: readonly [...Middleware, ...MiddlewareFunction[]];
+			};
 
 export default ServerEndPoint;
