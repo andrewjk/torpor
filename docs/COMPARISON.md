@@ -43,7 +43,7 @@ Gaps make more sense against what's there. In brief:
     `defineMiddleware` middleware adds). Client middleware runs around
     calls in the browser, and sends values that the server's middleware
     reads through a typed `fromClient` schema, and gets typed values back
-    from their `toClient` functions. Ready-made middleware covers CORS, security
+    from their `toClient` functions. Ready-made middleware covers CORS, CSRF, security
     headers, body limits, request IDs, Server-Timing, compression, rate
     limits, basic auth and JWTs.
   - APIs: endpoints with schema validation, typed calls by route

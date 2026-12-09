@@ -16,11 +16,12 @@ export default function MiddlewarePage() {
 		<CodePreview
 			code={`
 // site.config.ts
-import { compress, cors, requestId, secureHeaders } from "@torpor/build/middleware";
+import { compress, cors, csrf, requestId, secureHeaders } from "@torpor/build/middleware";
 
 site.middleware.push(
 	requestId(),
 	secureHeaders(),
+	csrf(),
 	cors({ origin: "https://app.example.com", credentials: true }),
 	compress(),
 );
@@ -47,6 +48,14 @@ site.middleware.push(
 						Lets pages on other origins call the site from the browser: answers
 						preflight requests, and marks responses for allowed origins. Use it in
 						<code>site.middleware</code>, as preflights use OPTIONS.
+					</td>
+				</tr>
+				<tr>
+					<td><code>csrf()</code></td>
+					<td>
+						Refuses POST, PUT, PATCH and DELETE requests that a browser says come
+						from another site, for <code>+server.ts</code> endpoints (page actions
+						are checked already). See <a href="/build/csp">Security</a>.
 					</td>
 				</tr>
 				<tr>

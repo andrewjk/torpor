@@ -119,5 +119,29 @@ site.csp = { mode: "hash" };
 			There's no policy under <code>tb --dev</code>, where Vite adds styles
 			from scripts for hot reloading. Try it with <code>tb --preview</code>.
 		</p>
+
+		<h2>Cross-site requests</h2>
+		<p>
+			Another site can make a signed-in user's browser send a form to yours,
+			with their cookies (cross-site request forgery). Page form actions refuse
+			a request whose <code>Origin</code> is another site's. For
+			<code>+server.ts</code> endpoints that change things, add
+			<code>csrf()</code> from <code>&commat;torpor/build/middleware</code>,
+			which does the same for POST, PUT, PATCH and DELETE requests (using
+			<code>Sec-Fetch-Site</code> when there's no <code>Origin</code>):
+		</p>
+		<CodePreview
+			code={`
+import { csrf } from "@torpor/build/middleware";
+
+site.middleware.push(csrf({ origins: ["https://app.example.com"] }));
+`}
+		/>
+		<p>
+			<code>origins</code> lists other sites that may call, e.g. a separate
+			front end. A request with neither header (from a server or a script)
+			is allowed, as it doesn't carry the user's cookies. Behind a proxy, the
+			request's url needs the public host for the site's own origin to match.
+		</p>
 	}
 }

@@ -4,6 +4,7 @@ import {
 	bodyLimit,
 	compress,
 	cors,
+	csrf,
 	jwt,
 	rateLimit,
 	requestId,
@@ -260,4 +261,35 @@ test("jwt can read a cookie, and builds with other middleware", async () => {
 	};
 	const response = await request(endPoint, { headers: { Cookie: `session=${token}` } });
 	expect(await response.json()).toEqual({ sub: "bo", id: true });
+});
+
+test("csrf refuses cross-site requests that change things", async () => {
+	const middleware = [csrf({ origins: ["https://app.example.com"] })];
+	const post = (headers: Record<string, string>, method = "POST") =>
+		request(hello, { method, headers, body: method === "GET" ? undefined : "x=1" }, middleware);
+
+	expect((await post({ Origin: "http://localhost" })).status).toBe(200);
+	expect((await post({ Origin: "https://app.example.com" })).status).toBe(200);
+	const evil = await post({ Origin: "https://evil.example" });
+	expect(evil.status).toBe(403);
+	expect((await post({ Origin: "null" })).status).toBe(403);
+	expect((await post({ Origin: "https://evil.example" }, "DELETE")).status).toBe(403);
+
+	// Without an Origin, the browser's Sec-Fetch-Site decides
+	expect((await post({ "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
+	expect((await post({ "Sec-Fetch-Site": "same-site" })).status).toBe(403);
+	expect((await post({ "Sec-Fetch-Site": "same-origin" })).status).toBe(200);
+	// Neither: not a browser, so no cookies to borrow
+	expect((await post({})).status).toBe(200);
+
+	// Safe methods are never checked
+	expect((await post({ Origin: "https://evil.example" }, "GET")).status).toBe(200);
+});
+
+test("csrf can trust origins with a function", async () => {
+	const middleware = [csrf({ origins: (origin) => origin.endsWith(".example.com") })];
+	const post = (origin: string) =>
+		request(hello, { method: "POST", headers: { Origin: origin }, body: "x" }, middleware);
+	expect((await post("https://a.example.com")).status).toBe(200);
+	expect((await post("https://example.org")).status).toBe(403);
 });
