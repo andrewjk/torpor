@@ -13,10 +13,10 @@
 	"author": "",
 	"license": "ISC",
 	"dependencies": {
-		"@torpor/adapter-node": "^1.1.30",
-		"@torpor/build": "^1.12.12",
-		"@torpor/unplugin": "^1.3.0",
-		"@torpor/view": "^1.9.0",
+		"@torpor/adapter-node": "^1.1.31",
+		"@torpor/build": "^1.13.0",
+		"@torpor/unplugin": "^1.4.0",
+		"@torpor/view": "^1.10.0",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^1.2.0"
 	},
 	"devDependencies": {

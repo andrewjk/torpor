@@ -1,5 +1,12 @@
 # @torpor/view
 
+## 1.10.0
+
+<sub>2026-12-09</sub>
+
+- _(minor)_ Feat: lazy() components take hydrate: "idle" | "visible" to hydrate later
+- _(minor)_ Feat: setUrlRewriter rewriters get the element and attribute being rewritten
+
 ## 1.9.0
 
 <sub>2026-12-08</sub>

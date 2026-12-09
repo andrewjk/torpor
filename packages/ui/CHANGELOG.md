@@ -1,5 +1,12 @@
 # @torpor/ui
 
+## 1.6.0
+
+<sub>2026-12-09</sub>
+
+- _(minor)_ Feat: add <Image>, resized at build time from ?image imports, or by a service with a loader
+- _(patch)_ Fix: component prop types keep the types they import, instead of falling back to any
+
 ## 1.5.11
 
 <sub>2026-12-08</sub>

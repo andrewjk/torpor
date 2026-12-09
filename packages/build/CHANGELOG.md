@@ -1,5 +1,19 @@
 # @torpor/build
 
+## 1.13.0
+
+<sub>2026-12-09</sub>
+
+- _(minor)_ Feat: pages preload the code of the lazy components they render
+- _(minor)_ Feat: $page.navigating for pending UI, and beforeNavigate/afterNavigate navigation hooks
+- _(minor)_ Feat: route groups like (admin) and optional segments like [[lang]], in file and code routes
+- _(minor)_ Feat: static adapters prerender every page and write each page's data for client navigation
+- _(minor)_ Feat: typed search params (search schema, $page.search, setSearch) and loader caching (staleTime)
+- _(minor)_ Feat: fail the build (and show an error in dev) when client code imports a server-only file
+- _(minor)_ Feat: i18n routing with site.i18n: locale urls, $page.locale, detection, hreflang, localeUrl()
+- _(minor)_ Feat: site.csp sends a Content Security Policy, with nonces ($page.nonce) or hashes for inline code
+- _(patch)_ Fix: keep addRoute server files out of the client bundle when not named *.server.ts
+
 ## 1.12.12
 
 <sub>2026-12-08</sub>

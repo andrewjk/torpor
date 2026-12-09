@@ -1,5 +1,11 @@
 # @torpor/unplugin
 
+## 1.4.0
+
+<sub>2026-12-09</sub>
+
+- _(minor)_ Feat: tag server components with their source path, so pages can preload lazy components
+
 ## 1.3.0
 
 <sub>2026-12-08</sub>
