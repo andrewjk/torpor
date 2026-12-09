@@ -48,7 +48,10 @@ export default function serverImportGuard(site: Site): Plugin {
 /** Packages that only work on the server: the services and their drivers. */
 const SERVER_ONLY_PACKAGES = /^@torpor\/(build\/services|driver-[^/]+)(\/|$)/;
 
-/** Whether a resolved module is a server-only file of the site's. */
+/**
+ * Whether a resolved module is a server-only file of the site's: a server
+ * route, a cron job or queue consumer, or a `*.server` file.
+ */
 export function isServerOnlyFile(site: Site, file: string): boolean {
 	if (file.startsWith("\0") || file.includes("/node_modules/")) return false;
 	const absolute = path.resolve(file);
@@ -56,6 +59,9 @@ export function isServerOnlyFile(site: Site, file: string): boolean {
 		if (route.file && isServerRoute(route) && path.resolve(site.root, route.file) === absolute) {
 			return true;
 		}
+	}
+	for (const job of [...site.crons, ...site.queueConsumers]) {
+		if (job.file && path.resolve(site.root, job.file) === absolute) return true;
 	}
 	return isServerFileName(file);
 }

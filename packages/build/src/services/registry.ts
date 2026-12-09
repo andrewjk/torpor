@@ -32,13 +32,14 @@ export function setDefaultDrivers(drivers: Drivers): void {
 	registry().defaults = { ...drivers };
 }
 
-const SERVICES: Service[] = ["storage", "kv", "mail", "db"];
+const SERVICES: Service[] = ["storage", "kv", "mail", "db", "queue"];
 
 const SETTINGS: Record<Service, string> = {
 	storage: "site.storage = s3({ ... })",
 	kv: "site.kv = memoryKv()",
 	mail: "site.mail = resend({ ... })",
 	db: 'site.db = sqlite({ file: "./data.db" })',
+	queue: "site.queue = memoryQueue()",
 };
 
 /** The driver for a service: the site's, or else the deploy adapter's. */

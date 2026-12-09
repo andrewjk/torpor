@@ -4,6 +4,7 @@ import type {
 	DbDriver,
 	KvSetOptions,
 	MailMessage,
+	QueueSendOptions,
 	SqlQuery,
 	StorageListOptions,
 	StorageList,
@@ -200,10 +201,37 @@ function dbOf(getDriver: () => DbDriver): Db {
 /** A SQL database, from `site.db` or the deploy adapter's default. */
 export const db: Db = dbOf(() => driverFor("db"));
 
+// ---------------------------------------------------------------------------
+// Queues
+// ---------------------------------------------------------------------------
+
+/** Queues, from `site.queue` or the deploy adapter's default. */
+export const queue = {
+	/**
+	 * Sends a message to a queue, for its consumer (`site.addQueue`) to
+	 * handle later, outside the request:
+	 *
+	 * ```ts
+	 * await queue.send("emails", { userId: user.id });
+	 * ```
+	 */
+	async send(name: string, body: unknown, options?: QueueSendOptions): Promise<void> {
+		return driverFor("queue").send(name, body, options);
+	},
+};
+
 export { compileSql, sql };
-export { fakeMail, logMail, memoryKv, memoryStorage } from "./services/memory";
+export {
+	fakeMail,
+	fakeQueue,
+	logMail,
+	memoryKv,
+	memoryQueue,
+	memoryStorage,
+} from "./services/memory";
 export { storedFile, toBytes } from "./services/storedFile";
-export type { FakeMailDriver } from "./services/memory";
+export type { FakeMailDriver, FakeQueueDriver } from "./services/memory";
+export type { CronEvent, CronHandler, QueueHandler, QueueMessage } from "./services/jobs";
 export type {
 	DbDriver,
 	Drivers,
@@ -212,6 +240,8 @@ export type {
 	MailAddress,
 	MailDriver,
 	MailMessage,
+	QueueDriver,
+	QueueSendOptions,
 	SqlQuery,
 	StorageDriver,
 	StorageList,
@@ -222,3 +252,4 @@ export type {
 } from "./services/types";
 // For the server runtime and runTest; not for use in app code
 export { setDefaultDrivers, setDrivers } from "./services/registry";
+export { cronSchedules, deliver, runCron, setJobs, startCrons } from "./services/jobs";

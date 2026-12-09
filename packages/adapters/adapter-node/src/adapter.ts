@@ -11,7 +11,7 @@ export default {
 	get drivers() {
 		return fileURLToPath(import.meta.resolve("@torpor/driver-node/defaults"));
 	},
-	serve: (server: Server) => {
+	serve: async (server: Server, _site, runtime) => {
 		process.env.PROTOCOL ??= "http:";
 		process.env.HOST ??= "localhost";
 		process.env.PORT ??= "7059";
@@ -28,5 +28,8 @@ export default {
 		devServer.listen(parseInt(process.env.PORT), process.env.HOST, () => {
 			console.log(`Listening on ${url}\n`);
 		});
+
+		// Run the site's cron jobs on schedule in this process
+		await runtime?.startCrons();
 	},
 } satisfies Adapter as Adapter;

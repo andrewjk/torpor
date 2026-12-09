@@ -8,8 +8,10 @@ export default function ServicesPage() {
 	@render {
 		<h1>Services</h1>
 		<p>
-			Server code can store files, keep key-value entries, send mail and query a
-			SQL database through <code>&commat;torpor/build/services</code>:
+			Server code can store files, keep key-value entries, send mail, query a
+			SQL database and queue work for later through
+			<code>&commat;torpor/build/services</code>, and the site can run jobs on a
+			schedule:
 		</p>
 		<CodePreview
 			code={`
@@ -72,8 +74,9 @@ export default site;
 				<tr>
 					<td><code>&commat;torpor/driver-cloudflare</code></td>
 					<td>
-						<code>r2()</code>, <code>cloudflareKv()</code>, <code>d1()</code> and
-						<code>cloudflareEmail()</code>, through bindings
+						<code>r2()</code>, <code>cloudflareKv()</code>, <code>d1()</code>,
+						<code>cloudflareEmail()</code> and <code>cloudflareQueue()</code>,
+						through bindings
 					</td>
 				</tr>
 				<tr>
@@ -95,8 +98,9 @@ export default site;
 					<td><code>&commat;torpor/build/services</code></td>
 					<td>
 						<code>memoryStorage()</code>, <code>memoryKv()</code>,
-						<code>logMail()</code> (prints messages) and <code>fakeMail()</code>
-						(keeps them, for tests)
+						<code>memoryQueue()</code>, <code>logMail()</code> (prints messages),
+						and <code>fakeMail()</code> and <code>fakeQueue()</code> (keep them, for
+						tests)
 					</td>
 				</tr>
 			</tbody>
@@ -142,6 +146,11 @@ export default site;
 					<td>db</td>
 					<td>SQLite in <code>data.db</code></td>
 					<td>D1, bound as <code>DB</code></td>
+				</tr>
+				<tr>
+					<td>queue</td>
+					<td>Memory (waiting messages are lost when the process ends)</td>
+					<td>Queues, bound as <code>QUEUE_&lt;NAME&gt;</code></td>
 				</tr>
 			</tbody>
 		</table>
@@ -235,29 +244,107 @@ const orm = drizzle(db.client<D1Database>());
 `}
 		/>
 
-		<h2>Testing</h2>
+		<h2>Queues</h2>
 		<p>
-			<code>runTest</code> from <code>&commat;torpor/build/test</code> uses the
-			site's drivers, and in-memory ones for the services it doesn't set (with
-			mail that's never sent). Set <code>fakeMail()</code> to check what was
-			sent:
+			<code>queue.send</code> hands work to a queue's consumer, which runs
+			outside the request, so a slow or flaky step (sending mail, calling an
+			api) doesn't hold up the response. Add the consumer in your config file:
 		</p>
 		<CodePreview
 			code={`
-import { fakeMail, runTest } from "@torpor/build/test";
+// site.config.ts
+site.addQueue("emails", "./src/jobs/sendWelcome.ts");
 
-const sent = fakeMail();
-site.mail = sent;
+// In an action
+await queue.send("emails", { userId: user.id }, { delay: 60 });
+`}
+		/>
+		<CodePreview
+			code={`
+// src/jobs/sendWelcome.ts
+import type { QueueHandler } from "@torpor/build";
+import { db, mail } from "@torpor/build/services";
+
+export default (async (message) => {
+	const [user] = await db.sql<User>\`select * from users where id = \${message.body.userId}\`;
+	await mail.send({ to: user.email, subject: "Welcome", text: "Thanks for signing up!" });
+}) satisfies QueueHandler<{ userId: string }>;
+`}
+		/>
+		<p>
+			The consumer gets one message at a time, with its <code>body</code>,
+			<code>id</code> and <code>attempts</code>. When it throws, the message is
+			tried again later, so a consumer should be safe to run twice for the same
+			message. On Node, the memory queue retries three times, waiting longer
+			each time. On Cloudflare, each queue needs a producer binding
+			(<code>QUEUE_EMAILS</code> for <code>emails</code>) and a consumer in
+			<code>wrangler.toml</code>, with the same name as in your config file,
+			and its consumer settings decide the retries.
+		</p>
+
+		<h2>Cron jobs</h2>
+		<p>
+			<code>site.addCron</code> runs a job on a schedule: five fields (minute,
+			hour, day of month, month, day of week), in UTC. Days of the week are
+			names (<code>MON-FRI</code>), as platforms number them differently:
+		</p>
+		<CodePreview
+			code={`
+// site.config.ts
+site.addCron("0 3 * * *", "./src/jobs/cleanUp.ts");
+site.addCron("*/15 9-17 * * MON-FRI", "./src/jobs/syncOrders.ts");
+`}
+		/>
+		<CodePreview
+			code={`
+// src/jobs/cleanUp.ts
+import type { CronHandler } from "@torpor/build";
+import { db } from "@torpor/build/services";
+
+export default (async (event) => {
+	await db.sql\`delete from sessions where expires < \${event.scheduledTime.toISOString()}\`;
+}) satisfies CronHandler;
+`}
+		/>
+		<p>
+			On Node, cron jobs run in the server's process, so a site that runs more
+			than one process runs them in each. On Cloudflare they run from cron
+			triggers, which go in <code>wrangler.toml</code>
+			(<code>[triggers] crons = ["0 3 * * *"]</code>). They don't run in
+			<code>tb --dev</code>; preview, or run one in a test. Job files are
+			server-only, like <code>+server.ts</code> files.
+		</p>
+
+		<h2>Testing</h2>
+		<p>
+			<code>runTest</code> from <code>&commat;torpor/build/test</code> uses the
+			site's drivers, and in-memory ones for the services it doesn't set: mail
+			that's never sent, and a queue that keeps messages until it's drained.
+			Set <code>fakeMail()</code> or <code>fakeQueue()</code> to check what was
+			sent, and <code>runCron</code> runs a site's cron jobs:
+		</p>
+		<CodePreview
+			code={`
+import { fakeMail, fakeQueue, runCron, runTest } from "@torpor/build/test";
+
+const mail = fakeMail();
+const queue = fakeQueue();
+site.mail = mail;
+site.queue = queue;
 await runTest(site, "/signup", signupEvent);
-expect(sent.sent[0].subject).toBe("Welcome");
+expect(queue.sent[0].queue).toBe("emails");
+await queue.drain(); // runs the consumers
+expect(mail.sent[0].subject).toBe("Welcome");
+
+await runCron(site, "0 3 * * *");
 `}
 		/>
 
 		<h2>Writing a driver</h2>
 		<p>
 			A driver is an object with the service's methods &mdash;
-			<code>StorageDriver</code>, <code>KvDriver</code>, <code>MailDriver</code>
-			or <code>DbDriver</code> from <code>&commat;torpor/build/services</code>
+			<code>StorageDriver</code>, <code>KvDriver</code>, <code>MailDriver</code>,
+			<code>DbDriver</code> or <code>QueueDriver</code> from <code>&commat;torpor/build/services</code>
 			&mdash; so another provider is a small function away.
 		</p>
 	}

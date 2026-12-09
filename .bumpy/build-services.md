@@ -2,4 +2,4 @@
 "@torpor/build": minor
 ---
 
-Feat: storage, kv, mail and db services in @torpor/build/services, with drivers set on the site
+Feat: storage, kv, mail, db and queue services, and cron jobs, with drivers set on the site

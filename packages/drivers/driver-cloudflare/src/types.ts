@@ -59,3 +59,7 @@ export interface SendEmail {
 		headers?: Record<string, string>;
 	}): Promise<{ messageId: string }>;
 }
+
+export interface Queue {
+	send(body: unknown, options?: { delaySeconds?: number; contentType?: string }): Promise<void>;
+}

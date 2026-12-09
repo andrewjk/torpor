@@ -78,6 +78,12 @@ export default async function runPreview(site: Site): Promise<void> {
 	process.env.HOST ??= "localhost";
 	process.env.PORT ??= "7059";
 
-	// Serve the site
-	await site.adapter.serve(server, site);
+	// Serve the site. The server entry is imported from here, rather than by
+	// the adapter, as the adapter is loaded through Vite with the config file
+	await site.adapter.serve(server, site, {
+		async startCrons() {
+			const { startCrons } = await import(serverScript);
+			startCrons();
+		},
+	});
 }

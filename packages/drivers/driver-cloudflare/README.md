@@ -8,6 +8,8 @@ Cloudflare drivers for [torpor/build](../../build)'s services
 - `d1({ binding })`: a D1 database (default `DB`); `db.client()` is the
   `D1Database`, and D1 has no interactive transactions (use its `batch`)
 - `cloudflareEmail({ binding, from })`: Email Service (default `EMAIL`)
+- `cloudflareQueue({ bindings })`: Queues, through a producer binding per
+  queue (default `QUEUE_<NAME>`, e.g. `QUEUE_EMAILS` for `emails`)
 
 [torpor/adapter-cloudflare](../../adapters/adapter-cloudflare) uses these as
 its defaults, so a Cloudflare site only needs this package to change their

@@ -9,6 +9,7 @@ import { detectSourceMode, serverClassPath } from "./entryPaths";
 import cloudflareDev from "./cloudflareDev";
 import prepareTemplate from "./prepareTemplate";
 import { fileURLToPath } from "node:url";
+import { queueBinding } from "@torpor/driver-cloudflare";
 
 export default {
 	// R2, Workers KV, Email Service and D1 through their bindings, for the
@@ -140,6 +141,8 @@ compatibility_date = "2025-01-01"
 [assets]
 directory = "./cloudflare"
 binding = "ASSETS"
+
+${jobsConfig(site)}
 	`;
 	const wranglerFile = path.join(distFolder, "wrangler.toml");
 	await fs.writeFile(wranglerFile, wranglerConfig);
@@ -161,6 +164,26 @@ _server
 	await fs.writeFile(assetsIgnoreFile, assetsIgnore);
 
 	await fs.rm(tempFolder, { recursive: true });
+}
+
+/**
+ * The cron triggers and queues for the site's cron jobs and queue consumers,
+ * for previewing with `wrangler dev`. Producers use the queue driver's
+ * default binding names; a deploy's wrangler config needs the same.
+ */
+export function jobsConfig(site: Site): string {
+	const lines: string[] = [];
+	const crons = [...new Set(site.crons.map((job) => job.schedule))];
+	if (crons.length) {
+		lines.push(`[triggers]\ncrons = ${JSON.stringify(crons)}`);
+	}
+	for (const { name } of site.queueConsumers) {
+		lines.push(
+			`[[queues.producers]]\nqueue = ${JSON.stringify(name)}\nbinding = ${JSON.stringify(queueBinding(name))}`,
+			`[[queues.consumers]]\nqueue = ${JSON.stringify(name)}`,
+		);
+	}
+	return lines.join("\n\n");
 }
 
 /**

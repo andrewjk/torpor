@@ -9,4 +9,4 @@
  * built output instead.
  */
 export { default as Server } from "./server/Server.ts";
-export { load } from "./site/serverEntry.ts";
+export { deliver, load, runCron } from "./site/serverEntry.ts";

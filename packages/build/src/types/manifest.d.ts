@@ -3,6 +3,7 @@ import type { CspSettings } from "../site/csp";
 import type { LocaleSettings } from "../site/locale";
 import type ManifestRoute from "./ManifestRoute";
 import type ModulePreloads from "./ModulePreloads";
+import type { Jobs } from "../services/jobs";
 
 declare const manifest: {
 	base: string;
@@ -19,6 +20,8 @@ declare const manifest: {
 	routes: ManifestRoute[];
 	/** The client chunks each page needs (production server builds only). */
 	preloads?: ModulePreloads;
+	/** The cron jobs and queue consumers (server builds only). */
+	jobs?: Jobs;
 	/** True when running under the dev server (`tb --dev`). */
 	dev?: boolean;
 };

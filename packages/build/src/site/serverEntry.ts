@@ -1,4 +1,5 @@
 import manifest from "@torpor/build/manifest";
+import { setJobs } from "../services/jobs.ts";
 import Router from "./Router.ts";
 import { type ServerLoad, createServerLoad } from "./serverHandlers.ts";
 
@@ -19,3 +20,10 @@ export const load: ServerLoad = createServerLoad(
 	manifest.preloads,
 	{ i18n: manifest.i18n, origin: manifest.origin, csp: manifest.csp },
 );
+
+// The cron jobs and queue consumers, for the adapters to run: on Node in this
+// process (`startCrons`, and the memory queue calls `deliver`), on Cloudflare
+// from the worker's `scheduled` and `queue` handlers
+setJobs(manifest.jobs ?? { crons: [], queues: [] });
+
+export { cronSchedules, deliver, runCron, startCrons } from "../services/jobs.ts";

@@ -358,3 +358,27 @@ still need a server.
   `prefixDefaultLocale` do nothing for `/`.
 - Not built: fallbacks to the default locale's page, per-locale domains,
   translated slugs.
+
+## Cloudflare workers can't import site.config.ts
+
+When the server bundle needs the config file (inline routes or jobs,
+`site.middleware`, `site.env`, plugins, an OpenAPI document, a runtime
+sitemap, or drivers set on the site such as `site.db = d1({ binding })`), the
+manifest imports `site.config.ts`, which imports `@torpor/adapter-cloudflare`
+and with it Vite, `node:child_process` and the rest of its build code.
+wrangler then fails to bundle the worker ("Could not resolve "url"" etc, 87
+errors with a test site). Seen while checking cron jobs with inline handlers
+in `site/`. Fixes to weigh: keep adapter packages' entries free of build code
+(lazy `import()` of a separate build module, which the worker build must
+still leave out), or stub `@torpor/adapter-*` imports in server builds.
+
+## Queues and cron: what's not built
+
+- Cron jobs don't run under `tb --dev` (use `runCron` from
+  `@torpor/build/test`, or preview). Queues do, through the memory queue.
+- No durable queue for Node (the memory queue loses waiting messages on
+  exit): an SQS, Redis/BullMQ or Postgres (pg-boss) driver would fill it.
+- `adapter-electron` sets no default drivers and doesn't start cron jobs.
+- On Cloudflare the preview wrangler.toml gets cron triggers and queues, but
+  a deploy's own wrangler config has to declare them too, with producer
+  bindings named as the queue driver expects (`QUEUE_<NAME>` by default).

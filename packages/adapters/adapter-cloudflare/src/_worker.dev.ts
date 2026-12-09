@@ -7,7 +7,7 @@
 // provided by the `virtual:torpor-template` module exposed by the adapter's
 // companion Vite plugin (which applies `transformIndexHtml` Node-side).
 
-import { Server, load } from "@torpor/build/dev";
+import { Server, deliver, load, runCron } from "@torpor/build/dev";
 // @ts-ignore
 import template from "virtual:torpor-template";
 
@@ -33,5 +33,34 @@ export default {
 		// @ts-ignore
 		globalThis.adapter = { env, ctx };
 		return await server.fetch(request);
+	},
+
+	// Cron triggers run the site's cron jobs with that schedule
+	async scheduled(controller: any, env: any, ctx: any): Promise<void> {
+		// @ts-ignore
+		globalThis.adapter = { env, ctx };
+		await runCron(controller.cron, new Date(controller.scheduledTime));
+	},
+
+	// Messages from a consumer binding go to the site's consumer for the
+	// queue with the same name. A message whose consumer throws is retried,
+	// as the queue's consumer settings (max_retries etc) allow
+	async queue(batch: any, env: any, ctx: any): Promise<void> {
+		// @ts-ignore
+		globalThis.adapter = { env, ctx };
+		for (const message of batch.messages) {
+			try {
+				await deliver(batch.queue, {
+					id: message.id,
+					body: message.body,
+					attempts: message.attempts,
+					timestamp: message.timestamp,
+				});
+				message.ack();
+			} catch (e) {
+				console.log(`ERROR: a message to the "${batch.queue}" queue failed:`, e);
+				message.retry();
+			}
+		}
 	},
 };

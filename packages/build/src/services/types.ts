@@ -135,10 +135,26 @@ export interface DbDriver<Client = unknown> {
 	client(): Client;
 }
 
+// ---------------------------------------------------------------------------
+// Queues
+// ---------------------------------------------------------------------------
+
+export interface QueueSendOptions {
+	/** Seconds to wait before the message is delivered */
+	delay?: number;
+}
+
+/** Sends messages to queues, whose consumers are added with `site.addQueue`. */
+export interface QueueDriver {
+	/** Sends a message (a structured-cloneable value) to the named queue */
+	send(queue: string, body: unknown, options?: QueueSendOptions): Promise<void>;
+}
+
 /** The drivers a site uses, by service. */
 export interface Drivers {
 	storage?: StorageDriver;
 	kv?: KvDriver;
 	mail?: MailDriver;
 	db?: DbDriver<any>;
+	queue?: QueueDriver;
 }

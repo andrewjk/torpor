@@ -84,7 +84,8 @@ export default function manifest(
 				const hasEnv = !!site.env;
 				const hasMiddleware = site.middleware.length > 0;
 				const hasRuntimeSitemap = typeof site.sitemap === "object" && site.sitemap !== null;
-				const hasDrivers = !!(site.storage || site.kv || site.mail || site.db);
+				const hasDrivers = !!(site.storage || site.kv || site.mail || site.db || site.queue);
+				const hasInlineJobs = [...site.crons, ...site.queueConsumers].some((job) => !job.file);
 				const configImport =
 					hasInline ||
 					hasPlugins ||
@@ -92,7 +93,8 @@ export default function manifest(
 					hasEnv ||
 					hasRuntimeSitemap ||
 					hasMiddleware ||
-					hasDrivers
+					hasDrivers ||
+					hasInlineJobs
 						? serverRequest && site.configFile
 							? `import __site from ${JSON.stringify(site.configFile)};`
 							: ""
@@ -187,6 +189,7 @@ export default {
   dev: ${!!dev},
   ${serverRequest && hasMiddleware ? "middleware: __site.middleware ?? []," : ""}
   ${serverRequest && preloads ? `preloads: ${JSON.stringify(preloads)},` : ""}
+  ${serverRequest ? jobsCode(site) : ""}
   routes: [
     ${site.routes
 			.map((r) => {
@@ -235,6 +238,26 @@ export default {
 			}
 		},
 	};
+}
+
+/**
+ * The site's cron jobs and queue consumers, for the server runtime. Files are
+ * imported lazily, like routes; inline handlers come from the config file.
+ */
+function jobsCode(site: Site): string {
+	const loader = (file: string | undefined, inline: string) =>
+		file
+			? `() => import(${JSON.stringify(path.join(site.root, file))})`
+			: `() => Promise.resolve({ default: ${inline}.handler })`;
+	const crons = site.crons.map(
+		(job, i) =>
+			`{ schedule: ${JSON.stringify(job.schedule)}, handler: ${loader(job.file, `__site.crons[${i}]`)} }`,
+	);
+	const queues = site.queueConsumers.map(
+		(job, i) =>
+			`{ name: ${JSON.stringify(job.name)}, handler: ${loader(job.file, `__site.queueConsumers[${i}]`)} }`,
+	);
+	return `jobs: { crons: [${crons.join(", ")}], queues: [${queues.join(", ")}] },`;
 }
 
 /**

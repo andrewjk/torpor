@@ -1,6 +1,6 @@
 import { sql } from "@torpor/build/services";
 import { afterEach, expect, test } from "vite-plus/test";
-import { cloudflareEmail, cloudflareKv, d1, r2 } from "../src";
+import { cloudflareEmail, cloudflareKv, cloudflareQueue, d1, queueBinding, r2 } from "../src";
 
 /** Sets the request's environment, as the Cloudflare worker does. */
 function withEnv(env: Record<string, unknown>) {
@@ -122,4 +122,20 @@ test("cloudflareEmail sends through the binding, splitting display names", async
 	await expect(cloudflareEmail().send({ to: "a@x.io", subject: "s", text: "t" })).rejects.toThrow(
 		"no sender",
 	);
+});
+
+test("cloudflareQueue sends through each queue's producer binding", async () => {
+	const sent: unknown[] = [];
+	const producer = (name: string) => ({
+		send: async (body: unknown, options: unknown) => void sent.push({ name, body, options }),
+	});
+	withEnv({ QUEUE_SIGN_UPS: producer("default"), JOBS: producer("custom") });
+	await cloudflareQueue().send("sign-ups", { id: 1 }, { delay: 30 });
+	await cloudflareQueue({ bindings: { work: "JOBS" } }).send("work", "x");
+	expect(sent).toEqual([
+		{ name: "default", body: { id: 1 }, options: { delaySeconds: 30 } },
+		{ name: "custom", body: "x", options: { delaySeconds: undefined } },
+	]);
+	expect(queueBinding("sign-ups")).toBe("QUEUE_SIGN_UPS");
+	await expect(cloudflareQueue().send("other", 1)).rejects.toThrow('"QUEUE_OTHER" binding');
 });

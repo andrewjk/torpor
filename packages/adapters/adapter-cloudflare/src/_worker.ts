@@ -1,7 +1,7 @@
 // @ts-ignore
 import Server from "%SERVER_CLASS%";
 // @ts-ignore
-import { load } from "%SERVER_SCRIPT%";
+import { deliver, load, runCron } from "%SERVER_SCRIPT%";
 
 // This file has the above imports replaced and is then compiled to create a
 // Cloudflare Pages worker file
@@ -44,5 +44,34 @@ export default {
 
 		// Every request (GET, POST, etc) goes through loadEndPoint
 		return await server.fetch(request);
+	},
+
+	// Cron triggers run the site's cron jobs with that schedule
+	async scheduled(controller: any, env: any, ctx: any): Promise<void> {
+		// @ts-ignore
+		globalThis.adapter = { env, ctx };
+		await runCron(controller.cron, new Date(controller.scheduledTime));
+	},
+
+	// Messages from a consumer binding go to the site's consumer for the
+	// queue with the same name. A message whose consumer throws is retried,
+	// as the queue's consumer settings (max_retries etc) allow
+	async queue(batch: any, env: any, ctx: any): Promise<void> {
+		// @ts-ignore
+		globalThis.adapter = { env, ctx };
+		for (const message of batch.messages) {
+			try {
+				await deliver(batch.queue, {
+					id: message.id,
+					body: message.body,
+					attempts: message.attempts,
+					timestamp: message.timestamp,
+				});
+				message.ack();
+			} catch (e) {
+				console.log(`ERROR: a message to the "${batch.queue}" queue failed:`, e);
+				message.retry();
+			}
+		}
 	},
 };

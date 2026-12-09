@@ -1,5 +1,6 @@
 import { storedFile, toBytes } from "./storedFile";
-import type { KvDriver, MailDriver, MailMessage, StorageDriver } from "./types";
+import { deliver, type QueueMessage } from "./jobs";
+import type { KvDriver, MailDriver, MailMessage, QueueDriver, StorageDriver } from "./types";
 
 /**
  * File storage in memory, for tests and trying things out. Everything is
@@ -115,4 +116,82 @@ export function fakeMail(options: { from?: string } = {}): FakeMailDriver {
 			return { id: `fake-${sent.length}` };
 		},
 	};
+}
+
+/**
+ * A queue in this process's memory, which delivers messages to the site's
+ * consumers (`site.addQueue`), retrying a message whose consumer throws.
+ * Messages that are waiting are lost when the process ends, so it suits
+ * development and single-process sites whose jobs can be lost.
+ */
+export function memoryQueue(
+	options: {
+		/** Times to retry a message whose consumer throws (default 3) */
+		maxRetries?: number;
+		/** Seconds before the first retry, doubling each time (default 5) */
+		retryDelay?: number;
+	} = {},
+): QueueDriver {
+	const maxRetries = options.maxRetries ?? 3;
+	const retryDelay = options.retryDelay ?? 5;
+	return {
+		async send(queue, body, sendOptions) {
+			const message: QueueMessage = {
+				id: crypto.randomUUID(),
+				// Copied, as a platform's queue would, so later changes to the
+				// value don't reach the consumer
+				body: structuredClone(body),
+				attempts: 0,
+				timestamp: new Date(),
+			};
+			const attempt = async () => {
+				message.attempts++;
+				try {
+					await deliver(queue, { ...message });
+				} catch (error) {
+					if (message.attempts > maxRetries) {
+						console.error(
+							`[torpor] A message to the "${queue}" queue failed ${message.attempts} times, and was dropped:`,
+							error,
+						);
+						return;
+					}
+					console.error(
+						`[torpor] A message to the "${queue}" queue failed, and will be retried:`,
+						error,
+					);
+					setTimeout(attempt, retryDelay * 1000 * 2 ** (message.attempts - 1));
+				}
+			};
+			setTimeout(attempt, (sendOptions?.delay ?? 0) * 1000);
+		},
+	};
+}
+
+/** A queue that keeps the messages it's sent, for tests. */
+export interface FakeQueueDriver extends QueueDriver {
+	/** The messages sent and not yet delivered */
+	sent: { queue: string; body: unknown; delay?: number }[];
+	/**
+	 * Delivers the messages sent so far (and any their consumers send) to
+	 * the site's consumers, in order; throws if a consumer does
+	 */
+	drain(): Promise<void>;
+}
+
+/** A queue that keeps the messages it's sent until `drain()`, for tests. */
+export function fakeQueue(): FakeQueueDriver {
+	const driver: FakeQueueDriver = {
+		sent: [],
+		async send(queue, body, options) {
+			driver.sent.push({ queue, body: structuredClone(body), delay: options?.delay });
+		},
+		async drain() {
+			while (driver.sent.length) {
+				const { queue, body } = driver.sent.shift()!;
+				await deliver(queue, { id: crypto.randomUUID(), body, attempts: 1, timestamp: new Date() });
+			}
+		},
+	};
+	return driver;
 }

@@ -154,14 +154,18 @@ function logAdapter(pkg: string, reason: string): void {
  * Node-runtime dev plugin is used.
  */
 const defaultAdapter: Adapter = {
-	async serve(server, site) {
+	async serve(server, site, runtime) {
 		const { adapter, pkg, reason } = await getCachedResolution();
 		if (adapter && pkg) {
 			logAdapter(pkg, reason);
-			await adapter.serve(server, site);
+			await adapter.serve(server, site, runtime);
 			return;
 		}
-		if (serveOnCurrentRuntime(server)) return;
+		if (serveOnCurrentRuntime(server)) {
+			// Run the site's cron jobs on schedule in this process
+			await runtime?.startCrons();
+			return;
+		}
 		console.log(
 			"[torpor] No adapter found -- install one (e.g. `pnpm add @torpor/adapter-node`) or set `site.adapter` in site.config.ts",
 		);

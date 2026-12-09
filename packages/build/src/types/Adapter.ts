@@ -3,6 +3,15 @@ import Server from "../server/Server";
 import Site from "../site/Site";
 import type BuildResult from "./BuildResult";
 
+/** What an adapter can do in the process that serves the built output. */
+export interface ServeRuntime {
+	/**
+	 * Runs the site's cron jobs on schedule in this process, for platforms
+	 * without cron triggers of their own (e.g. Node)
+	 */
+	startCrons(): Promise<void>;
+}
+
 export default interface Adapter {
 	/**
 	 * Set by adapters that deploy the build as static files (e.g.
@@ -23,9 +32,10 @@ export default interface Adapter {
 	dev?: (site: Site) => Plugin | Plugin[] | void;
 	/**
 	 * Serve the built output (preview). Receives a torpor Server configured to
-	 * load the built server entry.
+	 * load the built server entry, and the runtime's hooks for running in the
+	 * serving process (e.g. `startCrons` on Node).
 	 */
-	serve: (server: Server, site: Site) => void | Promise<void>;
+	serve: (server: Server, site: Site, runtime?: ServeRuntime) => void | Promise<void>;
 	/**
 	 * A module whose default export is the adapter's default drivers (a
 	 * `Drivers` object), for the services a site doesn't set itself: an
