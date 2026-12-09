@@ -69,3 +69,10 @@ export const QUERY_BATCH_PATH = "/~queries";
  * the body isn't JSON, for the client to ask for that query itself.
  */
 export const QUERY_BATCH_HEADER = "X-Torpor-Batch";
+
+/**
+ * Set on a client call (`query`, `command`, `action`, a `<Form>` submit) to
+ * the values it sends for the server's middleware (see `fromClient` on
+ * `defineMiddleware`, and `clientMiddleware`): URI-encoded JSON.
+ */
+export const CLIENT_CONTEXT_HEADER = "X-Torpor-Context";

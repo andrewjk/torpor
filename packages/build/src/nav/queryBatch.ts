@@ -2,6 +2,7 @@ import { QUERY_BATCH_HEADER, QUERY_BATCH_PATH } from "../dataRequest.ts";
 import { addBaseToPath, getBasePath } from "../site/basePath";
 import client from "../state/client";
 import { request } from "./api";
+import { callFetch } from "./clientMiddleware";
 
 /** A batched query waiting to be sent. */
 type BatchedQuery = {
@@ -50,7 +51,7 @@ async function sendBatch(): Promise<void> {
 
 	let results: Record<string, BatchResult> | undefined;
 	try {
-		const response = await fetch(addBaseToPath(QUERY_BATCH_PATH, getBasePath()), {
+		const response = await callFetch("batch", addBaseToPath(QUERY_BATCH_PATH, getBasePath()), {
 			method: "POST",
 			credentials: "same-origin",
 			headers: { "Content-Type": "application/json", [QUERY_BATCH_HEADER]: "1" },

@@ -2,6 +2,7 @@ import type { ExactRouteParams, ParseRouteParams } from "../types/ParseRoutePara
 import type { StandardSchemaV1 } from "../types/StandardSchema";
 import type TypedResponse from "../response/TypedResponse";
 import { REFRESHED_HEADER } from "../dataRequest.ts";
+import { callFetch } from "./clientMiddleware";
 import { readRefreshedCall } from "./refresh";
 import route from "./route";
 
@@ -137,6 +138,7 @@ export async function request(
 	url: string,
 	arg: unknown,
 	init?: RequestInit,
+	context?: Record<string, unknown>,
 ): Promise<unknown> {
 	// `del` is the endpoint handler name for DELETE requests
 	const httpMethod = method === "del" ? "delete" : method;
@@ -155,7 +157,7 @@ export async function request(
 			options.body = arg as BodyInit;
 		}
 	}
-	const response = await fetch(target, options);
+	const response = await callFetch(isQueryMethod ? "query" : "command", target, options, context);
 	if (!response.ok) {
 		throw new Error(`API ${method.toUpperCase()} ${target} failed: ${response.status}`);
 	}

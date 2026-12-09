@@ -6,7 +6,9 @@ import type PageServerEndPoint from "../types/PageServerEndPoint";
 import type ServerEndPoint from "../types/ServerEndPoint";
 import type ServerHook from "../types/ServerHook";
 import defineMiddleware from "./defineMiddleware";
-import type { MiddlewareContext, TypedMiddleware } from "./defineMiddleware";
+import type { MiddlewareContext, MiddlewareFromClient, TypedMiddleware } from "./defineMiddleware";
+import { clientMiddleware } from "../nav/clientMiddleware";
+import { command, query } from "../nav/serverCalls";
 
 declare function expectType<_T extends true>(): void;
 
@@ -105,3 +107,44 @@ site.addRoute("/api/me", { server: me });
 site.addRoute("/account", { pageServer: page, hookServer: hook });
 
 void (null as unknown as AppData);
+
+// --- Values from the client ---
+
+declare const tokenSchema: import("../types/StandardSchema").StandardSchemaV1<
+	{ token: string },
+	{ token: string; parsed: true }
+>;
+const tokenAuth = defineMiddleware({ fromClient: tokenSchema }, (_ev, sent) => {
+	// The schema's output, or undefined when nothing was sent
+	expectType<Equals<typeof sent, { token: string; parsed: true } | undefined>>();
+	return sent ? { user: { name: sent.token } } : seeOther("/login");
+});
+expectType<Equals<MiddlewareFromClient<typeof tokenAuth>, { token: string }>>();
+
+// Client middleware is typed by the server middleware, imported as a type
+void clientMiddleware<typeof tokenAuth>((call, next) => {
+	call.context.token = "abc";
+	// @ts-expect-error -- typed by the schema's input
+	call.context.token = 5;
+	return next();
+});
+// Or untyped
+void clientMiddleware((call, next) => {
+	call.context.anything = 1;
+	return next();
+});
+
+const secured = {
+	middleware: [tokenAuth],
+	get: async (event) => ok({ name: event.appData.user.name }),
+	post: async () => ok({}),
+} satisfies ServerEndPoint<"/api/secure", {}, [typeof tokenAuth]>;
+
+async function calls(): Promise<void> {
+	// A call's context is typed by the endpoint's middleware
+	await query<typeof secured>("/api/secure", { context: { token: "abc" } });
+	await command<typeof secured>("/api/secure").post({ context: { token: "abc" } });
+	// @ts-expect-error -- typed by the schema's input
+	await query<typeof secured>("/api/secure", { context: { token: 5 } });
+}
+void calls;

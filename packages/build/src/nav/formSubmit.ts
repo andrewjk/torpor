@@ -1,6 +1,7 @@
 import { FORM_ACTION_HEADER } from "../dataRequest.ts";
 import $page from "../state/$page";
 import client from "../state/client";
+import { callFetch } from "./clientMiddleware";
 import navigate from "./navigate";
 import type { NavigationResult } from "./navigate";
 import { navigateDocument, pushEntry } from "./history";
@@ -63,7 +64,8 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 	};
 	let response: Response;
 	try {
-		response = await fetch(
+		response = await callFetch(
+			"form",
 			action,
 			// @ts-ignore -- don't know what it's complaining about here
 			options,

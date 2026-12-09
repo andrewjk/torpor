@@ -6,7 +6,12 @@ import dedupe from "./server/dedupe";
 import invokeHook from "./server/invokeHook";
 import connectMiddleware from "./server/connect/connectMiddleware";
 import defineMiddleware from "./server/defineMiddleware";
-import type { MiddlewareContext, TypedMiddleware } from "./server/defineMiddleware";
+import type {
+	MiddlewareContext,
+	MiddlewareFromClient,
+	MiddlewareOptions,
+	TypedMiddleware,
+} from "./server/defineMiddleware";
 import type MiddlewareFunction from "./server/types/MiddlewareFunction";
 
 import type CacheOptions from "./server/types/CacheOptions";
@@ -22,4 +27,11 @@ export {
 	invokeHook,
 };
 
-export type { CacheOptions, MiddlewareContext, MiddlewareFunction, TypedMiddleware };
+export type {
+	CacheOptions,
+	MiddlewareContext,
+	MiddlewareFromClient,
+	MiddlewareFunction,
+	MiddlewareOptions,
+	TypedMiddleware,
+};

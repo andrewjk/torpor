@@ -136,5 +136,58 @@ export default {
 			and its loads and actions are typed. The types check that the middleware
 			is listed, so a handler can't read a value that nothing added.
 		</p>
+
+		<h2>Client middleware</h2>
+		<p>
+			Client middleware runs in the browser around each call to the server:
+			<code>query</code>, <code>command</code>, <code>action</code> and
+			<code>&lt;Form&gt;</code> submits. It can add headers, retry, or react
+			to the response (a 401, say). Register it once, e.g. at the top of the
+			root layout's module:
+		</p>
+		<CodePreview
+			code={`
+import { clientMiddleware, useClientMiddleware } from "@torpor/build/nav";
+import type { auth } from "./middleware";
+
+useClientMiddleware(
+	clientMiddleware<typeof auth>((call, next) => {
+		call.context.token = getToken();
+		return next();
+	}),
+);
+`}
+		/>
+		<p>
+			What it puts in <code>call.context</code> is sent with the call, for the
+			server's middleware to read. Declare it with a <code>fromClient</code>
+			schema, and <code>enter</code> gets the validated values as its second
+			argument. The client half imports the server middleware as a type only,
+			so no server code reaches the browser, and its context is typed by the
+			schema:
+		</p>
+		<CodePreview
+			code={`
+// src/middleware.ts (server)
+export const auth = defineMiddleware(
+	{ fromClient: z.object({ token: z.string() }) },
+	async (ev, sent) => {
+		const user = sent && (await getUserForToken(sent.token));
+		if (!user) return unauthorized();
+		return { user };
+	},
+);
+`}
+		/>
+		<p>
+			A call can also send values of its own, typed by its endpoint's
+			middleware: <code>query&lt;typeof me&gt;("/api/me", &#123; context:
+			&#123; token &#125; &#125;)</code>. A request that sent nothing (a page
+			load, or a form posted without JavaScript) passes <code>undefined</code>,
+			and one whose values don't match the schema gets a 400. The values come
+			from the client, so they can be forged: check them as you would any
+			input. Client middleware runs only in the browser, not for calls made
+			while rendering on the server.
+		</p>
 	}
 }

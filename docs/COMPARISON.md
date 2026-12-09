@@ -40,7 +40,9 @@ Gaps make more sense against what's there. In brief:
   - Forms: actions with progressive enhancement and CSRF checks.
   - Server: sessions, flash messages, cookies and headers, and middleware,
     with typed `appData` (the `AppData` interface, and what a route's
-    `defineMiddleware` middleware adds).
+    `defineMiddleware` middleware adds). Client middleware runs around
+    calls in the browser, and sends values that the server's middleware
+    reads through a typed `fromClient` schema.
   - APIs: endpoints with schema validation, typed calls by route
     (`query`, `command`, `action`), and OpenAPI generation
     (`tb --openapi`).
@@ -287,10 +289,6 @@ job.
 - **Typed action forms.** A page's `actions` map is keyed by string, so an
   action's schema doesn't type its event, and `action` takes loosely typed
   form values.
-- **Client middleware.** TanStack Start's middleware also runs on the
-  client, around each call (adding a header, say). Torpor's typed middleware
-  (`defineMiddleware`) runs on the server only, and calls have no hook of
-  their own on the client.
 
 ### A possible shape for the rest
 
@@ -339,9 +337,6 @@ most to teach.
   keep the result for `preloadStaleTime`. Torpor prefetches on hover, and a
   page's `staleTime` keeps prefetched and loaded data, but there's no
   background revalidation (stale-while-revalidate) yet.
-- **Client middleware.** Composable middleware that runs on the client
-  too, around each server function call. Torpor's typed middleware is
-  server only.
 - **Pending UI thresholds.** `pendingMs` and `pendingMinMs` keep a spinner
   from flashing on fast navigations. It's a small detail people notice.
 

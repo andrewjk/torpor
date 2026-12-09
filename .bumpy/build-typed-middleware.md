@@ -2,4 +2,4 @@
 "@torpor/build": minor
 ---
 
-Feat: typed appData, from the AppData interface and from defineMiddleware route middleware
+Feat: typed appData (AppData, defineMiddleware), and client middleware with typed fromClient values

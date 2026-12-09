@@ -1,4 +1,5 @@
 import makeApi from "./nav/api";
+import { clientMiddleware, useClientMiddleware } from "./nav/clientMiddleware";
 import { afterNavigate, beforeNavigate } from "./nav/lifecycle";
 import invalidate from "./nav/invalidate";
 import load from "./nav/load";
@@ -33,6 +34,8 @@ export {
 	override,
 	isOptimistic,
 	queryRef,
+	clientMiddleware,
+	useClientMiddleware,
 	beforeNavigate,
 	afterNavigate,
 	DATA_REQUEST_HEADER,
@@ -42,11 +45,18 @@ export type { ApiMethods, ApiQuery, ApiQueryValue } from "./nav/api";
 export type { NavigationFailureDetail, SubmitFailureDetail };
 export type { InvalidateMatch } from "./nav/invalidate";
 export type {
+	ClientCall,
+	ClientCallKind,
+	ClientContextOf,
+	ClientMiddleware,
+} from "./nav/clientMiddleware";
+export type {
 	ActionCalls,
 	ActionFailure,
 	ActionFormValue,
 	ActionOptions,
 	ActionResult,
+	CallContext,
 	CommandCalls,
 	CommandMethod,
 	CommandOptions,

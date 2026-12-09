@@ -18,6 +18,8 @@ import {
 import reload from "./reload";
 import { pendingCaller } from "./pending";
 import { cachedQuery, holdOverride, isQueryOptimistic, refreshQuery } from "./queryCache";
+import { callFetch } from "./clientMiddleware";
+import type { ClientContextOf } from "./clientMiddleware";
 import { batchedQuery } from "./queryBatch";
 import { fillRoute } from "./route";
 
@@ -85,6 +87,15 @@ type OptionsArg<Options> = {} extends Options ? [options?: Options] : [options: 
 /** The `+server` methods a command can call. */
 export type CommandMethod = "post" | "patch" | "put" | "del";
 
+/**
+ * The values a call sends for the server's middleware: what the typed
+ * middleware named in the endpoint's type read from the client (their
+ * `fromClient` schemas). Client middleware can send them too.
+ */
+export type CallContext<Endpoint> = Endpoint extends { middleware: infer Middleware }
+	? Partial<ClientContextOf<Middleware>> & Record<string, unknown>
+	: Record<string, unknown>;
+
 /** Options for `query`. */
 export type QueryOptions<Endpoint extends object> = ParamsOption<EndpointRoute<Endpoint>> & {
 	/** The query params, typed by the endpoint's `get` schema when it has one. */
@@ -102,6 +113,8 @@ export type QueryOptions<Endpoint extends object> = ParamsOption<EndpointRoute<E
 	 * `getBatch` handler answers its queries in one call. Ignored with `init`.
 	 */
 	batch?: boolean;
+	/** Values to send for the server's middleware. Batched queries can't have them. */
+	context?: CallContext<Endpoint>;
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -134,7 +147,7 @@ export type QueryOverride = QueryRef & {
 };
 
 /** Options for a command call. */
-export type CommandOptions<Handler> = {
+export type CommandOptions<Handler, Endpoint = unknown> = {
 	/** The request body, sent as JSON when it's an object. */
 	body?: ApiRequestBody<Handler>;
 	/**
@@ -150,6 +163,8 @@ export type CommandOptions<Handler> = {
 	 * reloaded this way too.
 	 */
 	queries?: readonly QueryRef[];
+	/** Values to send for the server's middleware. */
+	context?: CallContext<Endpoint>;
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -164,7 +179,7 @@ export type CommandCalls<Endpoint extends object> = {
 			: never
 	]: PendingCaller<
 		(
-			options?: CommandOptions<NonNullable<Endpoint[Method]>>,
+			options?: CommandOptions<NonNullable<Endpoint[Method]>, Endpoint>,
 		) => Promise<ApiResult<NonNullable<Endpoint[Method]>>>
 	>;
 };
@@ -189,7 +204,7 @@ type ActionForm<Handler> = Handler extends (event: infer Event) => any
 	: Record<string, ActionFormValue | readonly ActionFormValue[]>;
 
 /** Options for an action call. */
-export type ActionOptions<Handler> = {
+export type ActionOptions<Handler, Endpoint = unknown> = {
 	/** The submitted form: a form element, `FormData`, or an object of field values. */
 	form?: HTMLFormElement | FormData | ActionForm<Handler>;
 	/**
@@ -210,6 +225,8 @@ export type ActionOptions<Handler> = {
 	 * reloaded this way too.
 	 */
 	queries?: readonly QueryRef[];
+	/** Values to send for the server's middleware. */
+	context?: CallContext<Endpoint>;
 	/** Extra fetch options. */
 	init?: RequestInit;
 };
@@ -240,7 +257,7 @@ export type ActionResult<Body> =
 export type ActionCalls<Endpoint extends object> = {
 	[Name in keyof ActionsOf<Endpoint> & string]: PendingCaller<
 		(
-			options?: ActionOptions<ActionsOf<Endpoint>[Name]>,
+			options?: ActionOptions<ActionsOf<Endpoint>[Name], Endpoint>,
 		) => Promise<ActionResult<ResponseBody<ActionsOf<Endpoint>[Name]>>>
 	>;
 };
@@ -281,9 +298,15 @@ export function query<Endpoint extends { get?: unknown }>(
 ): Promise<ApiResult<NonNullable<Endpoint["get"]>>> {
 	const key = queryKey(path, options?.params, options?.query);
 	return cachedQuery(key, options?.staleTime ?? 0, () =>
-		options?.batch && !options.init
+		options?.batch && !options.init && !options.context
 			? batchedQuery(key)
-			: request("get", addBaseToPath(key, getBasePath()), undefined, options?.init),
+			: request(
+					"get",
+					addBaseToPath(key, getBasePath()),
+					undefined,
+					options?.init,
+					options?.context,
+				),
 	) as Promise<ApiResult<NonNullable<Endpoint["get"]>>>;
 }
 
@@ -385,10 +408,16 @@ export function command<Endpoint extends object>(
 		calls[method] = pendingCaller(`${method} ${url}`, (options?: CommandOptions<unknown>) =>
 			withOverrides(options?.optimistic, async () => {
 				const keys = refreshedKeys(options);
-				const result = await request(method, url, options?.body, {
-					...options?.init,
-					headers: { ...headersRecord(options?.init?.headers), ...queriesHeaders(keys) },
-				});
+				const result = await request(
+					method,
+					url,
+					options?.body,
+					{
+						...options?.init,
+						headers: { ...headersRecord(options?.init?.headers), ...queriesHeaders(keys) },
+					},
+					options?.context,
+				);
 				// Named queries whose results didn't come back are reloaded
 				// (and optimistic ones when their updates are released)
 				for (const item of options?.queries ?? []) refreshQuery(item.key);
@@ -494,22 +523,27 @@ async function submitAction(
 	const target = `${url}?/${encodeURIComponent(name)}`;
 	const refresh = options.refresh ?? true;
 	const keys = refreshedKeys(options);
-	const response = await fetch(target, {
-		method: "POST",
-		credentials: "same-origin",
-		...options.init,
-		body: toFormData(options.form),
-		// Asks for the action's own response rather than the re-rendered page
-		// a submit without javascript gets (see formSubmit)
-		headers: {
-			...headersRecord(options.init?.headers),
-			"X-Torpor-Form-Submit": "1",
-			// Ask for the page's refreshed data with the result
-			...(refresh ? refreshHeaders() : {}),
-			// And the queries'
-			...queriesHeaders(keys),
+	const response = await callFetch(
+		"action",
+		target,
+		{
+			method: "POST",
+			credentials: "same-origin",
+			...options.init,
+			body: toFormData(options.form),
+			// Asks for the action's own response rather than the re-rendered page
+			// a submit without javascript gets (see formSubmit)
+			headers: {
+				...headersRecord(options.init?.headers),
+				"X-Torpor-Form-Submit": "1",
+				// Ask for the page's refreshed data with the result
+				...(refresh ? refreshHeaders() : {}),
+				// And the queries'
+				...queriesHeaders(keys),
+			},
 		},
-	});
+		options.context,
+	);
 	if (response.status >= 500) {
 		throw new Error(`Action ${name} at ${url} failed: ${response.status}`);
 	}
