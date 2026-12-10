@@ -23,6 +23,7 @@ export default async function postbuild(site: Site, options: ElectronOptions): P
 		partition: options.partition ?? "persist:torpor",
 		theme: options.theme ?? "system",
 		window: options.window ?? {},
+		allowNavigation: options.allowNavigation ?? [],
 	};
 	await fs.writeFile(path.join(outputFolder, "electron.json"), JSON.stringify(config, null, "\t"));
 

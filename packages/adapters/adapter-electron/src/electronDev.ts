@@ -79,6 +79,7 @@ function launch(site: Site, url: string, options: ElectronOptions): ChildProcess
 		partition: options.partition ?? "persist:torpor",
 		theme: options.theme ?? "system",
 		window: options.window ?? {},
+		allowNavigation: options.allowNavigation ?? [],
 	};
 
 	const child = spawn(electronBinary(site.root), [entry], {

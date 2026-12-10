@@ -4,6 +4,7 @@ import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import contentType from "./contentType";
+import { allowedHosts, isAllowedHost } from "./hostCheck";
 import prepareTemplate from "./prepareTemplate";
 import type { RunningServer, StartServerOptions } from "./types";
 
@@ -82,11 +83,17 @@ export async function startServer(
 	// env() reads it (see @torpor/build/env)
 	(globalThis as { adapter?: { env: NodeJS.ProcessEnv } }).adapter = { env: process.env };
 
-	const handler = await createRequestHandler(outputFolder);
-	const server = createNodeServer(handler);
-
 	const host = options.host ?? "127.0.0.1";
 	const port = options.port ?? 0;
+
+	// Only the app's window asks the server for this machine by name: a
+	// request for another host is from outside the app (see `allowedHosts`).
+	// The port isn't known until the server is listening
+	let allowed: Set<string> | undefined;
+	const handler = await createRequestHandler(outputFolder);
+	const server = createNodeServer(async (request) =>
+		isAllowedHost(request, allowed) ? handler(request) : new Response(null, { status: 403 }),
+	);
 
 	await new Promise<void>((resolve, reject) => {
 		server.once("error", reject);
@@ -95,6 +102,7 @@ export async function startServer(
 
 	const address = server.address();
 	const boundPort = typeof address === "object" && address ? address.port : port;
+	allowed = allowedHosts(host, boundPort);
 
 	return {
 		url: `http://${host}:${boundPort}`,

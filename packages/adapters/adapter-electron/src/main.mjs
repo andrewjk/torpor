@@ -16,8 +16,31 @@ const config = JSON.parse(readFileSync(path.join(dir, "electron.json"), "utf-8")
 const partition = config.partition ?? "persist:torpor";
 const theme = config.theme ?? "system";
 
+const allowNavigation = new Set(
+	(config.allowNavigation ?? []).map((allowed) => new URL(allowed).origin),
+);
+
 let server;
 let origin = "";
+
+// Whether a url is one of the app's own pages
+function isOwn(url) {
+	try {
+		return new URL(url).origin === origin;
+	} catch {
+		return false;
+	}
+}
+
+// Whether the window may show a url: the app's own pages, and the origins in
+// the `allowNavigation` option (e.g. a sign-in that redirects there and back)
+function mayShow(url) {
+	try {
+		return isOwn(url) || allowNavigation.has(new URL(url).origin);
+	} catch {
+		return false;
+	}
+}
 
 async function createWindow() {
 	// Follow the app's theme before the window is created, and pick a
@@ -44,9 +67,20 @@ async function createWindow() {
 
 	// Open external links in the user's browser; deny everything else
 	win.webContents.setWindowOpenHandler(({ url }) => {
-		if (/^https?:/.test(url) && !url.startsWith(origin)) void shell.openExternal(url);
+		if (/^https?:/.test(url) && !isOwn(url)) void shell.openExternal(url);
 		return { action: "deny" };
 	});
+
+	// Keep the window on the app's own pages: a link or redirect to anywhere
+	// else opens in the user's browser instead, so no other site is ever
+	// shown in the app's window, with its preload
+	const keepInApp = (event, url) => {
+		if (mayShow(url)) return;
+		event.preventDefault();
+		if (/^https?:/.test(url)) void shell.openExternal(url);
+	};
+	win.webContents.on("will-navigate", keepInApp);
+	win.webContents.on("will-redirect", keepInApp);
 
 	// A renderer `beforeunload` handler that prevents unload would otherwise
 	// leave the window permanently unclosable: Electron suppresses Chromium's

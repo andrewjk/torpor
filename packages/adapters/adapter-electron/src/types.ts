@@ -54,6 +54,13 @@ export interface ElectronOptions {
 	 */
 	host?: string;
 	/**
+	 * Other origins the window may show, e.g. `["https://accounts.example.com"]`
+	 * for a sign-in that redirects there and back. Links and redirects to
+	 * anywhere else open in the user's browser, so the window (and its
+	 * preload) only ever has the app's own pages and these.
+	 */
+	allowNavigation?: string[];
+	/**
 	 * The port for the loopback HTTP server. Defaults to `0` (an ephemeral
 	 * port, chosen by the OS).
 	 *
