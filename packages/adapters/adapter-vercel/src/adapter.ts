@@ -104,9 +104,10 @@ export function vercelConfig(site: Site, pages: string[], schedules: string[]): 
 }
 
 /** The function's entry, which serves requests and runs schedules. */
-function functionEntry(schedules: string[]): string {
+export function functionEntry(schedules: string[]): string {
 	const nodeAdapter = fileURLToPath(import.meta.resolve("@torpor/adapter-node"));
 	return `
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createFetchHandler } from ${JSON.stringify(nodeAdapter)};
 import { Server, load, runSchedule } from "torpor:server";
 import template from "torpor:template";
@@ -135,20 +136,29 @@ async function runScheduled(request, index) {
 		console.error("ERROR: set the CRON_SECRET environment variable to run schedules");
 		return new Response(null, { status: 500 });
 	}
-	if (request.headers.get("Authorization") !== "Bearer " + secret) {
+	// (Compared by their digests, in a time that doesn't give the secret away)
+	const digest = (value) => createHash("sha256").update(value).digest();
+	const sent = request.headers.get("Authorization") ?? "";
+	if (!timingSafeEqual(digest(sent), digest("Bearer " + secret))) {
 		return new Response(null, { status: 401 });
 	}
 	await runSchedule(cron, new Date());
 	return new Response(null, { status: 204 });
 }
 
-export default createFetchHandler(async (request) => {
-	const pathname = new URL(request.url).pathname;
-	if (pathname.startsWith(${JSON.stringify(SCHEDULE_PATH)})) {
-		return runScheduled(request, Number(pathname.slice(${SCHEDULE_PATH.length})));
-	}
-	return server.fetch(request);
-});
+// Vercel serves the function over https, but hands it requests over http:
+// their urls need the public protocol, for the site's own origin to match
+// (e.g. when a form is posted)
+export default createFetchHandler(
+	async (request) => {
+		const pathname = new URL(request.url).pathname;
+		if (pathname.startsWith(${JSON.stringify(SCHEDULE_PATH)})) {
+			return runScheduled(request, Number(pathname.slice(${SCHEDULE_PATH.length})));
+		}
+		return server.fetch(request);
+	},
+	{ protocol: process.env.VERCEL_ENV === "development" ? undefined : "https" },
+);
 `;
 }
 

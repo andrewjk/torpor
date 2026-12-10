@@ -1,7 +1,7 @@
 import { node } from "@torpor/adapter-node";
 import { type Adapter, Site } from "@torpor/build";
 import { bundleServer, copyClientOutput } from "@torpor/build/run";
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 
 /** The prefix of the function files the adapter writes. */
@@ -35,7 +35,7 @@ async function postbuild(site: Site): Promise<void> {
 	// Client files and prerendered pages, with hashed assets cached for a year
 	const staticFolder = path.join(output, "static");
 	await copyClientOutput(site, staticFolder);
-	await fs.writeFile(path.join(staticFolder, "_headers"), assetHeaders(site));
+	await writeHeaders(site, staticFolder);
 
 	// The server, which the functions import (Netlify bundles each function
 	// with what it imports)
@@ -68,8 +68,30 @@ async function clearFunctions(folder: string): Promise<void> {
 }
 
 export function assetHeaders(site: Site): string {
-	const base = (site.basePath ?? "").replace(/\/+$/, "");
-	return `${base}/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`;
+	return `${basePath(site)}/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`;
+}
+
+/**
+ * Writes the asset caching rules to the publish directory's `_headers` file.
+ * A `_headers` file the site provides (in `src/public`, e.g. with its
+ * security headers) is kept, after the generated rules. With a base path it
+ * was copied into that subfolder, where Netlify won't read it, so it's moved
+ * to the root.
+ */
+export async function writeHeaders(site: Site, staticFolder: string): Promise<void> {
+	const file = path.join(staticFolder, "_headers");
+	const siteFile = path.join(staticFolder, basePath(site), "_headers");
+	if (siteFile !== file && existsSync(siteFile)) {
+		await fs.rename(siteFile, file);
+	}
+	const existing = existsSync(file) ? await fs.readFile(file, "utf-8") : "";
+	const rules = assetHeaders(site);
+	await fs.writeFile(file, existing ? `${rules}\n${existing}` : rules);
+}
+
+/** The site's base path, without a trailing slash ("" for none). */
+function basePath(site: Site): string {
+	return (site.basePath ?? "").trim().replace(/\/+$/, "");
 }
 
 const SERVER_ENTRY = `

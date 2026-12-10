@@ -36,7 +36,7 @@ publish = "dist/netlify/static"
 
 - the client files and prerendered pages to `dist/netlify/static`, which
   Netlify serves first (hashed assets are cached for a year, with a
-  `_headers` file)
+  `_headers` file, which keeps the rules of a `_headers` file in `src/public`)
 - the server, bundled into one file, to `dist/netlify/server`
 - a function that serves every other request through it,
   `.netlify/v1/functions/torpor-server.mjs` (with Netlify's
