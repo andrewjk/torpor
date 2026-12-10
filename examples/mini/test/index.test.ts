@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { node } from "@torpor/adapter-node";
 import { Site } from "@torpor/build";
 import { runTest } from "@torpor/build/test";
-import { ServerEvent } from "@torpor/build/server";
 import path from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 
@@ -31,19 +30,12 @@ test("renders the counter page wrapped in the layout", async () => {
 });
 
 test("server action returns a response", async () => {
-	const req = new Request("http://localhost/?set", {
-		method: "POST",
-		headers: {
-			"Content-Type": "application/x-www-form-urlencoded",
-			// Simulate a form submit from javascript, so the action's response
-			// is returned as-is rather than re-rendering the view
-			"X-Torpor-Form-Submit": "",
-		},
-		body: "count=42",
+	const response = await runTest(site, "/?set", {
+		// Simulate a form submit from javascript, so the action's response is
+		// returned as-is rather than re-rendering the view
+		headers: { "X-Torpor-Form-Submit": "" },
+		form: { count: "42" },
 	});
-	const ev = new ServerEvent(req);
-
-	const response = await runTest(site, "/", ev);
 	expect(response.status).toBe(200);
 
 	const json = await response.json();
