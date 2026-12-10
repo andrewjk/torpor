@@ -17,7 +17,7 @@ export default function fsStorage(options: FsStorageOptions = {}): StorageDriver
 
 	function fileOf(key: string): string {
 		const file = path.resolve(root, key);
-		if (!key || file === root || !file.startsWith(root + path.sep) || key.endsWith(".meta.json")) {
+		if (!key || file === root || !file.startsWith(root + path.sep) || isMeta(key)) {
 			throw new Error(`Invalid storage key: "${key}"`);
 		}
 		return file;
@@ -78,7 +78,7 @@ export default function fsStorage(options: FsStorageOptions = {}): StorageDriver
 			const keys: string[] = [];
 			for (const entry of entries) {
 				const key = entry.split(path.sep).join("/");
-				if (key.endsWith(".meta.json")) continue;
+				if (isMeta(key)) continue;
 				if (listOptions?.prefix && !key.startsWith(listOptions.prefix)) continue;
 				const stat = await fs.stat(path.join(root, entry));
 				if (stat.isFile()) keys.push(key);
@@ -95,4 +95,12 @@ export default function fsStorage(options: FsStorageOptions = {}): StorageDriver
 			return { files, cursor: end < keys.length ? String(end) : undefined };
 		},
 	};
+}
+
+/**
+ * Whether a key names a file's `.meta.json`, in any case (file systems can
+ * ignore it) and with the trailing dots and spaces that Windows drops.
+ */
+function isMeta(key: string): boolean {
+	return /\.meta\.json[. ]*$/i.test(key);
 }

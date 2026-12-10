@@ -42,12 +42,25 @@ export function memoryStorage(): StorageDriver {
 	};
 }
 
+/** How often `memoryKv` clears out its expired entries, in milliseconds. */
+const SWEEP_INTERVAL = 30_000;
+
 /**
  * Key-value storage in memory, for tests and single-process sites. Entries
  * are lost when the process ends, and aren't shared between processes.
  */
 export function memoryKv(): KvDriver {
 	const entries = new Map<string, { json: string; expires?: number }>();
+	// Expired entries that are never read again (e.g. a rate limit's counts)
+	// would otherwise stay for good, so they're cleared out every so often
+	let nextSweep = 0;
+	const sweep = (now: number) => {
+		if (now < nextSweep) return;
+		nextSweep = now + SWEEP_INTERVAL;
+		for (const [key, entry] of entries) {
+			if (entry.expires !== undefined && entry.expires <= now) entries.delete(key);
+		}
+	};
 	return {
 		async get(key) {
 			const entry = entries.get(key);
@@ -59,6 +72,7 @@ export function memoryKv(): KvDriver {
 			return JSON.parse(entry.json);
 		},
 		async set(key, value, options) {
+			sweep(Date.now());
 			entries.set(key, {
 				// Stored as JSON, as other drivers do, so a value that can't
 				// round-trip fails here too

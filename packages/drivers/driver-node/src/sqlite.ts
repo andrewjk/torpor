@@ -20,9 +20,15 @@ export interface SqliteOptions {
 export default function sqlite(options: SqliteOptions = {}): DbDriver<DatabaseSync> {
 	const file = options.file ?? "data.db";
 	let database: DatabaseSync | undefined;
-	// Statements run one at a time on the one connection, so a transaction
-	// holds the others back until it's done
+	// Queries and transactions take turns on the one connection, so a query
+	// from elsewhere can't run inside a transaction (and be rolled back with it)
 	let queue: Promise<unknown> = Promise.resolve();
+
+	function inTurn<T>(fn: () => Promise<T>): Promise<T> {
+		const result = queue.then(fn);
+		queue = result.catch(() => {});
+		return result;
+	}
 
 	async function open(): Promise<DatabaseSync> {
 		if (!database) {
@@ -42,33 +48,28 @@ export default function sqlite(options: SqliteOptions = {}): DbDriver<DatabaseSy
 	}
 
 	const driver: DbDriver<DatabaseSync> = {
-		async query(query) {
-			await queue;
-			return run(await open(), query);
+		query(query) {
+			return inTurn(async () => run(await open(), query));
 		},
-		async transaction(fn) {
-			const database = await open();
-			const previous = queue;
-			let release!: () => void;
-			queue = new Promise<void>((resolve) => (release = resolve));
-			await previous;
-			const tx: DbDriver<DatabaseSync> = {
-				async query(query) {
-					return run(database, query);
-				},
-				client: () => database,
-			};
-			try {
+		transaction(fn) {
+			return inTurn(async () => {
+				const database = await open();
+				const tx: DbDriver<DatabaseSync> = {
+					async query(query) {
+						return run(database, query);
+					},
+					client: () => database,
+				};
 				database.exec("BEGIN");
-				const result = await fn(tx);
-				database.exec("COMMIT");
-				return result;
-			} catch (error) {
-				database.exec("ROLLBACK");
-				throw error;
-			} finally {
-				release();
-			}
+				try {
+					const result = await fn(tx);
+					database.exec("COMMIT");
+					return result;
+				} catch (error) {
+					database.exec("ROLLBACK");
+					throw error;
+				}
+			});
 		},
 		client() {
 			if (!database) {

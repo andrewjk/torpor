@@ -62,13 +62,22 @@ export const storage = {
 	/**
 	 * A response serving a file, with its content type, length and etag, or
 	 * a 404 when there isn't one. Return it from a `+server` endpoint.
+	 *
+	 * Browsers are told not to guess the type (`nosniff`), and a file stored
+	 * without one is served as `application/octet-stream`. A file is still
+	 * served as the type it was stored with, so check the types of files that
+	 * users upload: HTML or SVG served from the site's origin can run scripts
+	 * as the site (or serve them with `Content-Disposition: attachment`).
 	 */
 	async response(key: string, init: { headers?: HeadersInit } = {}): Promise<Response> {
 		const file = await driverFor("storage").get(key);
 		if (!file) return new Response("Not found", { status: 404 });
 		const headers = new Headers(init.headers);
-		if (file.contentType && !headers.has("Content-Type")) {
-			headers.set("Content-Type", file.contentType);
+		if (!headers.has("Content-Type")) {
+			headers.set("Content-Type", file.contentType || "application/octet-stream");
+		}
+		if (!headers.has("X-Content-Type-Options")) {
+			headers.set("X-Content-Type-Options", "nosniff");
 		}
 		headers.set("Content-Length", String(file.size));
 		if (file.etag) headers.set("ETag", file.etag);

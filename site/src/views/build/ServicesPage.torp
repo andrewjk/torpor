@@ -181,6 +181,12 @@ export default {
 `}
 		/>
 		<p>
+			A file is served as the content type it was stored with (or as
+			<code>application/octet-stream</code> without one), and browsers are told
+			not to guess another. So check the types of files that users upload: HTML
+			or SVG served from the site's own origin can run scripts as the site.
+		</p>
+		<p>
 			With <code>s3()</code>, <code>storage.signedUrl(key, &#123; expiresIn, method &#125;)</code>
 			gives a url that works for a while without the app, e.g. for the browser
 			to upload straight to the bucket.

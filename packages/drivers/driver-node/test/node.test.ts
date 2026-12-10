@@ -40,6 +40,17 @@ test("fsStorage rejects keys that leave its folder", async () => {
 	await expect(storage.put("a.meta.json", "x")).rejects.toThrow("Invalid storage key");
 });
 
+test("fsStorage rejects a file's metadata in any case", async () => {
+	// (On a file system that ignores case, it would change the file's type)
+	const storage = fsStorage({ dir: path.join(dir, "meta") });
+	await storage.put("pic.png", "png", { contentType: "image/png" });
+	await expect(storage.put("pic.png.META.JSON", '{"contentType":"text/html"}')).rejects.toThrow(
+		"Invalid storage key",
+	);
+	await expect(storage.put("pic.png.meta.json. ", "x")).rejects.toThrow("Invalid storage key");
+	expect((await storage.get("pic.png"))?.contentType).toBe("image/png");
+});
+
 test("fsStorage lists nothing before anything is stored", async () => {
 	expect((await fsStorage({ dir: path.join(dir, "empty") }).list()).files).toEqual([]);
 });
@@ -68,6 +79,30 @@ test("sqlite rolls a failed transaction back", async () => {
 		await tx.query(sql`insert into t (n) values (${2})`);
 	});
 	expect(await db.query(sql`select n from t`)).toEqual([{ n: 2 }]);
+});
+
+test("sqlite keeps other queries out of a transaction", async () => {
+	const db = sqlite({ file: ":memory:" });
+	await db.query(sql`create table t (v text)`);
+	let finishFirst!: () => void;
+	const first = db.transaction!(async (tx) => {
+		await tx.query(sql`insert into t (v) values (${"first"})`);
+		await new Promise<void>((resolve) => (finishFirst = resolve));
+	});
+	await new Promise((resolve) => setTimeout(resolve, 5));
+	// Both wait for the first transaction: the query mustn't then run inside
+	// the second one, and be rolled back with it
+	const query = db.query(sql`insert into t (v) values (${"query"})`);
+	const second = db.transaction!(async (tx) => {
+		await tx.query(sql`insert into t (v) values (${"second"})`);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		throw new Error("nope");
+	});
+	finishFirst();
+	await first;
+	await query;
+	await expect(second).rejects.toThrow("nope");
+	expect(await db.query(sql`select v from t order by v`)).toEqual([{ v: "first" }, { v: "query" }]);
 });
 
 test("sqlite creates its file's folder when it's first used", async () => {

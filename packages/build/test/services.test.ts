@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import {
 	compileSql,
 	db,
@@ -84,6 +84,41 @@ test("storage.response serves a file with its headers, or a 404", async () => {
 	expect(await res.text()).toBe("<svg/>");
 
 	expect((await storage.response("missing.svg")).status).toBe(404);
+});
+
+test("storage.response doesn't let browsers guess a file's type", async () => {
+	setDrivers({ storage: memoryStorage() });
+	await storage.put("upload", "<script>alert(1)</script>");
+	await storage.put("page.html", "<p>hi</p>", { contentType: "text/html" });
+
+	const untyped = await storage.response("upload");
+	expect(untyped.headers.get("Content-Type")).toBe("application/octet-stream");
+	expect(untyped.headers.get("X-Content-Type-Options")).toBe("nosniff");
+
+	const typed = await storage.response("page.html");
+	expect(typed.headers.get("Content-Type")).toBe("text/html");
+	expect(typed.headers.get("X-Content-Type-Options")).toBe("nosniff");
+});
+
+test("memoryKv clears out expired entries that are never read again", async () => {
+	vi.useFakeTimers();
+	const deleted = vi.spyOn(Map.prototype, "delete");
+	try {
+		const store = memoryKv();
+		await store.set("gone-1", 1, { ttl: 10 });
+		await store.set("gone-2", 2, { ttl: 20 });
+		await store.set("kept", 3, { ttl: 600 });
+		await store.set("forever", 4);
+		vi.advanceTimersByTime(60_000);
+		deleted.mockClear();
+		await store.set("new", 5);
+		expect(deleted.mock.calls.map(([key]) => key)).toEqual(["gone-1", "gone-2"]);
+		expect(await store.get("kept")).toBe(3);
+		expect(await store.get("forever")).toBe(4);
+	} finally {
+		deleted.mockRestore();
+		vi.useRealTimers();
+	}
 });
 
 test("storage.signedUrl fails clearly when the driver can't make one", async () => {

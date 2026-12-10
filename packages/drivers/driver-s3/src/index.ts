@@ -65,7 +65,14 @@ export default function s3(options: S3Options): StorageDriver {
 
 	function urlOf(key: string): string {
 		if (!key) throw new Error("Storage keys can't be empty.");
-		return `${setup().base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+		const parts = key.split("/");
+		// A url's `.` and `..` segments are resolved before it's sent, so such a
+		// key would reach another key, or (with the bucket in the path) another
+		// bucket
+		if (parts.some((part) => part === "." || part === "..")) {
+			throw new Error(`Invalid storage key: "${key}"`);
+		}
+		return `${setup().base}/${parts.map(encodeURIComponent).join("/")}`;
 	}
 
 	async function send(url: string, init: RequestInit = {}): Promise<Response> {

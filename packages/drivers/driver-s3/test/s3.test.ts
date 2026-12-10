@@ -60,6 +60,24 @@ test("a custom endpoint uses path-style urls", async () => {
 	expect(requests[0].url).toBe("https://acct.r2.cloudflarestorage.com/photos/x.png");
 });
 
+test("keys with . or .. segments are rejected, as urls resolve them", async () => {
+	const requests = stubFetch(() => new Response("x"));
+	const hosted = s3(options);
+	const pathStyle = s3({ ...options, endpoint: "https://acct.r2.cloudflarestorage.com" });
+	// (Otherwise these reach another bucket, and another user's file)
+	await expect(pathStyle.get("a/../../other-bucket/secret.txt")).rejects.toThrow(
+		"Invalid storage key",
+	);
+	await expect(hosted.put("users/1/../2/avatar.png", "x")).rejects.toThrow("Invalid storage key");
+	await expect(hosted.delete("./a.png")).rejects.toThrow("Invalid storage key");
+	await expect(hosted.signedUrl!("a/../b.png")).rejects.toThrow("Invalid storage key");
+	expect(requests).toEqual([]);
+
+	// Dots inside a name are fine
+	await hosted.get("a/..b/.c/d..png");
+	expect(requests[0].url).toBe("https://photos.s3.us-east-1.amazonaws.com/a/..b/.c/d..png");
+});
+
 test("failures include S3's error code", async () => {
 	stubFetch(() => new Response("<Error><Code>AccessDenied</Code></Error>", { status: 403 }));
 	await expect(s3(options).put("a", "b")).rejects.toThrow("403 AccessDenied");
