@@ -43,37 +43,27 @@ export default function processErrors(
 				filename = transformed.sourceFile;
 				map = transformed.map;
 			}
-			const source = fs.readFileSync(filename, "utf-8");
 			let lineText: string | undefined;
 			if (!filename.endsWith(".torp")) {
+				// A script file is checked as it is, so TypeScript's own text and
+				// positions are the source's
 				let start = { line: 0, character: 0 };
 				let end = { line: 0, character: 0 };
 				if (d.start !== undefined) {
-					// @ts-ignore we know this exists
-					let lineMap: number[] = d.file.lineMap;
-					if (lineMap === undefined) {
-						lineMap = [0];
-						for (let i = 0; i < source.length; i++) {
-							if (source[i] === "\n") lineMap.push(i);
-						}
-					}
-					// TODO: These need to be indexes
-					start.line = (lineMap.findIndex((l: number) => l > d.start!) ?? 1) - 1;
-					start.character = d.start - lineMap[start.line] - 1;
-					let endx = d.start! + (d.length ?? 0);
-					end.line = (lineMap.findIndex((l: number) => l >= endx) ?? 1) - 1;
-					end.character = endx - lineMap[end.line] - 1;
-					let lineStart = lineMap[start.line] + 1;
-					let lineEnd = lineMap[start.line + 1];
-					lineText = source.substring(lineStart, lineEnd);
+					start = d.file.getLineAndCharacterOfPosition(d.start);
+					end = d.file.getLineAndCharacterOfPosition(d.start + (d.length ?? 0));
+					lineText = d.file.text.split(/\r?\n/)[start.line];
 				}
 				return {
 					path: filename,
 					message,
+					code: d.code,
 					range: { start, end },
 					lineText,
 				} satisfies Diagnostic;
 			}
+
+			const source = fs.readFileSync(filename, "utf-8");
 
 			// Find the mapping between source and compiled, if it exists. If it
 			// doesn't exist, the error must be in non-user code. Not great, but
