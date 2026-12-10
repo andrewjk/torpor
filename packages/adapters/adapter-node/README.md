@@ -55,14 +55,14 @@ export default {
 } satisfies ServerEndPoint;
 ```
 
-## Services, cron jobs and queues
+## Services, schedules and queues
 
 The services in `@torpor/build/services` default to
 [torpor/driver-node](../../drivers/driver-node)'s drivers: files in
 `storage/`, an SQLite database in `data.db`, key-value entries and a queue in
 memory, and mail printed to the console.
 
-The server runs the site's cron jobs (`site.addCron`) in its process, and the
+The server runs the site's schedules (`site.addSchedule`) in its process, and the
 memory queue delivers messages to the site's consumers (`site.addQueue`) in
 the same process. Messages still waiting when it stops are lost, and a site
-that runs several processes runs its cron jobs in each.
+that runs several processes runs its schedules in each.

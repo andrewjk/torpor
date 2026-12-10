@@ -167,13 +167,13 @@ _server
 }
 
 /**
- * The cron triggers and queues for the site's cron jobs and queue consumers,
+ * The cron triggers and queues for the site's schedules and queue consumers,
  * for previewing with `wrangler dev`. Producers use the queue driver's
  * default binding names; a deploy's wrangler config needs the same.
  */
 export function jobsConfig(site: Site): string {
 	const lines: string[] = [];
-	const crons = [...new Set(site.crons.map((job) => job.schedule))];
+	const crons = [...new Set(site.schedules.map((job) => job.cron))];
 	if (crons.length) {
 		lines.push(`[triggers]\ncrons = ${JSON.stringify(crons)}`);
 	}

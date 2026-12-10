@@ -44,11 +44,11 @@ publish = "dist/netlify/static"
 
 Add `.netlify` to `.gitignore`. `tb --preview` runs the build on Node.
 
-## Cron jobs
+## Schedules
 
-Each of the site's cron schedules (`site.addCron`) gets a
+Each of the site's schedules (`site.addSchedule`) gets a
 [scheduled function](https://docs.netlify.com/build/functions/scheduled-functions/),
-`torpor-cron-<n>.mjs`. Schedules are in UTC, as torpor's are, and scheduled
+`torpor-schedule-<n>.mjs`. Schedules are in UTC, as torpor's are, and scheduled
 functions only run on published deploys.
 
 ## The request's context

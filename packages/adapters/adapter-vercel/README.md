@@ -47,10 +47,10 @@ site.adapter = vercelAdapter({ maxDuration: 30, memory: 1024, regions: ["iad1"] 
 
 `runtime` sets the Node.js version (`nodejs22.x` by default).
 
-## Cron jobs
+## Schedules
 
-The site's cron jobs (`site.addCron`) become Vercel cron jobs, which call the
-function at `/__torpor/cron/<n>`. Set a `CRON_SECRET` environment variable:
+The site's schedules (`site.addSchedule`) become Vercel cron jobs, which call
+the function at `/__torpor/schedule/<n>`. Set a `CRON_SECRET` environment variable:
 Vercel sends it with each call, and the function won't run a job without it.
 Schedules are in UTC, as torpor's are.
 

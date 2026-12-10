@@ -50,7 +50,7 @@ const SERVER_ONLY_PACKAGES = /^@torpor\/(build\/(services|middleware)|driver-[^/
 
 /**
  * Whether a resolved module is a server-only file of the site's: a server
- * route, a cron job or queue consumer, or a `*.server` file.
+ * route, a schedule or queue consumer, or a `*.server` file.
  */
 export function isServerOnlyFile(site: Site, file: string): boolean {
 	if (file.startsWith("\0") || file.includes("/node_modules/")) return false;
@@ -60,7 +60,7 @@ export function isServerOnlyFile(site: Site, file: string): boolean {
 			return true;
 		}
 	}
-	for (const job of [...site.crons, ...site.queueConsumers]) {
+	for (const job of [...site.schedules, ...site.queueConsumers]) {
 		if (job.file && path.resolve(site.root, job.file) === absolute) return true;
 	}
 	return isServerFileName(file);

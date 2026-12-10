@@ -50,9 +50,9 @@ export default {
 
 (`ctx` is only present on Cloudflare; guard for other adapters.)
 
-## Cron jobs and queues
+## Schedules and queues
 
-The worker runs the site's cron jobs (`site.addCron`) from cron triggers, and
+The worker runs the site's schedules (`site.addSchedule`) from cron triggers, and
 hands each message from a queue consumer to the site's consumer with the same
 name (`site.addQueue`), retrying it when the consumer throws. The preview's
 `wrangler.toml` declares them; a deploy's wrangler config needs them too:

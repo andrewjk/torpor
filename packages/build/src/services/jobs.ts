@@ -1,15 +1,15 @@
 import { type Cron, cronMatches, parseCron } from "./cron";
 
-/** What a cron job's handler is called with. */
-export interface CronEvent {
-	/** The job's schedule, e.g. `"0 3 * * *"` */
+/** What a schedule's handler is called with. */
+export interface ScheduleEvent {
+	/** When the schedule runs, as a cron expression, e.g. `"0 3 * * *"` */
 	cron: string;
 	/** When the run was due */
 	scheduledTime: Date;
 }
 
-/** A cron job's handler: the default export of its file, or a function. */
-export type CronHandler = (event: CronEvent) => void | Promise<void>;
+/** A schedule's handler: the default export of its file, or a function. */
+export type ScheduleHandler = (event: ScheduleEvent) => void | Promise<void>;
 
 /** A message delivered to a queue's consumer. */
 export interface QueueMessage<Body = unknown> {
@@ -29,9 +29,9 @@ export type QueueHandler<Body = unknown> = (message: QueueMessage<Body>) => void
 
 type Loader<T> = () => Promise<{ default: T }>;
 
-/** The site's cron jobs and queue consumers, as the server runtime gets them. */
+/** The site's schedules and queue consumers, as the server runtime gets them. */
 export interface Jobs {
-	crons: { schedule: string; handler: Loader<CronHandler> }[];
+	schedules: { cron: string; handler: Loader<ScheduleHandler> }[];
 	queues: { name: string; handler: Loader<QueueHandler> }[];
 }
 
@@ -40,38 +40,38 @@ const REGISTRY: unique symbol = Symbol.for("torp.Jobs") as any;
 
 function registry(): Jobs {
 	const holder = globalThis as unknown as Record<symbol, Jobs>;
-	return (holder[REGISTRY] ??= { crons: [], queues: [] });
+	return (holder[REGISTRY] ??= { schedules: [], queues: [] });
 }
 
 /**
- * Sets the site's cron jobs and queue consumers. Called by the server
+ * Sets the site's schedules and queue consumers. Called by the server
  * runtime at startup, and by the test helpers; not for use in app code.
  */
 export function setJobs(jobs: Jobs): void {
 	const holder = globalThis as unknown as Record<symbol, Jobs>;
-	holder[REGISTRY] = { crons: [...jobs.crons], queues: [...jobs.queues] };
+	holder[REGISTRY] = { schedules: [...jobs.schedules], queues: [...jobs.queues] };
 }
 
-/** The distinct schedules of the site's cron jobs. */
-export function cronSchedules(): string[] {
-	return [...new Set(registry().crons.map((job) => job.schedule))];
+/** The distinct cron expressions of the site's schedules. */
+export function scheduleCrons(): string[] {
+	return [...new Set(registry().schedules.map((job) => job.cron))];
 }
 
 /**
- * Runs the cron jobs with a schedule, e.g. when the platform triggers it.
- * Every job runs, even when one fails; the failures are thrown together.
+ * Runs the schedules with a cron expression, e.g. when the platform triggers
+ * it. Every one runs, even when one fails; the failures are thrown together.
  */
-export async function runCron(schedule: string, scheduledTime: Date = new Date()): Promise<void> {
-	const jobs = registry().crons.filter((job) => job.schedule === schedule);
+export async function runSchedule(cron: string, scheduledTime: Date = new Date()): Promise<void> {
+	const jobs = registry().schedules.filter((job) => job.cron === cron);
 	if (!jobs.length) {
-		throw new Error(`There is no cron job with the schedule "${schedule}".`);
+		throw new Error(`There is no schedule that runs at "${cron}".`);
 	}
 	const results = await Promise.allSettled(
-		jobs.map(async (job) => (await job.handler()).default({ cron: schedule, scheduledTime })),
+		jobs.map(async (job) => (await job.handler()).default({ cron, scheduledTime })),
 	);
 	const errors = results.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
 	if (errors.length === 1) throw errors[0];
-	if (errors.length) throw new AggregateError(errors, `${errors.length} cron jobs failed`);
+	if (errors.length) throw new AggregateError(errors, `${errors.length} schedules failed`);
 }
 
 /** Delivers a message to its queue's consumer; throws when the consumer does. */
@@ -92,32 +92,32 @@ export function hasConsumer(queue: string): boolean {
 }
 
 /**
- * Runs the site's cron jobs on schedule in this process, checking at the
- * start of each minute (UTC). For runtimes without platform cron triggers,
- * e.g. Node. Returns a function that stops it.
+ * Runs the site's schedules on time in this process, checking at the start
+ * of each minute (UTC). For runtimes without platform cron triggers, e.g.
+ * Node. Returns a function that stops it.
  */
-export function startCrons(): () => void {
+export function startSchedules(): () => void {
 	const parsed = new Map<string, Cron>();
-	for (const schedule of cronSchedules()) parsed.set(schedule, parseCron(schedule));
+	for (const expression of scheduleCrons()) parsed.set(expression, parseCron(expression));
 	if (!parsed.size) return () => {};
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const tick = () => {
 		const now = new Date();
 		now.setUTCSeconds(0, 0);
-		for (const [schedule, cron] of parsed) {
+		for (const [expression, cron] of parsed) {
 			if (cronMatches(cron, now)) {
-				runCron(schedule, now).catch((error) => {
-					console.error(`[torpor] The cron job "${schedule}" failed:`, error);
+				runSchedule(expression, now).catch((error) => {
+					console.error(`[torpor] The schedule "${expression}" failed:`, error);
 				});
 			}
 		}
-		schedule();
+		wait();
 	};
-	const schedule = () => {
+	const wait = () => {
 		// A little after the minute starts, so the clock has reached it
 		timer = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
 	};
-	schedule();
+	wait();
 	return () => clearTimeout(timer);
 }

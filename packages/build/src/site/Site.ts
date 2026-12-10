@@ -17,7 +17,7 @@ type AnyServerEndPoint = ServerEndPoint<any, any, any>;
 type AnyPageServerEndPoint = PageServerEndPoint<any, any, any, any>;
 import type Budgets from "../types/Budgets";
 import { parseCron } from "../services/cron";
-import type { CronHandler, QueueHandler } from "../services/jobs";
+import type { QueueHandler, ScheduleHandler } from "../services/jobs";
 import type { DbDriver, KvDriver, MailDriver, QueueDriver, StorageDriver } from "../services/types";
 import type ServerHook from "../types/ServerHook";
 import {
@@ -234,8 +234,8 @@ export default class Site {
 	 * the deploy adapter's (memory on Node, Cloudflare Queues on Cloudflare).
 	 */
 	queue?: QueueDriver;
-	/** Cron jobs, added with `addCron` */
-	crons: { schedule: string; file?: string; handler?: CronHandler }[] = [];
+	/** Jobs that run on a schedule, added with `addSchedule` */
+	schedules: { cron: string; file?: string; handler?: ScheduleHandler }[] = [];
 	/** Queue consumers, added with `addQueue` */
 	queueConsumers: { name: string; file?: string; handler?: QueueHandler<any> }[] = [];
 	/**
@@ -329,30 +329,30 @@ export default class Site {
 		this.sitemap = other.sitemap;
 		this.origin = other.origin;
 		this.budgets = other.budgets;
-		this.crons = other.crons;
+		this.schedules = other.schedules;
 		this.queueConsumers = other.queueConsumers;
 		return changed;
 	}
 
 	/**
-	 * Adds a cron job, run on a schedule outside any request. The schedule
-	 * has five fields (minute, hour, day of month, month, day of week) and is
-	 * in UTC; days of the week are names (e.g. `MON-FRI`). The handler is a
-	 * file whose default export is a `CronHandler`, or the function itself:
+	 * Adds a job that runs on a schedule, outside any request. When it runs
+	 * is a cron expression, with five fields (minute, hour, day of month,
+	 * month, day of week) in UTC; days of the week are names (e.g.
+	 * `MON-FRI`). The handler is a file whose default export is a
+	 * `ScheduleHandler`, or the function itself:
 	 *
 	 * ```ts
-	 * site.addCron("0 3 * * *", "./src/jobs/cleanup.ts");
+	 * site.addSchedule("0 3 * * *", "./src/jobs/cleanup.ts");
 	 * ```
 	 *
-	 * Cron jobs run in production and preview: on Node in the server's
-	 * process, and on Cloudflare from cron triggers. Use `runCron` from
-	 * `@torpor/build/test` to run one in a test.
+	 * Schedules run in production and preview: on Node in the server's
+	 * process, and on Cloudflare, Vercel and Netlify from the platform's own
+	 * scheduler. Use `runSchedule` from `@torpor/build/test` to run one in a
+	 * test.
 	 */
-	addCron(schedule: string, handler: string | CronHandler): void {
-		parseCron(schedule);
-		this.crons.push(
-			typeof handler === "string" ? { schedule, file: handler } : { schedule, handler },
-		);
+	addSchedule(cron: string, handler: string | ScheduleHandler): void {
+		parseCron(cron);
+		this.schedules.push(typeof handler === "string" ? { cron, file: handler } : { cron, handler });
 	}
 
 	/**

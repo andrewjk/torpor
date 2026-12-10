@@ -74,8 +74,8 @@ async function copyDir(
 export interface BundleServerOptions {
 	/**
 	 * The source of the bundle's entry module. It can import the built server
-	 * entry from `"torpor:server"`, which exports `Server`, `load`, `runCron`
-	 * and `cronSchedules`, and `"torpor:template"` for the site's template.
+	 * entry from `"torpor:server"`, which exports `Server`, `load`,
+	 * `runSchedule` and `scheduleCrons`, and `"torpor:template"` for the site's template.
 	 */
 	entry: string;
 	/** The file to write, e.g. `.vercel/output/functions/index.func/index.mjs`. */

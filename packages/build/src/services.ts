@@ -231,7 +231,7 @@ export {
 } from "./services/memory";
 export { storedFile, toBytes } from "./services/storedFile";
 export type { FakeMailDriver, FakeQueueDriver } from "./services/memory";
-export type { CronEvent, CronHandler, QueueHandler, QueueMessage } from "./services/jobs";
+export type { QueueHandler, QueueMessage, ScheduleEvent, ScheduleHandler } from "./services/jobs";
 export type {
 	DbDriver,
 	Drivers,
@@ -252,4 +252,4 @@ export type {
 } from "./services/types";
 // For the server runtime and runTest; not for use in app code
 export { setDefaultDrivers, setDrivers } from "./services/registry";
-export { cronSchedules, deliver, runCron, setJobs, startCrons } from "./services/jobs";
+export { deliver, runSchedule, scheduleCrons, setJobs, startSchedules } from "./services/jobs";

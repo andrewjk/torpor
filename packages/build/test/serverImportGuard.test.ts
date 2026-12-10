@@ -153,9 +153,9 @@ test("server code may import the services", async () => {
 	expect(errors).toEqual([]);
 });
 
-test("cron jobs and queue consumers are server-only files", () => {
+test("schedules and queue consumers are server-only files", () => {
 	const s = site();
-	s.addCron("0 * * * *", "src/jobs/hourly.ts");
+	s.addSchedule("0 * * * *", "src/jobs/hourly.ts");
 	s.addQueue("emails", "src/jobs/emails.ts");
 	expect(isServerOnlyFile(s, path.join(root, "src/jobs/hourly.ts"))).toBe(true);
 	expect(isServerOnlyFile(s, path.join(root, "src/jobs/emails.ts"))).toBe(true);

@@ -1,7 +1,7 @@
 // @ts-ignore
 import Server from "%SERVER_CLASS%";
 // @ts-ignore
-import { deliver, load, runCron } from "%SERVER_SCRIPT%";
+import { deliver, load, runSchedule } from "%SERVER_SCRIPT%";
 
 // This file has the above imports replaced and is then compiled to create a
 // Cloudflare Pages worker file
@@ -46,11 +46,11 @@ export default {
 		return await server.fetch(request);
 	},
 
-	// Cron triggers run the site's cron jobs with that schedule
+	// Cron triggers run the site's schedules with that cron expression
 	async scheduled(controller: any, env: any, ctx: any): Promise<void> {
 		// @ts-ignore
 		globalThis.adapter = { env, ctx };
-		await runCron(controller.cron, new Date(controller.scheduledTime));
+		await runSchedule(controller.cron, new Date(controller.scheduledTime));
 	},
 
 	// Messages from a consumer binding go to the site's consumer for the

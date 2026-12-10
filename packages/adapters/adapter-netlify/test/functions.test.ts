@@ -1,6 +1,6 @@
 import { Site } from "@torpor/build";
 import { expect, test } from "vite-plus/test";
-import { assetHeaders, cronFunction, serverFunction } from "../src/adapter";
+import { assetHeaders, scheduleFunction, serverFunction } from "../src/adapter";
 
 test("the server function takes every path that isn't a file", () => {
 	const source = serverFunction("../../../dist/netlify/server/server.mjs");
@@ -9,8 +9,8 @@ test("the server function takes every path that isn't a file", () => {
 	expect(source).toContain("preferStatic: true");
 });
 
-test("a cron function runs its schedule", () => {
-	const source = cronFunction("./server.mjs", "*/5 * * * *");
+test("a schedule function runs at its cron time", () => {
+	const source = scheduleFunction("./server.mjs", "*/5 * * * *");
 	expect(source).toContain('await scheduled("*/5 * * * *");');
 	expect(source).toContain('schedule: "*/5 * * * *"');
 });

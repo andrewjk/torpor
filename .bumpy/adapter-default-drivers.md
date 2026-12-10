@@ -3,4 +3,4 @@
 "@torpor/adapter-cloudflare": minor
 ---
 
-Feat: default service drivers, and running cron jobs and queue consumers
+Feat: default service drivers, and running schedules and queue consumers

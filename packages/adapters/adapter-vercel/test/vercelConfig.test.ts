@@ -1,6 +1,6 @@
 import { Site } from "@torpor/build";
 import { expect, test } from "vite-plus/test";
-import { CRON_PATH, vercelConfig } from "../src/adapter";
+import { SCHEDULE_PATH, vercelConfig } from "../src/adapter";
 
 test("files are served first, then the function", () => {
 	const config = vercelConfig(new Site(), [], []) as any;
@@ -29,10 +29,10 @@ test("assets are cached under the base path", () => {
 	expect(config.routes[0].headers["Cache-Control"]).toContain("immutable");
 });
 
-test("each cron schedule gets a path", () => {
+test("each schedule gets a path", () => {
 	const config = vercelConfig(new Site(), [], ["0 * * * *", "*/5 * * * *"]) as any;
 	expect(config.crons).toEqual([
-		{ path: `${CRON_PATH}0`, schedule: "0 * * * *" },
-		{ path: `${CRON_PATH}1`, schedule: "*/5 * * * *" },
+		{ path: `${SCHEDULE_PATH}0`, schedule: "0 * * * *" },
+		{ path: `${SCHEDULE_PATH}1`, schedule: "*/5 * * * *" },
 	]);
 });

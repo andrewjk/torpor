@@ -17,7 +17,7 @@ export default {
  * Writes the build for Netlify: the client files in `<output>/netlify/static`
  * (the site's publish directory), the server in one bundle, and functions in
  * `.netlify/v1/functions` (https://docs.netlify.com/build/frameworks/frameworks-api/)
- * that serve requests through it, and run each cron schedule.
+ * that serve requests through it, and run each schedule.
  */
 async function postbuild(site: Site): Promise<void> {
 	const output = path.join(site.outputFolder, "netlify");
@@ -45,11 +45,11 @@ async function postbuild(site: Site): Promise<void> {
 	await fs.mkdir(functionsFolder, { recursive: true });
 	const server = relativeImport(functionsFolder, serverFile);
 	await fs.writeFile(path.join(functionsFolder, `${PREFIX}server.mjs`), serverFunction(server));
-	const schedules = [...new Set(site.crons.map((job) => job.schedule))];
+	const schedules = [...new Set(site.schedules.map((job) => job.cron))];
 	for (const [i, schedule] of schedules.entries()) {
 		await fs.writeFile(
-			path.join(functionsFolder, `${PREFIX}cron-${i}.mjs`),
-			cronFunction(server, schedule),
+			path.join(functionsFolder, `${PREFIX}schedule-${i}.mjs`),
+			scheduleFunction(server, schedule),
 		);
 	}
 }
@@ -73,7 +73,7 @@ export function assetHeaders(site: Site): string {
 }
 
 const SERVER_ENTRY = `
-import { Server, load, runCron } from "torpor:server";
+import { Server, load, runSchedule } from "torpor:server";
 import template from "torpor:template";
 
 const server = new Server();
@@ -92,9 +92,9 @@ export async function handle(request, context) {
 	return server.fetch(request);
 }
 
-export async function scheduled(schedule) {
+export async function scheduled(cron) {
 	globalThis.adapter = { env: process.env };
-	await runCron(schedule, new Date());
+	await runSchedule(cron, new Date());
 }
 `;
 
@@ -113,17 +113,17 @@ export const config = {
 `;
 }
 
-/** A scheduled function for each cron schedule (in UTC, as torpor's are). */
-export function cronFunction(server: string, schedule: string): string {
+/** A scheduled function for each schedule (in UTC, as torpor's are). */
+export function scheduleFunction(server: string, cron: string): string {
 	return `import { scheduled } from ${JSON.stringify(server)};
 
 export default async () => {
-	await scheduled(${JSON.stringify(schedule)});
+	await scheduled(${JSON.stringify(cron)});
 };
 
 export const config = {
-	schedule: ${JSON.stringify(schedule)},
-	name: ${JSON.stringify(`Torpor cron (${schedule})`)},
+	schedule: ${JSON.stringify(cron)},
+	name: ${JSON.stringify(`Torpor schedule (${cron})`)},
 	generator: "@torpor/adapter-netlify",
 };
 `;

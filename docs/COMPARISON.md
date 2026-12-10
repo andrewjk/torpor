@@ -159,7 +159,7 @@ Start and Astro.
 | WebSockets / realtime                | No     | No (experimental)      | No            | Yes (Nitro)   | Yes (Nitro)  | No             | Partly         | No            |
 | CSP nonces / hashes                  | Yes    | Yes                    | Yes           | Yes (module)  | No           | No             | No             | Yes           |
 | Typed env variables                  | Partly | Yes                    | Partly        | Yes           | No           | No             | No             | Yes           |
-| Background tasks / cron              | Yes    | No                     | No            | Yes (Nitro)   | Yes (Nitro)  | No             | No             | No            |
+| Background tasks / schedules         | Yes    | No                     | No            | Yes (Nitro)   | Yes (Nitro)  | No             | No             | No            |
 | Deployment adapters                  | 6      | Many                   | Many          | Many (Nitro)  | Many (Nitro) | Many           | Many (Nitro)   | Many          |
 | OpenAPI generation                   | Yes    | No                     | No            | Partly        | No           | No             | No             | No            |
 

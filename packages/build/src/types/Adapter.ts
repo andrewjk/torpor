@@ -6,10 +6,10 @@ import type BuildResult from "./BuildResult";
 /** What an adapter can do in the process that serves the built output. */
 export interface ServeRuntime {
 	/**
-	 * Runs the site's cron jobs on schedule in this process, for platforms
-	 * without cron triggers of their own (e.g. Node)
+	 * Runs the site's schedules on time in this process, for platforms
+	 * without schedulers of their own (e.g. Node)
 	 */
-	startCrons(): Promise<void>;
+	startSchedules(): Promise<void>;
 }
 
 export default interface Adapter {
@@ -33,7 +33,7 @@ export default interface Adapter {
 	/**
 	 * Serve the built output (preview). Receives a torpor Server configured to
 	 * load the built server entry, and the runtime's hooks for running in the
-	 * serving process (e.g. `startCrons` on Node).
+	 * serving process (e.g. `startSchedules` on Node).
 	 */
 	serve: (server: Server, site: Site, runtime?: ServeRuntime) => void | Promise<void>;
 	/**

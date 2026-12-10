@@ -7,7 +7,7 @@
 // provided by the `virtual:torpor-template` module exposed by the adapter's
 // companion Vite plugin (which applies `transformIndexHtml` Node-side).
 
-import { Server, deliver, load, runCron } from "@torpor/build/dev";
+import { Server, deliver, load, runSchedule } from "@torpor/build/dev";
 // @ts-ignore
 import template from "virtual:torpor-template";
 
@@ -35,11 +35,11 @@ export default {
 		return await server.fetch(request);
 	},
 
-	// Cron triggers run the site's cron jobs with that schedule
+	// Cron triggers run the site's schedules with that cron expression
 	async scheduled(controller: any, env: any, ctx: any): Promise<void> {
 		// @ts-ignore
 		globalThis.adapter = { env, ctx };
-		await runCron(controller.cron, new Date(controller.scheduledTime));
+		await runSchedule(controller.cron, new Date(controller.scheduledTime));
 	},
 
 	// Messages from a consumer binding go to the site's consumer for the

@@ -56,11 +56,11 @@ test("the server's Site skips file routes, and keeps inline ones and jobs", asyn
 	site.addRouteFile("/about", "src/routes/about/+page.ts");
 	const get = () => new Response("ok");
 	site.addRoute("/", { page: "src/Home.torp", server: { get } });
-	site.addCron("0 3 * * *", () => {});
+	site.addSchedule("0 3 * * *", () => {});
 	site.addQueue("emails", () => {});
 
 	expect(site.routes.map((r) => r.path)).toEqual(["/"]);
 	expect(Object.values(site.inlineEndPoints)).toEqual([{ get }]);
-	expect(site.crons).toHaveLength(1);
+	expect(site.schedules).toHaveLength(1);
 	expect(site.queueConsumers).toHaveLength(1);
 });

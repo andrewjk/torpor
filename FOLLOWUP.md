@@ -369,13 +369,13 @@ other build-only imports aren't, e.g. Vite plugins added to
 the worker building. Options: stub everything the config imports that the
 runtime fields don't reach, or split runtime settings into their own file.
 
-## Queues and cron: what's not built
+## Queues and schedules: what's not built
 
-- Cron jobs don't run under `tb --dev` (use `runCron` from
+- Schedules don't run under `tb --dev` (use `runSchedule` from
   `@torpor/build/test`, or preview). Queues do, through the memory queue.
 - No durable queue for Node (the memory queue loses waiting messages on
   exit): an SQS, Redis/BullMQ or Postgres (pg-boss) driver would fill it.
-- `adapter-electron` sets no default drivers and doesn't start cron jobs.
+- `adapter-electron` sets no default drivers and doesn't start schedules.
 - On Cloudflare the preview wrangler.toml gets cron triggers and queues, but
   a deploy's own wrangler config has to declare them too, with producer
   bindings named as the queue driver expects (`QUEUE_<NAME>` by default).

@@ -1,26 +1,26 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { cronMatches, parseCron } from "../src/services/cron";
 import {
-	cronSchedules,
+	scheduleCrons,
 	deliver,
 	fakeQueue,
 	kv,
 	memoryQueue,
 	queue,
-	runCron,
+	runSchedule,
 	setDefaultDrivers,
 	setDrivers,
 	setJobs,
-	startCrons,
+	startSchedules,
 } from "../src/services";
 import Site from "../src/site/Site";
-import { runCron as runSiteCron, runTest } from "../src/test";
+import { runSchedule as runSiteSchedule, runTest } from "../src/test";
 import { ok } from "../src/response";
 
 afterEach(() => {
 	setDrivers({});
 	setDefaultDrivers({});
-	setJobs({ crons: [], queues: [] });
+	setJobs({ schedules: [], queues: [] });
 	vi.useRealTimers();
 });
 
@@ -52,10 +52,10 @@ test("cron schedules match minutes in UTC", () => {
 
 test("bad cron schedules fail when they're added", () => {
 	const site = new Site();
-	expect(() => site.addCron("* * * *", () => {})).toThrow("five fields");
-	expect(() => site.addCron("61 * * * *", () => {})).toThrow('"61"');
-	expect(() => site.addCron("0 0 * * 1-5", () => {})).toThrow("use names");
-	expect(() => site.addCron("0 0 * * *", () => {})).not.toThrow();
+	expect(() => site.addSchedule("* * * *", () => {})).toThrow("five fields");
+	expect(() => site.addSchedule("61 * * * *", () => {})).toThrow('"61"');
+	expect(() => site.addSchedule("0 0 * * 1-5", () => {})).toThrow("use names");
+	expect(() => site.addSchedule("0 0 * * *", () => {})).not.toThrow();
 });
 
 test("queue names are checked, and have one consumer", () => {
@@ -65,43 +65,43 @@ test("queue names are checked, and have one consumer", () => {
 	expect(() => site.addQueue("emails", () => {})).toThrow("already has a consumer");
 });
 
-test("runCron runs every job with the schedule, even when one fails", async () => {
+test("runSchedule runs every job with the schedule, even when one fails", async () => {
 	const ran: string[] = [];
 	setJobs({
-		crons: [
-			{ schedule: "0 * * * *", handler: async () => ({ default: () => void ran.push("a") }) },
+		schedules: [
+			{ cron: "0 * * * *", handler: async () => ({ default: () => void ran.push("a") }) },
 			{
-				schedule: "0 * * * *",
+				cron: "0 * * * *",
 				handler: async () => ({
 					default: () => {
 						throw new Error("b failed");
 					},
 				}),
 			},
-			{ schedule: "0 * * * *", handler: async () => ({ default: () => void ran.push("c") }) },
-			{ schedule: "5 * * * *", handler: async () => ({ default: () => void ran.push("d") }) },
+			{ cron: "0 * * * *", handler: async () => ({ default: () => void ran.push("c") }) },
+			{ cron: "5 * * * *", handler: async () => ({ default: () => void ran.push("d") }) },
 		],
 		queues: [],
 	});
-	expect(cronSchedules()).toEqual(["0 * * * *", "5 * * * *"]);
-	await expect(runCron("0 * * * *")).rejects.toThrow("b failed");
+	expect(scheduleCrons()).toEqual(["0 * * * *", "5 * * * *"]);
+	await expect(runSchedule("0 * * * *")).rejects.toThrow("b failed");
 	expect(ran).toEqual(["a", "c"]);
-	await expect(runCron("1 * * * *")).rejects.toThrow("no cron job");
+	await expect(runSchedule("1 * * * *")).rejects.toThrow("no schedule");
 });
 
-test("startCrons runs jobs when they're due", async () => {
+test("startSchedules runs jobs when they're due", async () => {
 	vi.useFakeTimers({ now: at("2026-01-05T03:29:30Z") });
 	const runs: string[] = [];
 	setJobs({
-		crons: [
+		schedules: [
 			{
-				schedule: "30 3 * * *",
+				cron: "30 3 * * *",
 				handler: async () => ({ default: (e) => void runs.push(e.scheduledTime.toISOString()) }),
 			},
 		],
 		queues: [],
 	});
-	const stop = startCrons();
+	const stop = startSchedules();
 	await vi.advanceTimersByTimeAsync(31_000);
 	expect(runs).toEqual(["2026-01-05T03:30:00.000Z"]);
 	await vi.advanceTimersByTimeAsync(60_000);
@@ -120,7 +120,7 @@ test("the memory queue delivers later, retrying a consumer that throws", async (
 	vi.spyOn(console, "error").mockImplementation(() => {});
 	const got: { body: unknown; attempts: number }[] = [];
 	setJobs({
-		crons: [],
+		schedules: [],
 		queues: [
 			{
 				name: "work",
@@ -154,7 +154,7 @@ test("the memory queue drops a message after its retries", async () => {
 	const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 	let attempts = 0;
 	setJobs({
-		crons: [],
+		schedules: [],
 		queues: [
 			{
 				name: "work",
@@ -206,11 +206,11 @@ test("runTest's queue keeps messages until they're drained", async () => {
 	expect(await kv.get("welcomed")).toBe("ann@example.com");
 });
 
-test("runCron from the test helpers runs a site's jobs", async () => {
+test("runSchedule from the test helpers runs a site's jobs", async () => {
 	const site = new Site();
-	site.addCron("0 3 * * *", async (event) => {
+	site.addSchedule("0 3 * * *", async (event) => {
 		await kv.set("cleaned", event.scheduledTime.toISOString());
 	});
-	await runSiteCron(site, "0 3 * * *", at("2026-01-05T03:00:00Z"));
+	await runSiteSchedule(site, "0 3 * * *", at("2026-01-05T03:00:00Z"));
 	expect(await kv.get("cleaned")).toBe("2026-01-05T03:00:00.000Z");
 });

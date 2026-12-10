@@ -21,12 +21,12 @@ export const load: ServerLoad = createServerLoad(
 	{ i18n: manifest.i18n, origin: manifest.origin, csp: manifest.csp },
 );
 
-// The cron jobs and queue consumers, for the adapters to run: on Node in this
-// process (`startCrons`, and the memory queue calls `deliver`), on Cloudflare
+// The schedules and queue consumers, for the adapters to run: on Node in this
+// process (`startSchedules`, and the memory queue calls `deliver`), on Cloudflare
 // from the worker's `scheduled` and `queue` handlers
-setJobs(manifest.jobs ?? { crons: [], queues: [] });
+setJobs(manifest.jobs ?? { schedules: [], queues: [] });
 
-export { cronSchedules, deliver, runCron, startCrons } from "../services/jobs.ts";
+export { deliver, runSchedule, scheduleCrons, startSchedules } from "../services/jobs.ts";
 
 // For adapters that bundle the server for their platform, so that requests go
 // through the same Server class as the rest of the bundle

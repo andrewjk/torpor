@@ -241,8 +241,8 @@ const defaultAdapter: Adapter = {
 			return;
 		}
 		if (serveOnCurrentRuntime(server)) {
-			// Run the site's cron jobs on schedule in this process
-			await runtime?.startCrons();
+			// Run the site's schedules on time in this process
+			await runtime?.startSchedules();
 			return;
 		}
 		console.log(

@@ -52,7 +52,7 @@ import type SitePlugin from "./types/SitePlugin";
 
 export { Site, Router };
 
-export type { CronEvent, CronHandler, QueueHandler, QueueMessage } from "./services/jobs";
+export type { QueueHandler, QueueMessage, ScheduleEvent, ScheduleHandler } from "./services/jobs";
 
 export type {
 	Adapter,

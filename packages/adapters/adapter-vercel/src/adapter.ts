@@ -17,7 +17,7 @@ export interface VercelOptions {
 }
 
 /** The path that Vercel's cron jobs call, with the schedule's index. */
-export const CRON_PATH = "/__torpor/cron/";
+export const SCHEDULE_PATH = "/__torpor/schedule/";
 
 /**
  * Makes a Vercel adapter with options for its function. `vercel` is one with
@@ -53,7 +53,7 @@ async function postbuild(site: Site, options: VercelOptions): Promise<void> {
 	const pages = await copyClientOutput(site, path.join(output, "static"));
 
 	// The function
-	const schedules = [...new Set(site.crons.map((job) => job.schedule))];
+	const schedules = [...new Set(site.schedules.map((job) => job.cron))];
 	const functionFolder = path.join(output, "functions", "index.func");
 	await bundleServer(site, {
 		entry: functionEntry(schedules),
@@ -98,17 +98,17 @@ export function vercelConfig(site: Site, pages: string[], schedules: string[]): 
 		],
 		overrides,
 		...(schedules.length
-			? { crons: schedules.map((schedule, i) => ({ path: `${CRON_PATH}${i}`, schedule })) }
+			? { crons: schedules.map((schedule, i) => ({ path: `${SCHEDULE_PATH}${i}`, schedule })) }
 			: {}),
 	};
 }
 
-/** The function's entry, which serves requests and runs cron jobs. */
+/** The function's entry, which serves requests and runs schedules. */
 function functionEntry(schedules: string[]): string {
 	const nodeAdapter = fileURLToPath(import.meta.resolve("@torpor/adapter-node"));
 	return `
 import { createFetchHandler } from ${JSON.stringify(nodeAdapter)};
-import { Server, load, runCron } from "torpor:server";
+import { Server, load, runSchedule } from "torpor:server";
 import template from "torpor:template";
 
 const schedules = ${JSON.stringify(schedules)};
@@ -125,27 +125,27 @@ server.add("*", async (ev) => {
 	}
 });
 
-// Vercel's cron jobs call ${CRON_PATH}<index>, with the CRON_SECRET
+// Vercel's cron jobs call ${SCHEDULE_PATH}<index>, with the CRON_SECRET
 // environment variable as a bearer token. Without one, anyone could run them
-async function cron(request, index) {
-	const schedule = schedules[index];
-	if (schedule === undefined) return new Response(null, { status: 404 });
+async function runScheduled(request, index) {
+	const cron = schedules[index];
+	if (cron === undefined) return new Response(null, { status: 404 });
 	const secret = process.env.CRON_SECRET;
 	if (!secret) {
-		console.error("ERROR: set the CRON_SECRET environment variable to run cron jobs");
+		console.error("ERROR: set the CRON_SECRET environment variable to run schedules");
 		return new Response(null, { status: 500 });
 	}
 	if (request.headers.get("Authorization") !== "Bearer " + secret) {
 		return new Response(null, { status: 401 });
 	}
-	await runCron(schedule, new Date());
+	await runSchedule(cron, new Date());
 	return new Response(null, { status: 204 });
 }
 
 export default createFetchHandler(async (request) => {
 	const pathname = new URL(request.url).pathname;
-	if (pathname.startsWith(${JSON.stringify(CRON_PATH)})) {
-		return cron(request, Number(pathname.slice(${CRON_PATH.length})));
+	if (pathname.startsWith(${JSON.stringify(SCHEDULE_PATH)})) {
+		return runScheduled(request, Number(pathname.slice(${SCHEDULE_PATH.length})));
 	}
 	return server.fetch(request);
 });
