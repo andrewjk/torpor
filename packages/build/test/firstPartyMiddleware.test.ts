@@ -127,6 +127,12 @@ test("bodyLimit refuses big bodies, with or without a length", async () => {
 	const small = await chunked("tiny");
 	expect(await small.json()).toEqual({ text: "tiny" });
 	expect((await chunked("this is too long")).status).toBe(413);
+
+	// A length that isn't a number doesn't get a body past the limit
+	const lying = (text: string) =>
+		request(echo, { method: "POST", body: text, headers: { "Content-Length": "lots" } });
+	expect((await lying("far too big a body")).status).toBe(413);
+	expect((await lying("small")).status).toBe(200);
 });
 
 test("requestId keeps a sent id, or makes one, and sends it back", async () => {
@@ -205,6 +211,24 @@ test("rateLimit answers with a 429 past the limit, per key", async () => {
 	expect((await request(endPoint)).status).toBe(200);
 });
 
+test("rateLimit lets a request through when its count can't be stored", async () => {
+	// (Workers KV refuses a second write to a key within a second)
+	const store = memoryKv();
+	setDrivers({
+		kv: {
+			...store,
+			set: async () => {
+				throw new Error("KV PUT failed: 429 Too Many Requests");
+			},
+		},
+	});
+	const endPoint = {
+		middleware: [rateLimit({ limit: 2, key: () => "ann" })],
+		get: async () => ok({ ok: true }),
+	};
+	expect((await request(endPoint)).status).toBe(200);
+});
+
 test("basicAuth asks for a name and password, and adds the name", async () => {
 	const endPoint = {
 		middleware: [basicAuth({ users: { team: "s3cret" } })],
@@ -249,6 +273,17 @@ test("jwt checks signed tokens, and adds their payload", async () => {
 		payload: { sub: "ann" },
 	});
 	expect(await verifyJwt("not.a.token", secret)).toEqual({ error: "Malformed token" });
+	// (A header that's JSON, but not an object)
+	const nullHeader = `${btoa("null").replace(/=+$/, "")}.${payload}.AAAA`;
+	expect(await verifyJwt(nullHeader, secret)).toEqual({ error: "Malformed token" });
+	expect((await request(endPoint, bearer(nullHeader))).status).toBe(401);
+});
+
+test("jwt fails without a secret, rather than using an empty one", async () => {
+	await expect(signJwt({ sub: "ann" }, "")).rejects.toThrow("needs a secret");
+	const token = await signJwt({ sub: "ann" }, "shh");
+	await expect(verifyJwt(token, "")).rejects.toThrow("needs a secret");
+	await expect(verifyJwt(token, undefined as unknown as string)).rejects.toThrow("needs a secret");
 });
 
 test("jwt can read a cookie, and builds with other middleware", async () => {

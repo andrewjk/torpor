@@ -24,7 +24,9 @@ export interface RateLimitOptions {
  * answering the rest with a 429. Counts are kept with `kv` from
  * `@torpor/build/services`, so they're shared where the kv driver is (Workers
  * KV, or memory on one Node process). Counting isn't atomic, so a burst can
- * get a few more requests through than the limit.
+ * get a few more requests through than the limit. Workers KV only suits
+ * loose limits: it takes one write a second for a key (requests faster than
+ * that go uncounted), and a count can take a minute to reach other places.
  *
  * ```ts
  * export default {
@@ -57,7 +59,13 @@ export default function rateLimit(options: RateLimitOptions): MiddlewareFunction
 				response.headers.set("Retry-After", String(reset));
 				return response;
 			}
-			await kv.set(id, count, { ttl: window });
+			try {
+				await kv.set(id, count, { ttl: window });
+			} catch {
+				// A count that can't be stored (e.g. Workers KV refuses a second
+				// write to a key within a second) goes uncounted, rather than
+				// failing a request that's within the limit
+			}
 			states.set(ev, { remaining: options.limit - count, reset });
 		},
 		exit(ev) {

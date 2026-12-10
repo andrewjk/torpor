@@ -86,6 +86,7 @@ export async function verifyJwt<Payload extends object = JwtPayload>(
 	secret: string,
 	options: Omit<JwtOptions, "secret" | "cookie"> = {},
 ): Promise<{ payload: Payload & JwtPayload } | { error: string }> {
+	requireSecret(secret);
 	const parts = token.split(".");
 	if (parts.length !== 3) return { error: "Malformed token" };
 	let header: { alg?: string };
@@ -96,6 +97,7 @@ export async function verifyJwt<Payload extends object = JwtPayload>(
 	} catch {
 		return { error: "Malformed token" };
 	}
+	if (!header || typeof header !== "object") return { error: "Malformed token" };
 	const algorithms = options.algorithms ?? ["HS256"];
 	const alg = header.alg as JwtAlgorithm;
 	// Only the algorithms asked for: never "none", or one the token picks
@@ -149,6 +151,7 @@ export async function signJwt(
 		expiresIn?: number;
 	} = {},
 ): Promise<string> {
+	requireSecret(secret);
 	const alg = options.algorithm ?? "HS256";
 	const now = Math.floor(Date.now() / 1000);
 	const claims =
@@ -159,6 +162,17 @@ export async function signJwt(
 	const key = await hmacKey(secret, alg, "sign");
 	const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
 	return `${body}.${encodeBytes(new Uint8Array(signature))}`;
+}
+
+/**
+ * Fails when there's no secret (e.g. an environment variable that isn't
+ * set), rather than signing and checking tokens with an empty one, which
+ * anyone could forge.
+ */
+function requireSecret(secret: string): void {
+	if (typeof secret !== "string" || !secret) {
+		throw new Error("A JSON Web Token needs a secret: the one given is empty (is it set?).");
+	}
 }
 
 function hmacKey(secret: string, alg: JwtAlgorithm, use: "sign" | "verify"): Promise<CryptoKey> {

@@ -26,7 +26,8 @@ export default function bodyLimit(options: BodyLimitOptions): MiddlewareFunction
 			const request = ev.request;
 			if (!request.body) return;
 			const length = request.headers.get("Content-Length");
-			if (length !== null) {
+			// (Only a whole number is a length: anything else is read to check)
+			if (length !== null && /^\d+$/.test(length.trim())) {
 				const size = Number(length);
 				return size > options.max ? tooLarge(size) : undefined;
 			}
