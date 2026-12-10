@@ -1,5 +1,6 @@
 import { driverFor } from "./services/registry";
 import { compileSql, sql } from "./services/sql";
+import sqlite from "./services/sqlite";
 import type {
 	DbDriver,
 	KvSetOptions,
@@ -229,7 +230,8 @@ export const queue = {
 	},
 };
 
-export { compileSql, sql };
+export { compileSql, sql, sqlite };
+export type { SqliteOptions } from "./services/sqlite";
 export {
 	fakeMail,
 	fakeQueue,

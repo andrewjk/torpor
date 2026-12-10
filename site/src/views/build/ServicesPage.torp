@@ -327,21 +327,57 @@ export default (async (event) => {
 
 		<h2>Testing</h2>
 		<p>
-			<code>runTest</code> from <code>&commat;torpor/build/test</code> uses the
-			site's drivers, and in-memory ones for the services it doesn't set: mail
-			that's never sent, and a queue that keeps messages until it's drained.
+			<code>runTest</code> from <code>&commat;torpor/build/test</code> runs a
+			request through the site, with its middleware and settings. It uses the
+			site's drivers, and in-memory ones for the services it doesn't set: an
+			SQLite database, mail that's never sent, and a queue that keeps messages
+			until it's drained. Its options set the request's method, headers,
+			cookies, body (<code>json</code> or <code>form</code>) and
+			<code>env()</code> values:
+		</p>
+		<CodePreview
+			code={`
+import { runTest } from "@torpor/build/test";
+
+const created = await runTest(site, "/api/posts", { json: { title: "Hi" } });
+expect(created.status).toBe(201);
+
+const key = await runTest(site, "/api/report", { env: { API_KEY: "test" } });
+`}
+		/>
+		<p>
+			<code>testClient</code> sends requests the same way, and keeps the
+			cookies their responses set for the requests after them, as a browser
+			does. So a test can sign in, then load a page that needs it. Redirects
+			aren't followed, so their status and <code>Location</code> are yours to
+			check. Sessions need no secret in tests:
+		</p>
+		<CodePreview
+			code={`
+import { testClient } from "@torpor/build/test";
+
+const client = testClient(site);
+const login = await client.post("/login", { form: { email, password } });
+expect(login.headers.get("Location")).toBe("/account");
+
+const account = await client.get("/account");
+expect(account.status).toBe(200);
+expect(client.cookies.get("torpor-session")).toBeDefined();
+`}
+		/>
+		<p>
 			Set <code>fakeMail()</code> or <code>fakeQueue()</code> to check what was
 			sent, and <code>runSchedule</code> runs a site's schedules:
 		</p>
 		<CodePreview
 			code={`
-import { fakeMail, fakeQueue, runSchedule, runTest } from "@torpor/build/test";
+import { fakeMail, fakeQueue, runSchedule, testClient } from "@torpor/build/test";
 
 const mail = fakeMail();
 const queue = fakeQueue();
 site.mail = mail;
 site.queue = queue;
-await runTest(site, "/signup", signupEvent);
+await testClient(site).post("/signup", { form: { email: "ann@example.com" } });
 expect(queue.sent[0].queue).toBe("emails");
 await queue.drain(); // runs the consumers
 expect(mail.sent[0].subject).toBe("Welcome");
