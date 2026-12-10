@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.9
+
+<sub>2026-12-10</sub>
+
+- _(patch)_ Fix: errors in .ts files at a line start no longer crash torp-check; lines and columns count from 1
+
 ## 1.1.8
 
 <sub>2026-12-09</sub>

@@ -1,5 +1,12 @@
 # @torpor/adapter-node
 
+## 1.2.0
+
+<sub>2026-12-10</sub>
+
+- _(minor)_ Feat: default service drivers, and running schedules and queue consumers
+- _(patch)_ Fix: send every Set-Cookie header, refuse bad Host headers, and take ORIGIN behind a proxy
+
 ## 1.1.32
 
 <sub>2026-12-09</sub>

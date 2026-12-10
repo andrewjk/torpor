@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/driver-s3",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "An S3 storage driver for @torpor/build services (AWS S3, R2, MinIO and other S3-compatible stores)",
 	"keywords": [
 		"torpor",

@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/check",
-	"version": "1.1.8",
+	"version": "1.1.9",
 	"description": "Checks Torpor files for errors",
 	"type": "module",
 	"exports": {

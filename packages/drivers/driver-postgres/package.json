@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/driver-postgres",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "A Postgres database driver for @torpor/build services (RDS, Supabase, Neon and others)",
 	"keywords": [
 		"torpor",

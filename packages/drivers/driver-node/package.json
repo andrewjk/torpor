@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/driver-node",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "Node drivers for @torpor/build services: files on disk and SQLite (node:sqlite)",
 	"keywords": [
 		"torpor",

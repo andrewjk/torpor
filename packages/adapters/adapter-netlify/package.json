@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/adapter-netlify",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"description": "A @torpor/build adapter for deploying to Netlify",
 	"type": "module",
 	"exports": {

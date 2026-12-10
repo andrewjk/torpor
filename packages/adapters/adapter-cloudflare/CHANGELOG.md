@@ -1,5 +1,11 @@
 # @torpor/adapter-cloudflare
 
+## 1.1.0
+
+<sub>2026-12-10</sub>
+
+- _(minor)_ Feat: default service drivers, and running schedules and queue consumers
+
 ## 1.0.47
 
 <sub>2026-12-09</sub>

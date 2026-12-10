@@ -1,5 +1,18 @@
 # @torpor/build
 
+## 1.15.0
+
+<sub>2026-12-10</sub>
+
+- _(minor)_ Feat: storage, kv, mail, db and queue services, and schedules, with drivers set on the site
+- _(minor)_ Feat: defineMiddleware takes requires, for middleware that needs other middleware
+- _(minor)_ Feat: middleware for CORS, CSRF, security headers, body limits, rate limits, JWTs and more
+- _(minor)_ Feat: Vercel and Netlify adapters
+- _(patch)_ Fix: Cloudflare workers build when the server needs site.config.ts (inline routes, middleware)
+- _(patch)_ Fix: makeApi call results are typed by their JSON responses, without Response or error responses
+- _(patch)_ Fix: a site without an adapter finds the adapter packages it has installed
+- _(patch)_ Fix: preview logs unhandled errors, and no longer sends their details in the 500 response
+
 ## 1.14.0
 
 <sub>2026-12-09</sub>
