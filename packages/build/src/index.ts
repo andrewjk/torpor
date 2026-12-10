@@ -31,7 +31,7 @@ import type {
 } from "./types/PageServerEndPoint";
 import type PageServerLoad from "./types/PageServerLoad";
 import type TypedResponse from "./response/TypedResponse";
-import type { UntypedResponse } from "./response/TypedResponse";
+import type { ErrorResponse, UntypedResponse } from "./response/TypedResponse";
 import type ServerEndPoint from "./types/ServerEndPoint";
 import type {
 	ParamsOf,
@@ -92,6 +92,7 @@ export type {
 	Jsonify,
 	TypedResponse,
 	UntypedResponse,
+	ErrorResponse,
 	PageData,
 	MergePageData,
 	PageForm,
