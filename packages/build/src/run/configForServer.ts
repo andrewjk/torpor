@@ -60,8 +60,14 @@ export function adapterStubCode(names: string[]): string {
 		.filter((name) => name !== "default")
 		.map((name) => `export const ${name} = adapter;`);
 	return [
-		"// The deploy adapter is build code; server code doesn't use it",
-		"const adapter = {};",
+		"// The deploy adapter is build code; server code doesn't use it. A",
+		"// stand-in that can be called and read from, as the config may make its",
+		"// adapter (e.g. `electron({ window })`) or read one of its properties",
+		"const adapter = new Proxy(function () {}, {",
+		'	get: (_target, key) => (key === "then" || typeof key === "symbol" ? undefined : adapter),',
+		"	apply: () => adapter,",
+		"	construct: () => adapter,",
+		"});",
 		"export default adapter;",
 		...exports,
 	].join("\n");

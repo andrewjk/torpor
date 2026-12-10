@@ -26,6 +26,17 @@ test("the adapter stand-in exports every imported name", () => {
 	expect(code).not.toMatch(/import/);
 });
 
+test("the adapter stand-in can be called and read, as configs use adapters", async () => {
+	const code = adapterStubCode(["electron", "node"]);
+	const stub = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+	// e.g. `site.adapter = electron({ window })`, or `node.serve`
+	expect(() => stub.electron({ window: { width: 800 } })).not.toThrow();
+	expect(() => new stub.electron()).not.toThrow();
+	expect(typeof stub.node.serve).toBe("function");
+	// Not a thenable, so awaiting it doesn't hang
+	expect(await stub.electron({})).toBe(stub.electron);
+});
+
 function resolver(ssr: boolean) {
 	const site = new Site();
 	site.root = "/project";
