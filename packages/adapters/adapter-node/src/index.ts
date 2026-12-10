@@ -5,3 +5,4 @@ import createUpgradeHandler, { upgradePair } from "./createUpgradeHandler";
 
 export { node, createNodeServer, createFetchHandler, createUpgradeHandler, upgradePair };
 export type { UpgradePair } from "./constants";
+export type { RequestOptions } from "./nodeMessageToRequest";

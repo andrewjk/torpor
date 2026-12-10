@@ -67,3 +67,14 @@ test("streams and empty bodies are sent", async () => {
 	expect(empty.status).toBe(204);
 	expect(await empty.text()).toBe("");
 });
+
+test("every Set-Cookie header is sent", async () => {
+	const res = await serve(() => {
+		const headers = new Headers({ "Content-Type": "text/plain" });
+		headers.append("Set-Cookie", "session=; Max-Age=0; Path=/");
+		headers.append("Set-Cookie", "flash=bye; Path=/");
+		return new Response("ok", { headers });
+	});
+	expect(res.headers.getSetCookie()).toEqual(["session=; Max-Age=0; Path=/", "flash=bye; Path=/"]);
+	expect(res.headers.get("Content-Type")).toBe("text/plain");
+});

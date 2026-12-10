@@ -1,7 +1,7 @@
 import { STATUS_CODES, type IncomingMessage } from "node:http";
 import { type Duplex } from "node:stream";
 import { INTERNAL_UPGRADE, type UpgradePair } from "./constants";
-import nodeMessageToRequest from "./nodeMessageToRequest";
+import nodeMessageToRequest, { BadRequestError, type RequestOptions } from "./nodeMessageToRequest";
 
 /**
  * The raw Node handles for an HTTP upgrade request. A fetch handler that wants
@@ -16,10 +16,11 @@ export function upgradePair(request: Request): UpgradePair | undefined {
 
 export default function createUpgradeHandler(
 	handler: (req: Request) => Response | Promise<Response>,
+	options: RequestOptions = {},
 ): (incoming: IncomingMessage, socket: Duplex, head: Buffer) => Promise<void> {
 	return async (incoming, socket, head) => {
 		try {
-			const request = await nodeMessageToRequest(incoming);
+			const request = await nodeMessageToRequest(incoming, options);
 			(request as Request & { [INTERNAL_UPGRADE]?: UpgradePair })[INTERNAL_UPGRADE] = {
 				socket,
 				head,
@@ -33,9 +34,11 @@ export default function createUpgradeHandler(
 			}
 			await rejectUpgrade(response, socket);
 		} catch (error) {
-			console.error("[torpor] Unhandled error during an upgrade request:", error);
+			const bad = error instanceof BadRequestError;
+			if (!bad) console.error("[torpor] Unhandled error during an upgrade request:", error);
 			if (!socket.destroyed && !socket.writableEnded) {
-				socket.end("HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\n\r\n");
+				const status = bad ? "400 Bad Request" : "500 Internal Server Error";
+				socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
 			}
 		}
 	};
@@ -45,12 +48,17 @@ export default function createUpgradeHandler(
 async function rejectUpgrade(response: Response, socket: Duplex): Promise<void> {
 	if (socket.destroyed) return;
 
-	const headers: string[] = [];
-	response.headers.forEach((value, key) => headers.push(`${key}: ${value}`));
-	const status = STATUS_CODES[response.status] ?? "";
+	// The socket is closed afterwards, and the body's length is known here,
+	// whatever the response's own headers say
 	const body = Buffer.from(await response.arrayBuffer());
+	const headers: string[] = [];
+	response.headers.forEach((value, key) => {
+		if (key !== "content-length" && key !== "connection") headers.push(`${key}: ${value}`);
+	});
+	headers.push(`content-length: ${body.byteLength}`, "connection: close");
+	const status = STATUS_CODES[response.status] ?? "";
 
-	socket.write(`HTTP/1.1 ${response.status} ${status}\r\n`);
-	if (headers.length > 0) socket.write(headers.join("\r\n") + "\r\n");
-	socket.end(body);
+	// (The empty line ends the headers: without it, the body is read as more)
+	const head = `HTTP/1.1 ${response.status} ${status}\r\n${headers.join("\r\n")}\r\n\r\n`;
+	socket.end(Buffer.concat([Buffer.from(head), body]));
 }

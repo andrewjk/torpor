@@ -9,9 +9,13 @@ export default async function responseToNodeResponse(
 	res: Response,
 	outgoing: ServerResponse | Http2ServerResponse,
 ): Promise<void> {
+	// Each cookie has its own Set-Cookie header, which `forEach` gives one at
+	// a time: setting them one by one would leave only the last
 	res.headers.forEach((value, key) => {
-		outgoing.setHeader(key, value);
+		if (key !== "set-cookie") outgoing.setHeader(key, value);
 	});
+	const cookies = res.headers.getSetCookie();
+	if (cookies.length) outgoing.setHeader("set-cookie", cookies);
 
 	// The body the response was constructed with, when the adapter's
 	// `Response` recorded it (see `createFetchHandler`). Responses built

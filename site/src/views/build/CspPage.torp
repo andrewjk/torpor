@@ -141,7 +141,9 @@ site.middleware.push(csrf({ origins: ["https://app.example.com"] }));
 			<code>origins</code> lists other sites that may call, e.g. a separate
 			front end. A request with neither header (from a server or a script)
 			is allowed, as it doesn't carry the user's cookies. Behind a proxy, the
-			request's url needs the public host for the site's own origin to match.
+			request's url needs the public host for the site's own origin to match:
+			on Node, set <code>ORIGIN</code> in the environment (e.g.
+			<code>ORIGIN=https://example.com</code>).
 		</p>
 	}
 }

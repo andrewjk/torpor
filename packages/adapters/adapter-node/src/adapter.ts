@@ -24,7 +24,8 @@ export default {
 		// Create the Node server and start listening
 		const url = `${process.env.PROTOCOL}//${process.env.HOST}:${process.env.PORT}`;
 		console.log(`\nConnecting to ${url}`);
-		const devServer = createNodeServer(server.fetch);
+		// ORIGIN is the site's public origin, for a server behind a proxy
+		const devServer = createNodeServer(server.fetch, { origin: process.env.ORIGIN });
 		devServer.listen(parseInt(process.env.PORT), process.env.HOST, () => {
 			console.log(`Listening on ${url}\n`);
 		});

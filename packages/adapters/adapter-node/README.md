@@ -24,11 +24,28 @@ site.adapter = node;
 
 `tb --build` then builds a Node server, and `tb --preview` runs it.
 
+## Behind a proxy
+
+The server listens on `HOST` and `PORT` (`localhost:7059` unless they're set
+in the environment). Behind a proxy that ends TLS, it's asked for `http` urls,
+so set `ORIGIN` to the site's public origin:
+
+```bash
+ORIGIN=https://example.com tb --preview
+```
+
+Requests' urls then have that origin, whatever their `Host` header says.
+Without it, the site's own form posts look like they come from another site
+(their `Origin` is `https`), and are refused.
+
+## Your own server
+
 The adapter also exports the pieces it's built from, for running a fetch
 handler in your own Node server: `createNodeServer(handler)` makes an
 `http.Server` from a `(request) => Response` function, and
 `createFetchHandler` and `createUpgradeHandler` make its request and upgrade
-listeners.
+listeners. Each takes `{ origin }` as a second argument, for a server behind a
+proxy (as `ORIGIN` above).
 
 ## Streaming and upgrades
 
