@@ -52,7 +52,7 @@ export default async function runPreview(site: Site): Promise<void> {
 				return new Response(body, { status: 200, headers: assetHeaders(file) });
 			}
 		} catch (e: any) {
-			return serverError(e);
+			return failed(e);
 		}
 	});
 
@@ -67,7 +67,7 @@ export default async function runPreview(site: Site): Promise<void> {
 			// exported `load` function
 			return await load(ev, template);
 		} catch (e: any) {
-			return serverError(e);
+			return failed(e);
 		}
 	});
 
@@ -86,4 +86,13 @@ export default async function runPreview(site: Site): Promise<void> {
 			startSchedules();
 		},
 	});
+}
+
+/**
+ * The response for an error nothing else handled: it's logged here, and not
+ * sent, as its details (file paths, a database's message) aren't for visitors.
+ */
+function failed(error: unknown): Response {
+	console.error("[torpor] Unhandled error while responding:", error);
+	return serverError();
 }
