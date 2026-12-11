@@ -1,11 +1,12 @@
-import { build, parse } from "@torpor/view/compile";
+import { type CompileError, build, compileErrorUrl, parse } from "@torpor/view/compile";
 import { transform } from "sucrase";
 import runtime from "@torpor/view/runtime?raw";
 
 /** The result of compiling the REPL's input. */
-export type ReplResult =
-	| { ok: true; output: string }
-	| { ok: false; errors: { message: string; startIndex: number }[] };
+export type ReplResult = { ok: true; output: string } | { ok: false; errors: ReplError[] };
+
+/** A compile error, with the address of its entry in the docs. */
+export type ReplError = CompileError & { url: string };
 
 /**
  * Compiles the REPL's input into a standalone HTML document for its output
@@ -17,7 +18,12 @@ export type ReplResult =
 export default function compileRepl(input: string): ReplResult {
 	let parsed = parse(input);
 	if (!parsed.ok) {
-		return { ok: false, errors: parsed.errors.sort((a, b) => a.startIndex - b.startIndex) };
+		return {
+			ok: false,
+			errors: parsed.errors
+				.sort((a, b) => a.startIndex - b.startIndex)
+				.map((error) => ({ ...error, url: compileErrorUrl(error.code) })),
+		};
 	}
 
 	let component = build(parsed.template!);

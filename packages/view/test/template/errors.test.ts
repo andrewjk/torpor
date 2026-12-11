@@ -41,6 +41,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "unclosed_element",
 				message: "Unclosed non-void element: p",
 				startIndex: 47,
 				startLine: 3,
@@ -70,6 +71,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "unclosed_element",
 				message: "Unclosed non-void element: p",
 				startIndex: 56,
 				startLine: 4,
@@ -120,6 +122,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "closed_void_element",
 				message: "Closed void element: input",
 				startIndex: 54,
 				startLine: 3,
@@ -148,6 +151,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "closed_void_element",
 				message: "Closed void element: input",
 				startIndex: 63,
 				startLine: 4,
@@ -182,6 +186,7 @@ export default function Test() {
 			//	column: 3,
 			//},
 			{
+				code: "mismatched_close_tag",
 				message: "Non-matching close tag: input",
 				startIndex: 76,
 				startLine: 5,
@@ -213,6 +218,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "mismatched_close_tag",
 				message: "Non-matching close tag: input (expected div)",
 				startIndex: 87,
 				startLine: 6,
@@ -241,6 +247,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "unclosed_element",
 				message: "Unclosed non-void element: p",
 				startIndex: 56,
 				startLine: 4,
@@ -250,6 +257,7 @@ export default function Test() {
 				endChar: 5,
 			},
 			{
+				code: "mismatched_close_tag",
 				message: "Non-matching close tag: li (expected p)",
 				startIndex: 80,
 				startLine: 4,
@@ -282,6 +290,7 @@ export default function Test() {
 		ok: false,
 		errors: [
 			{
+				code: "unclosed_element",
 				message: "Unclosed non-void element: span",
 				startIndex: 64,
 				startLine: 5,
@@ -291,6 +300,7 @@ export default function Test() {
 				endChar: 9,
 			},
 			{
+				code: "mismatched_close_tag",
 				message: "Non-matching close tag: span (expected p)",
 				startIndex: 106,
 				startLine: 8,

@@ -1,4 +1,4 @@
-import type { ReplResult } from "./compileRepl";
+import type { ReplError, ReplResult } from "./compileRepl";
 
 export default function Repl($props: { input?: string } | undefined) {
 	let input = $props?.input ?? "";
@@ -6,7 +6,7 @@ export default function Repl($props: { input?: string } | undefined) {
 	let $state = $watch({
 		input,
 		output: "",
-		errors: [] as { message: string; startIndex: number }[],
+		errors: [] as ReplError[],
 		// Whether the compiler has loaded (see `loadCompiler`)
 		loaded: false,
 	});
@@ -108,7 +108,10 @@ export default function Repl($props: { input?: string } | undefined) {
 							<p>Template errors:</p>
 							<ul>
 								@for (let error of $state.errors) {
-									<li>{error.message}, position: {error.startIndex}</li>
+									<li>
+										{error.message}, line {error.startLine + 1}
+										(<a href={error.url}>{error.code}</a>)
+									</li>
 								}
 							</ul>
 						</div>

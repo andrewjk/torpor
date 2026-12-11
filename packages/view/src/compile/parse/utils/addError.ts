@@ -1,15 +1,18 @@
+import type CompileErrorCode from "../../types/CompileErrorCode";
 import type ParseStatus from "../ParseStatus";
 
 /**
  * Adds an error to the parse status
  *
  * @param status The parse status
+ * @param code The error's stable code (see `CompileErrorCode`)
  * @param message The error message to add
  * @param start (Optional) The start position of the error (defaults to the
  * current parse position)
  */
 export default function addError(
 	status: ParseStatus,
+	code: CompileErrorCode,
 	message: string,
 	start: number = status.i,
 	end: number = status.i,
@@ -33,6 +36,7 @@ export default function addError(
 	}
 	let endChar = end - lastLineStart;
 	status.errors.push({
+		code,
 		message,
 		startIndex: start,
 		startLine,

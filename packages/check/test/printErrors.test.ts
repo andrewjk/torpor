@@ -71,3 +71,32 @@ test("a range outside its line is printed within it", () => {
 	expect(output).toContain("src/a.ts:1:1 - error: Odd");
 	expect(output).toContain("  ~~~");
 });
+
+test("a compiler error shows its code, and a link to its docs entry", () => {
+	const output = printed([
+		{
+			path: "/site/src/Demo.torp",
+			message: "Unclosed non-void element: p",
+			code: "unclosed_element",
+			range: { start: { line: 2, character: 2 }, end: { line: 2, character: 4 } },
+			lineText: "\t\t<p>Hello",
+		},
+	]);
+	expect(output).toContain(
+		"src/Demo.torp:3:3 - error unclosed_element: Unclosed non-void element: p",
+	);
+	expect(output).toContain("See https://torpor.dev/docs/compiler-errors#unclosed_element");
+});
+
+test("a TypeScript error shows its number", () => {
+	const output = printed([
+		{
+			path: "/site/src/Demo.torp",
+			message: "Cannot find name 'x'.",
+			code: 2304,
+			range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+		},
+	]);
+	expect(output).toContain("error TS2304: Cannot find name 'x'.");
+	expect(output).not.toContain("See ");
+});

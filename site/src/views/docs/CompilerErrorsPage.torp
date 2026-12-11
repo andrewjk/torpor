@@ -1,0 +1,244 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function CompilerErrorsPage() {
+
+	@head {
+		<title>Compiler errors | Torpor</title>
+	}
+
+	@render {
+		<h1>Compiler errors</h1>
+		<p>
+			Each error the compiler reports has a code, like <code>unclosed_element</code>, which
+			stays the same between releases. The code is shown with the error by
+			<code>torpor-check</code>, your editor and the dev server, and links here.
+		</p>
+
+		<h2>Script and component structure</h2>
+
+		<h3 id="unexpected_closing_brace"><code>unexpected_closing_brace</code></h3>
+		<p>
+			There's a <code>&#125;</code> with no <code>&#123;</code> to close. Remove it, or add the
+			opening brace it was meant to match.
+		</p>
+
+		<h3 id="unbalanced_braces"><code>unbalanced_braces</code></h3>
+		<p>
+			The file ends with braces still open. The error says how many are missing: usually a
+			function, <code>&commat;render</code> section or control block hasn't been closed.
+		</p>
+
+		<h3 id="multiple_default_exports"><code>multiple_default_exports</code></h3>
+		<p>
+			A file can have one <code>export default</code> component. Export the others by name
+			(<code>export function Other() &#123; … &#125;</code>), or leave them unexported.
+		</p>
+
+		<h3 id="duplicate_section"><code>duplicate_section</code></h3>
+		<p>
+			A component has two <code>&commat;render</code>, <code>&commat;error</code>,
+			<code>&commat;head</code> or <code>&commat;style</code> sections. Each may appear once per
+			component: merge them into one.
+		</p>
+
+		<h3 id="error_before_render"><code>error_before_render</code></h3>
+		<p>
+			An <code>&commat;error</code> section is shown in place of the
+			<code>&commat;render</code> section, so it must come after it.
+		</p>
+
+		<h3 id="duplicate_compiler_import"><code>duplicate_compiler_import</code></h3>
+		<p>
+			The compiler imports the reactivity functions (<code>$watch</code>, <code>$run</code>,
+			<code>$cache</code> and so on) into every component that uses them, so importing one
+			yourself declares it twice. Remove it from your import. For types the compiled code also
+			imports (like <code>SlotRender</code>), import yours under another name:
+			<code>import type &#123; SlotRender as MySlotRender &#125;</code>.
+		</p>
+
+		<h3 id="expected_token"><code>expected_token</code></h3>
+		<p>
+			The parser expected a particular character (shown in the error), such as the
+			<code>&#123;</code> that starts a block or the <code>(</code> after
+			<code>&commat;if</code>. Check the syntax just before the error's position.
+		</p>
+
+		<h2>Control blocks</h2>
+
+		<h3 id="unknown_operation"><code>unknown_operation</code></h3>
+		<p>
+			An <code>&commat;</code> in markup starts a control block, and the word after it isn't one
+			(<code>&commat;if</code>, <code>&commat;for</code>, <code>&commat;switch</code>,
+			<code>&commat;await</code>, <code>&commat;try</code>, <code>&commat;const</code> and so
+			on). To show a literal <code>&commat;</code> in text, write <code>&amp;#64;</code> or
+			<code>&amp;commat;</code>.
+		</p>
+
+		<h3 id="unexpected_control_token"><code>unexpected_control_token</code></h3>
+		<p>
+			A control block's statement contains a character that can't appear there. Check the
+			block's condition or loop for a typo, such as a missing closing parenthesis.
+		</p>
+
+		<h3 id="removed_await_syntax"><code>removed_await_syntax</code></h3>
+		<p>
+			<code>&commat;await (promise) &#123; … &#125; then (value) &#123; … &#125;</code> was
+			replaced by <code>&commat;await &#123; … &#125; with &#123; … &#125;</code>, which waits for
+			the <code>$async</code> getters its content reads:
+		</p>
+		<CodePreview
+			code={`
+@await {
+	<p>Loading…</p>
+} with {
+	<p>{$state.user.name}</p>
+}
+`}
+		/>
+		<p>See <a href="/docs/async">Async</a>.</p>
+
+		<h3 id="catch_without_try"><code>catch_without_try</code></h3>
+		<p>
+			A <code>catch</code> branch must directly follow the closing brace of an
+			<code>&commat;try</code> block: <code>&commat;try &#123; … &#125; catch (err) &#123; … &#125;</code>.
+		</p>
+
+		<h3 id="duplicate_catch"><code>duplicate_catch</code></h3>
+		<p>
+			An <code>&commat;try</code> block has one <code>catch</code> branch. Handle the different
+			errors inside it, or nest another <code>&commat;try</code>.
+		</p>
+
+		<h3 id="loop_variable_assignment"><code>loop_variable_assignment</code></h3>
+		<p>
+			An <code>&commat;for</code> loop's variables are read-only, as they're updated by the list
+			itself when it changes. Change a property of the item (<code>item.done = true</code>), or
+			change the list you're looping over.
+		</p>
+
+		<h2>Elements and components</h2>
+
+		<h3 id="unknown_component"><code>unknown_component</code></h3>
+		<p>
+			A capitalized tag like <code>&lt;Button&gt;</code> is a component, and there's no import
+			or component in the file with that name. Import it, or define it in the file. (Custom
+			elements, which have a <code>-</code> in their name, are left as elements.)
+		</p>
+
+		<h3 id="component_without_self"><code>component_without_self</code></h3>
+		<p>
+			<code>&lt;&commat;component&gt;</code> renders the component given to its
+			<code>self</code> attribute: <code>&lt;&commat;component self=&#123;Icon&#125; /&gt;</code>.
+		</p>
+
+		<h3 id="unclosed_element"><code>unclosed_element</code></h3>
+		<p>
+			An element (or a <code>&lt;&gt;</code> fragment) is never closed. Add its closing tag, or
+			self-close it: <code>&lt;div /&gt;</code>.
+		</p>
+
+		<h3 id="closed_void_element"><code>closed_void_element</code></h3>
+		<p>
+			Void elements like <code>&lt;input&gt;</code>, <code>&lt;img&gt;</code> and
+			<code>&lt;br&gt;</code> can't have content, so they can't have a closing tag. Write
+			<code>&lt;input&gt;</code> or <code>&lt;input /&gt;</code>.
+		</p>
+
+		<h3 id="mismatched_close_tag"><code>mismatched_close_tag</code></h3>
+		<p>
+			A closing tag doesn't match the element that's open, often because an element inside it
+			wasn't closed. The error names the tag the compiler expected.
+		</p>
+
+		<h2>Attributes and bindings</h2>
+
+		<h3 id="invalid_shorthand_attribute"><code>invalid_shorthand_attribute</code></h3>
+		<p>
+			A shorthand attribute takes its name from what it reads, so it must be a name or a property
+			read: <code>&#123;width&#125;</code> or <code>&#123;$state.width&#125;</code>. For any other
+			value, name the attribute: <code>width=&#123;size * 2&#125;</code>.
+		</p>
+
+		<h3 id="unknown_binding"><code>unknown_binding</code></h3>
+		<p>
+			Elements support the bindings listed in the error (<code>&amp;value</code>,
+			<code>&amp;checked</code>, <code>&amp;group</code>, <code>&amp;ref</code> and so on).
+			See <a href="/docs/binding">Binding</a>.
+		</p>
+
+		<h3 id="binding_without_value"><code>binding_without_value</code></h3>
+		<p>
+			A binding needs the state to bind to: <code>&amp;value=&#123;$state.name&#125;</code>, or
+			the shorthand <code>&amp;&#123;$state.value&#125;</code> when the property has the
+			binding's name.
+		</p>
+
+		<h3 id="spread_binding"><code>spread_binding</code></h3>
+		<p>
+			A binding can't be spread (<code>&amp;value=&#123;...x&#125;</code>). Bind to a single
+			property instead.
+		</p>
+
+		<h3 id="spread_attribute_value"><code>spread_attribute_value</code></h3>
+		<p>
+			A spread sets several attributes, so it can't be one attribute's value
+			(<code>disabled=&#123;...x&#125;</code>). Spread on its own:
+			<code>&lt;button &#123;...x&#125;&gt;</code>.
+		</p>
+
+		<h3 id="unclosed_template_literal"><code>unclosed_template_literal</code></h3>
+		<p>
+			An attribute's template literal (<code>class=`…`</code>) has no closing backtick.
+		</p>
+
+		<h2>Warnings</h2>
+		<p>Warnings don't stop a component compiling, but point to code that's likely a mistake.</p>
+
+		<h3 id="stale_prop_let"><code>stale_prop_let</code></h3>
+		<p>
+			A plain <code>let</code> set from <code>$props</code> is read once, when the component is
+			created, so markup that reads it won't update when the props change. Read
+			<code>$props</code> directly, or use a getter on <code>$watch</code>'d state if you need a
+			derived value.
+		</p>
+
+		<h2>Restricted mode</h2>
+		<p>
+			Restricted mode compiles components to a program that can render without
+			<code>eval</code>, and supports a subset of the template language.
+		</p>
+
+		<h3 id="restricted_unsupported"><code>restricted_unsupported</code></h3>
+		<p>
+			The feature named in the error (such as spreads, nested components, bindings or
+			<code>&commat;head</code>) isn't supported in restricted mode. Render the component
+			normally, or compute the value in your data instead.
+		</p>
+
+		<h3 id="restricted_syntax"><code>restricted_syntax</code></h3>
+		<p>
+			An expression or control statement uses syntax that restricted mode can't parse, such as
+			function calls or arrow functions. The error says what isn't allowed.
+		</p>
+
+		<h3 id="restricted_unknown_identifier"><code>restricted_unknown_identifier</code></h3>
+		<p>
+			An expression reads a name restricted mode doesn't know. It can read
+			<code>$props</code>, the component's state and loop variables, which the error lists.
+		</p>
+
+		<h3 id="restricted_fill_attributes"><code>restricted_fill_attributes</code></h3>
+		<p>
+			A <code>&lt;fill&gt;</code> only takes a <code>name</code>. Read slot props inside it as
+			<code>$slot.&lt;name&gt;</code>.
+		</p>
+
+		<h3 id="slot_fallback_autocloses"><code>slot_fallback_autocloses</code></h3>
+		<p>
+			A slot's fallback content starts with an element that the HTML parser would use to close
+			the element the slot is in (a <code>&lt;div&gt;</code> inside a <code>&lt;p&gt;</code>, for
+			example), so the page would be built differently from the template. Wrap the slot in an
+			element that can contain it.
+		</p>
+	}
+}

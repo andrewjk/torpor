@@ -153,6 +153,7 @@ function parseAttribute(status: ParseStatus): Attribute {
 				// and would otherwise become an attribute named after the code
 				addError(
 					status,
+					"invalid_shorthand_attribute",
 					`A shorthand attribute must be a name or a property read (e.g. \`{width}\` or \`{$state.width}\`), not \`${value}\`. Use \`name={...}\` for other values`,
 					valueStart,
 					valueEnd,
@@ -175,13 +176,14 @@ function parseAttribute(status: ParseStatus): Attribute {
 
 	if (bindShortcut) {
 		if (name.startsWith("...")) {
-			addError(status, `A binding can't be a spread`, valueStart, valueEnd);
+			addError(status, "spread_binding", `A binding can't be a spread`, valueStart, valueEnd);
 		}
 		name = "&" + name;
 	} else if (name.startsWith("&") && value == null) {
 		// A bare `&value` would otherwise be rendered as a literal attribute
 		addError(
 			status,
+			"binding_without_value",
 			`A binding needs a value e.g. \`${name}={$state.${name.substring(1)}}\` or \`&{$state.${name.substring(1)}}\``,
 			valueStart,
 			status.i,
@@ -190,7 +192,13 @@ function parseAttribute(status: ParseStatus): Attribute {
 
 	if (value != null && reactive && value.startsWith("...") && name !== value) {
 		// A spread goes on its own (`{...attrs}`), not as an attribute's value
-		addError(status, `A spread can't be an attribute's value`, valueStart, valueEnd);
+		addError(
+			status,
+			"spread_attribute_value",
+			`A spread can't be an attribute's value`,
+			valueStart,
+			valueEnd,
+		);
 	}
 
 	return {
@@ -212,7 +220,13 @@ function parseTemplateLiteral(status: ParseStatus): string {
 	const end = skipStringOrComment(status.source, start);
 	status.i = end === -1 ? start + 1 : end;
 	if (status.source[status.i - 1] !== "`") {
-		addError(status, "Unclosed template literal in attribute", start, status.i);
+		addError(
+			status,
+			"unclosed_template_literal",
+			"Unclosed template literal in attribute",
+			start,
+			status.i,
+		);
 	}
 	return status.source.substring(start, status.i);
 }

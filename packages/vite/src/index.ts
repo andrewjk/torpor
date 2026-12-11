@@ -1,4 +1,4 @@
-import { type Template, build, parse } from "@torpor/view/compile";
+import { type Template, build, compileErrorUrl, parse } from "@torpor/view/compile";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -167,7 +167,7 @@ export default function torpor(options?: Options): Plugin {
 					.at(-1)!
 					.replace(/\.torp.*$/, "");
 				let errorMessages = parsed.errors.map(
-					(e) => `${e.startLine + 1},${e.startChar}: ${e.message}`,
+					(e) => `${e.startLine + 1},${e.startChar}: ${e.message} [${e.code}]`,
 				);
 				console.log(`\nERRORS: ${id}\n======\n${errorMessages.join("\n")}`);
 				let errorCode = `
@@ -178,7 +178,12 @@ export default function Error() {
 				<strong>Error${parsed.errors.length === 1 ? "" : "s"} in ${name}:</strong>
 			</p>
 			<ul style="margin: 0; padding: 0 20px">
-				${errorMessages.map((e) => `<li>${e}</li>`).join("\n")}
+				${parsed.errors
+					.map(
+						(e, i) =>
+							`<li>${errorMessages[i].replace(`[${e.code}]`, `[<a href="${compileErrorUrl(e.code)}" style="color: inherit">${e.code}</a>]`)}</li>`,
+					)
+					.join("\n")}
 			</ul>
 		</div>
 	}
@@ -398,7 +403,7 @@ function transform(
 			if (!warnedTransforms.has(key)) {
 				warnedTransforms.add(key);
 				console.warn(
-					`\nWARNING in ${id}:${warning.startLine + 1},${warning.startChar}: ${warning.message}`,
+					`\nWARNING in ${id}:${warning.startLine + 1},${warning.startChar}: ${warning.message} [${warning.code}] (${compileErrorUrl(warning.code)})`,
 				);
 			}
 		}

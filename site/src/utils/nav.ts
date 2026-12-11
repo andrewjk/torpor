@@ -30,6 +30,7 @@ export const DOC_LINKS: ReadonlyArray<SidebarLink> = [
 	{ label: "Styles", href: "/docs/styles" },
 	{ label: "Special Tags", href: "/docs/special-tags" },
 	{ label: "Custom Elements", href: "/docs/custom-elements" },
+	{ label: "Compiler Errors", href: "/docs/compiler-errors" },
 	{ label: "Comparisons", href: "/docs/comparisons" },
 ];
 

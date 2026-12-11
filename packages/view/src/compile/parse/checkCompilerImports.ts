@@ -47,6 +47,7 @@ export default function checkCompilerImports(status: ParseStatus): void {
 			if (COMPILER_VALUES.has(name)) {
 				addError(
 					status,
+					"duplicate_compiler_import",
 					`Torpor imports \`${name}\` into compiled components wherever it's used, so importing it here declares it twice. Remove it from this import.`,
 					start,
 					start + name.length,
@@ -54,6 +55,7 @@ export default function checkCompilerImports(status: ParseStatus): void {
 			} else if (COMPILER_TYPES.has(name)) {
 				addError(
 					status,
+					"duplicate_compiler_import",
 					`Torpor's compiled code imports \`${name}\` itself, so importing it here declares it twice. Import it under another name, like \`type ${name} as My${name}\`.`,
 					start,
 					start + name.length,

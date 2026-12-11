@@ -72,6 +72,7 @@ export default function buildForNode(node: ControlNode, status: BuildStatus, b: 
 	for (const name of reassignedForVars) {
 		addBuildError(
 			status,
+			"loop_variable_assignment",
 			`Cannot assign to loop variable "${name}": a @for loop variable is read-only. ` +
 				`Assign to a property of the item (\`${name}.foo = …\`) instead, or mutate ` +
 				`the source collection directly.`,

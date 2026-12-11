@@ -1,3 +1,4 @@
+import { compileErrorUrl } from "@torpor/view/compile";
 import type { DiagnosticMessageChain } from "typescript";
 import type ts from "typescript";
 import { type Diagnostic } from "vscode-languageserver";
@@ -14,6 +15,9 @@ export default function doValidation(document: TextDocument): Diagnostic[] {
 				return transformed.errors.map((e: any): Diagnostic => {
 					return {
 						message: e.message,
+						source: "torpor",
+						code: e.code,
+						codeDescription: e.code ? { href: compileErrorUrl(e.code) } : undefined,
 						range: {
 							start: { line: e.startLine, character: e.startChar },
 							end: { line: e.endLine, character: e.endChar },

@@ -134,6 +134,7 @@ export default function stalePropLets(
 			}
 		}
 		warnings.push({
+			code: "stale_prop_let",
 			message:
 				`'${name}' is a plain let initialized from $props. Its value is captured ` +
 				`once at setup, so template expressions reading it won't update when ` +

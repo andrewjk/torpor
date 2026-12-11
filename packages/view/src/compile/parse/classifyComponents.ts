@@ -68,6 +68,7 @@ function classifyNode(
 		} else {
 			addError(
 				status,
+				"unknown_component",
 				`Unknown component or element: ${tagName}. Import it or define it in this file.`,
 				node.span.start,
 				node.span.end,
@@ -94,6 +95,7 @@ function checkElementBindings(node: ElementNode, status: ParseStatus): void {
 		if (attribute.name.startsWith("&") && !elementBindings.includes(attribute.name)) {
 			addError(
 				status,
+				"unknown_binding",
 				`Unknown binding on <${node.tagName}>: ${attribute.name}. Elements support ${elementBindings.join(", ")}`,
 				attribute.span.start,
 				attribute.span.end,

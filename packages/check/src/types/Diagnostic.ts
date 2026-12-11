@@ -1,7 +1,8 @@
 export default interface Diagnostic {
 	path: string;
 	message: string;
-	code?: number;
+	/** A TypeScript error number, or a Torpor compiler error code */
+	code?: number | string;
 	range: {
 		start: { line: number; character: number };
 		end: { line: number; character: number };

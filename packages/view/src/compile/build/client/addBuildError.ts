@@ -1,3 +1,4 @@
+import type CompileErrorCode from "../../types/CompileErrorCode";
 import type CompileError from "../../types/CompileError";
 import type BuildStatus from "./BuildStatus";
 
@@ -10,6 +11,7 @@ import type BuildStatus from "./BuildStatus";
  */
 export default function addBuildError(
 	status: BuildStatus,
+	code: CompileErrorCode,
 	message: string,
 	start: number,
 	end: number = start,
@@ -35,6 +37,7 @@ export default function addBuildError(
 		}
 	}
 	const error: CompileError = {
+		code,
 		message,
 		startIndex: start,
 		startLine,

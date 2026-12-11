@@ -89,6 +89,7 @@ export default function parseControl(
 			const char = status.source[status.i];
 			addError(
 				status,
+				"unexpected_control_token",
 				`Unexpected token in control block: ${char}`,
 				status.i,
 				// TODO: Should probably go until a boundary
@@ -171,6 +172,7 @@ function parseControlOpen(status: ParseStatus): ControlNode | null {
 		if (operation === "@await" && /^await\s*\(/.test(statement)) {
 			addError(
 				status,
+				"removed_await_syntax",
 				"old `@await (expr) { … } then (…) { … }` syntax is removed — use `@await { … } with { … }` with `$async` getters",
 				start,
 				status.i,
@@ -186,6 +188,7 @@ function parseControlOpen(status: ParseStatus): ControlNode | null {
 		if (/^@[a-zA-Z]+</.test(operation)) {
 			addError(
 				status,
+				"unknown_operation",
 				`Unknown operation: ${operation}. A literal '@' in text must be escaped as '&#64;'`,
 				start,
 				status.i,
@@ -193,7 +196,13 @@ function parseControlOpen(status: ParseStatus): ControlNode | null {
 			return null;
 		}
 		// TODO: Should probably advance until a closing brace or a newline
-		addError(status, `Unknown operation: ${operation}`, status.i, status.i + operation.length);
+		addError(
+			status,
+			"unknown_operation",
+			`Unknown operation: ${operation}`,
+			status.i,
+			status.i + operation.length,
+		);
 		return null;
 	}
 
@@ -334,6 +343,7 @@ function wrangleControlNode(
 		if (!attached) {
 			addError(
 				status,
+				duplicate ? "duplicate_catch" : "catch_without_try",
 				duplicate
 					? "`@try` cannot have more than one `@catch` block"
 					: "`@catch` must follow a `@try` block",

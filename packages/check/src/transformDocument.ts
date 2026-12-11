@@ -41,6 +41,7 @@ export default function transformDocument(
 					return {
 						path: filename,
 						message: e.message,
+						code: e.code,
 						range: {
 							start: { line: e.startLine, character: e.startChar },
 							end: { line: e.endLine, character: e.endChar },

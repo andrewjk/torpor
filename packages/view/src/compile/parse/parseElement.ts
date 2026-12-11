@@ -29,6 +29,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 	if (element.tagName.startsWith("/")) {
 		addError(
 			status,
+			"mismatched_close_tag",
 			`Non-matching close tag: ${element.tagName.substring(1)}`,
 			start,
 			start + element.tagName.length,
@@ -152,6 +153,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 			} else {
 				addError(
 					status,
+					"component_without_self",
 					"@component element must have a self attribute",
 					start,
 					start + element.tagName.length + 1,
@@ -163,6 +165,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 	if (!element.closed && !voidTags.includes(element.tagName)) {
 		addError(
 			status,
+			"unclosed_element",
 			element.tagName ? `Unclosed non-void element: ${element.tagName}` : "Unclosed fragment",
 			start,
 			start + element.tagName.length + 1,
@@ -211,6 +214,7 @@ function checkVoidElement(status: ParseStatus, element: ElementNode) {
 		if (accept(element.tagName, status)) {
 			addError(
 				status,
+				"closed_void_element",
 				`Closed void element: ${element.tagName}`,
 				i,
 				i + element.tagName.length + 1,
@@ -249,6 +253,7 @@ function checkCloseTag(status: ParseStatus, element: ElementNode) {
 	if (!found) {
 		addError(
 			status,
+			"mismatched_close_tag",
 			`Non-matching close tag: ${closingTagName} (expected ${element.tagName})`,
 			start,
 			start + element.tagName.length + 1,
