@@ -19,6 +19,7 @@ import t_fragment_el from "./render/getElementFragment";
 import defineCustomElement from "./render/defineCustomElement";
 import hydrate from "./render/hydrate";
 import lazy from "./render/lazy";
+import serverHtml, { type ServerHtmlMounted } from "./render/serverHtml";
 import mount from "./render/mount";
 import unmount from "./render/unmount";
 import t_list_item from "./render/newListItem";
@@ -84,8 +85,9 @@ export { defineCustomElement };
 // Code splitting
 export { lazy };
 
-// For host frameworks (e.g. @torpor/build's base path)
-export { setUrlRewriter };
+// For host frameworks (e.g. @torpor/build's base path and server pages)
+export { setUrlRewriter, serverHtml };
+export type { ServerHtmlMounted };
 
 /**
  * Whether this is the server runtime: `false` here, `true` from

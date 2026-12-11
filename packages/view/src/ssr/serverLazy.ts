@@ -10,6 +10,12 @@ const SOURCE: unique symbol = Symbol.for("torp.source");
 /** The key of a lazy component's read in an `@await` boundary */
 const LAZY_KEY = "lazy component";
 
+/**
+ * Set in the root context by @torpor/build when it renders a page that's
+ * rendered on the server only, whose `lazy` components are islands
+ */
+const ISLANDS: unique symbol = Symbol.for("torp.islands");
+
 type LazyServerComponent<P> = ServerComponent<P> & {
 	preload: () => Promise<ServerComponent<P>>;
 };
@@ -83,8 +89,29 @@ export default function lazy<P = any>(
 		}
 
 		const render = await load();
-		const result = await withServerAwait(boundary, () => render($props, $context, $slots));
 		const source: string | undefined = (render as any)[SOURCE];
+
+		if ($context?.[ISLANDS] === true && source !== undefined) {
+			// In a page that the browser doesn't hydrate, the component is an
+			// island, which the browser hydrates on its own. Its lazy
+			// components are part of it, not islands of their own
+			if ($slots !== undefined && Object.keys($slots).length > 0) {
+				throw new Error(
+					`The island ${source} can't be given slot content: an island in a page rendered on the server is hydrated with only its props`,
+				);
+			}
+			const islandContext = Object.assign({}, $context, { [ISLANDS]: false });
+			const result = await withServerAwait(boundary, () => render($props, islandContext, $slots));
+			return {
+				body:
+					`<t-island data-module="${escapeAttribute(source)}" data-hydrate="${options?.hydrate ?? "load"}"` +
+					` data-props="${escapeAttribute(islandProps($props, source))}" style="display:contents">` +
+					`${result.body}</t-island>`,
+				head: (preload ? `<!--t-lazy:${source}-->` : "") + result.head,
+			};
+		}
+
+		const result = await withServerAwait(boundary, () => render($props, $context, $slots));
 		return {
 			body: `<![><!^0><![>${result.body}<!]><!><!]><!>`,
 			head: (preload && source !== undefined ? `<!--t-lazy:${source}-->` : "") + result.head,
@@ -94,4 +121,20 @@ export default function lazy<P = any>(
 	component.preload = load;
 
 	return component;
+}
+
+/** An island's props, as JSON, which the browser hydrates it with. */
+function islandProps(props: unknown, source: string): string {
+	return JSON.stringify(props ?? {}, (key, value) => {
+		if (typeof value === "function") {
+			throw new Error(
+				`The island ${source} can't be given a function (in its \`${key}\` prop): an island in a page rendered on the server is hydrated with its props as JSON`,
+			);
+		}
+		return value;
+	});
+}
+
+function escapeAttribute(value: string): string {
+	return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 }

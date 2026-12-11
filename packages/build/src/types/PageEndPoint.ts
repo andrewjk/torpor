@@ -96,6 +96,14 @@ export default interface PageEndPoint<
 	 */
 	prerender?: boolean | { params: Record<string, unknown>[] };
 	/**
+	 * Where the page's component renders. With `"server"`, it only renders on
+	 * the server: the browser gets its HTML, but not its code or data, and
+	 * doesn't hydrate it. Client navigation to it fetches its HTML. Its
+	 * `lazy` components are islands, which load and hydrate on their own.
+	 * Layouts are unaffected, but don't see the page's data.
+	 */
+	render?: "server";
+	/**
 	 * The component that is displayed for the page.
 	 */
 	component?: Component;

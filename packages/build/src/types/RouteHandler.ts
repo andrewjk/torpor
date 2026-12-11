@@ -9,6 +9,8 @@ export default interface RouteHandler {
 	type: number;
 	endPoint: () => Promise<any>;
 	subFolder?: string;
+	/** Set for a page that renders on the server only (see `PageEndPoint.render`) */
+	render?: "server";
 
 	loaded?: boolean;
 	layouts?: RouteLayoutHandler[];

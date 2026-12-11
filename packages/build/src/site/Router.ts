@@ -24,18 +24,25 @@ export default class Router {
 
 	addPages(routes: ManifestRoute[]): this {
 		for (let r of routes) {
-			this.addPage(r.path, r.type, r.endPoint, r.subFolder);
+			this.addPage(r.path, r.type, r.endPoint, r.subFolder, r.render);
 		}
 		return this;
 	}
 
 	// TODO: Allow calling with the endpoint itself, so that you can setup an app with no scaffold
-	addPage(path: string, type: number, endPoint: () => Promise<any>, subFolder?: string): this {
+	addPage(
+		path: string,
+		type: number,
+		endPoint: () => Promise<any>,
+		subFolder?: string,
+		render?: "server",
+	): this {
 		let route = new Route(path, {
 			path,
 			type,
 			endPoint,
 			subFolder,
+			...(render ? { render } : {}),
 		});
 		this.routes.push(route);
 		this.#trie.insert(path, route);

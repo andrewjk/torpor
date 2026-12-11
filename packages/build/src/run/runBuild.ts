@@ -10,6 +10,7 @@ import { normalizeBasePath } from "../site/basePath.ts";
 import configForServer from "./configForServer";
 import manifest from "../site/manifest.ts";
 import { isServerFileName, isServerRoute } from "../site/serverOnly";
+import isServerPage from "../site/serverPages";
 import tsconfigAliases, { type AliasEntry } from "../utils/tsconfigAliases";
 import { addTorporPackageConfig } from "../utils/torporPackages";
 import { siteEntryPaths } from "../utils/entryPaths";
@@ -139,7 +140,11 @@ export default async function runBuild(site: Site): Promise<void> {
 				clientRoot,
 				site.routes
 					.filter((r) => r.file && !isServerRoute(r))
-					.map((r) => ({ path: r.path, file: path.resolve(site.root, r.file!) })),
+					.map((r) => ({
+						path: r.path,
+						file: path.resolve(site.root, r.file!),
+						serverPage: isServerPage(site.root, r),
+					})),
 				(file) => readFileSync(path.join(clientFolder, file), "utf-8"),
 			)
 		: undefined;

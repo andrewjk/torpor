@@ -178,10 +178,11 @@ Start and Astro.
   and `client:idle`. But the rest of the page still hydrates in full, and its
   code is still sent: Astro sends no JS for components that aren't marked.
   Its server islands also defer slow, personalised parts. For content-heavy
-  sites built with Torpor (docs, blogs, marketing pages), the next step
-  would be pages (or layouts) that don't hydrate at all, apart from their
-  `lazy` islands. `hydrate: "media"` and hydrating on interaction (with the
-  event replayed) are also missing.
+  sites built with Torpor (docs, blogs, marketing pages), a page can now be
+  rendered on the server only (`render: "server"`), sending no code or data
+  for it apart from its `lazy` islands; its layouts still hydrate. Server
+  islands, `hydrate: "media"` and hydrating on interaction (with the event
+  replayed) are still missing.
 - **Content and Markdown.** Markdown already works: the docs site's blog
   reads `.md` files with a `?raw` glob import, renders them with a parser
   (allmark) in a load function, and shows them with `@html`, in about 100

@@ -1,0 +1,123 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function ServerPagesPage() {
+	@head {
+		<title>Server Pages | Build | Torpor</title>
+	}
+
+	@render {
+		<h1>Server Pages</h1>
+		<p>
+			A page is normally rendered twice: on the server for its HTML, then in the browser,
+			which loads the page's code and data to hydrate it. For a page whose content is the
+			server's (a blog post, a docs page, a product page), the browser never needs either. Set
+			<code>render: "server"</code> on the page, and only the server renders it:
+		</p>
+		<CodePreview
+			code={`
+// routes/blog/[slug]/+page.ts
+import component from "@/views/Post.torp";
+import { type PageEndPoint } from "@torpor/build";
+
+export default {
+	component,
+	render: "server",
+} satisfies PageEndPoint;
+`}
+		/>
+		<ul>
+			<li>
+				The browser gets the page's HTML, but not its component's code or its data, and doesn't
+				hydrate it. Its elements have no events or effects.
+			</li>
+			<li>
+				Its layouts are unchanged: they're hydrated, keep their state, and follow
+				<code>$page</code> as you navigate.
+			</li>
+			<li>
+				Client navigation to it fetches its HTML (with its layouts' data, in one request) and
+				puts it in the layout's slot. Prefetching, view transitions and the back button work as
+				they do for any page.
+			</li>
+			<li>
+				Its loads run on the server, including its <code>+page.ts</code> load, which doesn't run
+				in the browser.
+			</li>
+		</ul>
+		<p>
+			On this site, the docs and build pages without examples to try are server pages. They
+			load about 3 kB less JavaScript each, and their HTML is up to 40% smaller, as the
+			highlighted code in their examples isn't sent a second time for hydration.
+		</p>
+
+		<h2>Islands</h2>
+		<p>
+			For the parts of a server page that need to be interactive, use
+			<a href="/docs/async">lazy</a> components. In a server page, each is an island, which the
+			browser loads and hydrates on its own, with the props it was rendered with:
+		</p>
+		<CodePreview
+			code={`
+import { lazy } from "@torpor/view";
+
+const LikeButton = lazy(() => import("./LikeButton.torp"));
+const Comments = lazy(() => import("./Comments.torp"), { hydrate: "visible" });
+
+export default function Post($props: { data: { post: Post } }) {
+	@render {
+		<article>
+			<h1>{$props.data.post.title}</h1>
+			@html($props.data.post.html)
+		</article>
+		<LikeButton postId={$props.data.post.id} likes={$props.data.post.likes} />
+		<Comments postId={$props.data.post.id} />
+	}
+}
+`}
+		/>
+		<p>
+			Only each island's props are sent, not the page's data. The <code>hydrate</code> option
+			works as it does elsewhere: <code>"visible"</code> waits until the island is scrolled
+			into view, and <code>"idle"</code> until the browser is idle.
+		</p>
+		<ul>
+			<li>
+				Props are sent as JSON, so they can be strings, numbers, booleans, arrays and plain
+				objects, but not functions (which is an error) or dates (which arrive as strings).
+			</li>
+			<li>
+				An island can't be given slot content, and gets <code>$page</code> as its context, but
+				not the context of the page's components.
+			</li>
+			<li>
+				An island is wrapped in a <code>&lt;t-island&gt;</code> element with
+				<code>display: contents</code>, which a CSS child selector (<code>ul &gt; li</code>)
+				would need to allow for.
+			</li>
+			<li>Lazy components inside an island are part of it, not islands of their own.</li>
+		</ul>
+
+		<h2>Forms and refreshes</h2>
+		<p>
+			A form in a server page submits as plain HTML: the browser posts it and loads the page the
+			action returns. For a form that submits without a page load, put it in an island, where
+			<code>&lt;Form&gt;</code> works as usual.
+		</p>
+		<p>
+			<code>invalidate()</code> and <code>reload()</code> fetch a server page's HTML again and
+			replace it. Its islands are hydrated afresh, so their state is reset.
+		</p>
+
+		<h2>Layouts and data</h2>
+		<p>
+			A server page's data stays on the server, so its layouts only see their own data, on the
+			server and in the browser alike. A layout that shows something from the page (its
+			section, say) can read the page's <code>meta</code> from <code>$page.meta</code>, which
+			is sent.
+		</p>
+		<p>
+			When navigating to a server page, the loads of the layouts that are already on the page
+			run again, as the page is rendered with all of its data. Their results aren't sent again.
+		</p>
+	}
+}

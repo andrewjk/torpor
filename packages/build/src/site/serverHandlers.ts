@@ -962,6 +962,19 @@ async function loadPageData(
 				search: searchResult.search,
 			});
 
+			if (handler.render === "server" && clientEndPoint?.component) {
+				return await serverPageResponse(
+					ev,
+					pageUrl,
+					handler,
+					params,
+					serverParams,
+					clientEndPoint,
+					serverEndPoint,
+					reusedLayouts,
+				);
+			}
+
 			for (const layout of handler.layouts ?? []) {
 				// A reused layout keeps its cached data on the client, so skip its
 				// load (and any side effects) but keep the slot aligned
@@ -989,6 +1002,137 @@ async function loadPageData(
 	}
 	return response as Response;
 }
+
+/**
+ * The data request for a page rendered on the server only: the layouts' server
+ * data (as for any page), and the page's HTML, which client navigation shows
+ * in place of its component. The page is rendered with all of its data, so
+ * every load runs, including those of layouts that are already on screen
+ * (whose results aren't sent again).
+ */
+async function serverPageResponse(
+	ev: ServerEvent,
+	pageUrl: URL,
+	handler: RouteHandler,
+	params: Record<string, any>,
+	serverParams: ServerLoadEvent,
+	clientEndPoint: PageEndPoint,
+	serverEndPoint: PageServerEndPoint | undefined,
+	reusedLayouts: Set<string>,
+): Promise<Response> {
+	const data: Record<string, any> = {};
+	const loads: (Record<string, any> | null)[] = [];
+	for (const layout of handler.layouts ?? []) {
+		const layoutEndPoint: PageEndPoint | undefined = (await layout.endPoint())?.default;
+		const layoutServerEndPoint = await loadLayoutServerEndPoint(layout);
+		const response = await loadClientAndServerData(
+			pageUrl,
+			params,
+			serverParams,
+			data,
+			layoutEndPoint,
+			layoutServerEndPoint,
+			loads,
+		);
+		if (response?.ok === false) return response;
+		if (reusedLayouts.has(layout.path)) loads[loads.length - 1] = null;
+	}
+	const response = await loadClientAndServerData(
+		pageUrl,
+		params,
+		serverParams,
+		data,
+		clientEndPoint,
+		serverEndPoint,
+		loads,
+	);
+	if (response?.ok === false) return response;
+	// The page's own data is only for its HTML
+	loads[loads.length - 1] = null;
+
+	const page = pageOf(ev);
+	page.meta = clientEndPoint.meta;
+	page.search = serverParams.search;
+	const { body, head } = await (clientEndPoint.component as ServerComponent)(
+		{ data },
+		withIslands({ $page: page }),
+	);
+
+	// The page's head elements (its title, say), from its endpoint
+	let headData = "";
+	const headElements =
+		typeof clientEndPoint.head === "function"
+			? await clientEndPoint.head({ url: pageUrl, params, data } as PageLoadEvent)
+			: clientEndPoint.head;
+	if (headElements) {
+		headData = headElements.map((element: HeadElement) => markupOf(element)).join("");
+	}
+
+	const locale = requestLocale(ev);
+	const html = rewriteBaseInHtml(
+		islandModules(ev, withoutAwaitPayloads(body)),
+		requestBase(ev),
+		locale?.localize,
+	);
+	const assets = rewriteBaseInHtml(
+		pageAssets(ev, handler, head, requestCsp(ev)?.nonce) + headData,
+		requestBase(ev),
+	);
+	return await serverDataResponse(loads, {
+		page: { html, head: assets, meta: clientEndPoint.meta ?? null },
+	});
+}
+
+/** The root context of a page rendered on the server only, whose lazy components are islands. */
+function withIslands(context: Record<PropertyKey, any> | undefined): Record<PropertyKey, any> {
+	return Object.assign({}, context, { [ISLANDS]: true });
+}
+
+/**
+ * A server page's HTML, in the markers that its layout's slot hydrates it with
+ * (as an `@if` block's first branch, which `serverHtml` adopts).
+ */
+function serverPageBody(body: string): string {
+	return `<![><!^0>${withoutAwaitPayloads(body)}<!]><!>`;
+}
+
+/**
+ * Removes the values that `@await` boundaries send for hydrating their
+ * content from a server page's HTML, which isn't hydrated (except in its
+ * islands, which keep theirs).
+ */
+function withoutAwaitPayloads(html: string): string {
+	return html
+		.split(ISLAND_RE)
+		.map((part) => (part.startsWith("<t-island ") ? part : part.replace(AWAIT_PAYLOAD_RE, "")))
+		.join("");
+}
+
+/** An island, which islands don't nest in. */
+const ISLAND_RE = /(<t-island [\s\S]*?<\/t-island>)/;
+
+/** The values an `@await` boundary sends for hydration (see view's `runServerAwait`). */
+const AWAIT_PAYLOAD_RE = /<!--t-await:[\s\S]*?-->/g;
+
+/**
+ * Points each island at its client module: its chunk from the build, or its
+ * source file in dev.
+ */
+function islandModules(ev: ServerEvent, html: string): string {
+	const preloads = requestPreloads(ev);
+	const base = requestBase(ev);
+	return html.replace(ISLAND_MODULE_RE, (tag, source: string) => {
+		const file = preloads ? preloads.lazy?.[source]?.[0] : `/${source}`;
+		if (file === undefined) return tag;
+		return `<t-island data-module="${escapeHtml(base + file)}"`;
+	});
+}
+
+/** The start of an island's tag, with its source path (from the server's `lazy`). */
+const ISLAND_MODULE_RE = /<t-island data-module="([^"]*)"/g;
+
+/** Set in a server page's root context, which makes its `lazy` components islands */
+const ISLANDS = Symbol.for("torp.islands");
 
 type LoadDeferredEntry = {
 	id: string;
@@ -1028,7 +1172,11 @@ function splitLoads(loads: (Record<string, any> | null)[]): {
  * announced in the same frame and then streamed as NDJSON frames, so a
  * navigation can mount as soon as the critical data arrives.
  */
-async function serverDataResponse(loads: (Record<string, any> | null)[]): Promise<Response> {
+async function serverDataResponse(
+	loads: (Record<string, any> | null)[],
+	// More to send with the critical loads (e.g. a server page's HTML)
+	extra: Record<string, unknown> = {},
+): Promise<Response> {
 	const { criticalLoads, entries } = splitLoads(loads);
 
 	// The payload depends on these request headers as well as the url (the
@@ -1036,7 +1184,7 @@ async function serverDataResponse(loads: (Record<string, any> | null)[]): Promis
 	const vary = `${DATA_REQUEST_HEADER}, ${DATA_REUSE_HEADER}`;
 
 	if (entries.length === 0) {
-		const body = JSON.stringify({ loads: criticalLoads });
+		const body = JSON.stringify({ loads: criticalLoads, ...extra });
 		return new Response(body, {
 			headers: {
 				"Content-Type": "application/json",
@@ -1049,6 +1197,7 @@ async function serverDataResponse(loads: (Record<string, any> | null)[]): Promis
 	}
 
 	const first = {
+		...extra,
 		type: "data",
 		loads: criticalLoads,
 		deferred: entries.map((entry) => entry.meta),
@@ -1232,6 +1381,10 @@ async function loadView(
 			}
 		}
 	}
+	// A page rendered on the server only keeps its data to itself: its layouts
+	// get their own data, as they do in the browser
+	const serverPage = clientEndPoint.render === "server";
+	const layoutProps: Record<string, any> = { data: serverPage ? { ...data } : data, form };
 	let endPointResponse = await loadClientAndServerData(
 		url,
 		params,
@@ -1270,9 +1423,12 @@ async function loadView(
 		slotFunctions[handler.layouts.length] = trackSlot(
 			handler.layouts.length,
 			async (_, $context) => {
-				let { body, head } = await (clientEndPoint.component as ServerComponent)($props, $context);
+				let { body, head } = await (clientEndPoint.component as ServerComponent)(
+					$props,
+					serverPage ? withIslands($context) : $context,
+				);
 				styles += head;
-				return body;
+				return serverPage ? serverPageBody(body) : body;
 			},
 		);
 		for (let i = handler.layouts.length - 1; i >= 0; i--) {
@@ -1285,7 +1441,7 @@ async function loadView(
 				} else {
 					slotFunctions[i] = trackSlot(i, async (_, $context) => {
 						let { body, head } = await (layoutEndPoint.component as ServerComponent)(
-							$props,
+							layoutProps,
 							$context,
 							{
 								_: slotFunctions[i + 1],
@@ -1303,7 +1459,17 @@ async function loadView(
 	try {
 		// Each request has its own page state, which reaches every
 		// component through the root context, as `$context.$page`
-		let { body, head } = await component($props, { $page: pageOf(ev) }, slots);
+		let { body, head } = handler.layouts?.length
+			? await component(layoutProps, { $page: pageOf(ev) }, slots)
+			: await component(
+					$props,
+					serverPage ? withIslands({ $page: pageOf(ev) }) : { $page: pageOf(ev) },
+					slots,
+				);
+		if (serverPage) {
+			if (!handler.layouts?.length) body = serverPageBody(body);
+			body = islandModules(ev, body);
+		}
 
 		// Render the page's (and its layouts') head element data, if the
 		// endpoint declared any. Layouts lose to the page (the nearest
@@ -1346,12 +1512,18 @@ async function loadView(
 		// Promise values are left out and streamed as small scripts after
 		// the page, so the render doesn't wait for them.
 		if (routeHasServerData(handler)) {
+			// A server page's own data is only for its HTML
+			if (serverPage) loads[loads.length - 1] = null;
 			const { criticalLoads, entries } = splitLoads(loads);
 			deferredEntries = entries;
 			const payload: {
 				loads: (Record<string, any> | null)[];
 				deferred?: DeferredMeta[];
+				page?: { meta: unknown };
 			} = { loads: criticalLoads };
+			if (serverPage) {
+				payload.page = { meta: clientEndPoint.meta };
+			}
 			if (entries.length > 0) {
 				payload.deferred = entries.map((entry) => entry.meta);
 			}
@@ -1944,6 +2116,9 @@ function queryKeys(header: string | null): string[] {
  * hydration skips that request.
  */
 function routeHasServerData(handler: RouteHandler): boolean {
+	// A server page's data request also brings its HTML, and its first load
+	// sends its meta
+	if (handler.render === "server") return true;
 	if (handler.serverHooks && handler.serverHooks.length > 0) return true;
 	if (handler.serverEndPoint) return true;
 	return (handler.layouts ?? []).some((layout) => !!layout.serverEndPoint);

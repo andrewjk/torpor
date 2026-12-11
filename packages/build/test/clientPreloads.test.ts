@@ -101,3 +101,16 @@ test("each dynamically imported module lists its chunks and stylesheets, by sour
 	});
 	expect(preloads.styles.hashes["/assets/Repl-FFFFFFFF.css"]).toEqual(["repl1"]);
 });
+
+test("a server page's chunks aren't preloaded, but its stylesheets are", () => {
+	const preloads = clientPreloads(
+		manifest,
+		"/site",
+		[{ path: "/docs", file: "/site/src/routes/docs/+page.torp", serverPage: true }],
+		() => "",
+	);
+	expect(preloads.routes["/docs"]).toBeUndefined();
+	expect(preloads.styles.routes["/docs"]).toEqual(["/assets/shared-CCCCCCCC.css"]);
+	// Its islands still have chunks
+	expect(preloads.lazy?.["src/Repl.torp"]?.[0]).toBe("/assets/Repl-FFFFFFFF.js");
+});

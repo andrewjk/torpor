@@ -240,7 +240,7 @@ async function renderNavigation(
 		? (await handler.endPoint())?.default
 		: undefined;
 	if (isSuperseded(id, signal)) return SUPERSEDED;
-	if (!clientEndPoint?.component) {
+	if (!clientEndPoint?.component && clientEndPoint?.render !== "server") {
 		return { type: "server-only" };
 	}
 
@@ -280,6 +280,23 @@ async function renderNavigation(
 	// already on screen (their data can't load), in which case the reused
 	// layouts' props are left pointing at the last good page's data
 	let errorRender = false;
+	// A page rendered on the server only: the server sends its HTML (when
+	// navigating to it) and meta, instead of its data
+	let serverPageHtml: string | undefined;
+	// (Its code is only loaded by sites that have server pages)
+	let serverPage: typeof import("./serverPage") | undefined;
+	let serverPageTitle: string | undefined;
+	if (clientEndPoint.render === "server" && !result.error) {
+		const page = result.page;
+		// Without its HTML (e.g. from an older static data file), only a
+		// document load can show it
+		if (!withHydration && page?.html === undefined) return { type: "server-only" };
+		serverPage = await import("./serverPage");
+		if (!withHydration) serverPageTitle = await serverPage.addPageHead(page!.head);
+		if (isSuperseded(id, signal)) return SUPERSEDED;
+		serverPageHtml = page?.html ?? "";
+		pageMeta = page?.meta as typeof pageMeta;
+	}
 	if (result.error) {
 		if (withHydration) {
 			// The server rendered this page fine moments ago -- keep its
@@ -386,6 +403,12 @@ async function renderNavigation(
 		$page,
 		TorporBuildContext: { onformsubmit: formSubmit },
 	};
+	if (serverPage !== undefined && serverPageHtml !== undefined) {
+		clientEndPoint = {
+			...clientEndPoint,
+			component: serverPage.serverPageComponent(serverPageHtml, $context, serverPageTitle),
+		};
+	}
 
 	// The layout stack is assigned at commit time (inside `render`) so an
 	// in-flight navigation the user supersedes can't disturb the stack the

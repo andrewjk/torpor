@@ -11,6 +11,7 @@ import Site from "./Site";
 import type ModulePreloads from "../types/ModulePreloads";
 import { SERVER_ROUTE } from "../types/RouteType";
 import { isServerRoute } from "./serverOnly";
+import isServerPage from "./serverPages";
 
 export const MANIFEST_MODULE_ID = "@torpor/build/manifest";
 
@@ -37,6 +38,18 @@ export default function manifest(
 ): Plugin {
 	return {
 		name: "torpor-manifest",
+		// A server page's module isn't imported by the client, but its `lazy`
+		// components (its islands) must be in the client build. Building the
+		// module as a chunk of its own, which is never loaded, gives each of
+		// them a chunk (see clientPreloads' `lazy`)
+		buildStart() {
+			if (server || dev) return;
+			for (const route of site.routes) {
+				if (route.file && isServerPage(site.root, route)) {
+					this.emitFile({ type: "chunk", id: path.join(site.root, route.file) });
+				}
+			}
+		},
 		resolveId: {
 			order: "pre",
 			handler(id) {
@@ -196,7 +209,11 @@ export default {
     ${site.routes
 			.map((r) => {
 				let endPoint: string;
-				if (!r.file) {
+				const serverPage = isServerPage(site.root, r);
+				if (serverPage && !serverRequest) {
+					// The client only needs to know that the server renders it
+					endPoint = `() => Promise.resolve({ default: { render: "server" } })`;
+				} else if (!r.file) {
 					// Inline endpoint (no file)
 					if (serverRequest) {
 						const key = `${r.path}:${r.type}`;
@@ -229,7 +246,8 @@ export default {
 					endPoint = haveLoad ? "() => load" : "undefined";
 				}
 				const sub = r.subFolder ? `"${r.subFolder}"` : "undefined";
-				return `{ path: "${r.path}", type: ${r.type}, endPoint: ${endPoint}, subFolder: ${sub} },`;
+				const render = serverPage ? `, render: "server"` : "";
+				return `{ path: "${r.path}", type: ${r.type}, endPoint: ${endPoint}, subFolder: ${sub}${render} },`;
 			})
 			.join("\n    ")}
     ${openApiRoute}

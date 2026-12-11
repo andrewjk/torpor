@@ -19,6 +19,8 @@ export type LoadDataResult = {
 	data: Record<string, any>;
 	/** The page's search params, validated by its `search` schema (if any). */
 	search?: Record<string, any>;
+	/** A page rendered on the server only: its HTML (when navigating) and meta. */
+	page?: ServerPageData;
 	error?: {
 		status: number;
 		message: string;
@@ -203,7 +205,7 @@ export default async function loadData(
 		});
 	}
 
-	return { data, search };
+	return { data, search, page: server.page };
 }
 
 /**
@@ -288,8 +290,18 @@ export function errorLayoutStack(
 	return stack;
 }
 
+/** What the server sends for a page rendered on the server only. */
+export type ServerPageData = {
+	/** The page's HTML (not sent with the first load, which hydrates it) */
+	html?: string;
+	/** The page's head elements: its stylesheets, styles and title */
+	head?: string;
+	meta?: unknown;
+};
+
 type ServerData = {
 	loads?: (Record<string, any> | null)[];
+	page?: ServerPageData;
 	/** Promise-valued properties streamed after the critical loads. */
 	deferred?: DeferredMeta[];
 };
@@ -618,6 +630,8 @@ function takeEmbeddedServerData(): ServerData | undefined {
  * load, or a folder hook). Without any, there's no data request to make.
  */
 function hasServerData(handler: RouteHandler): boolean {
+	// A server page's HTML comes with its data
+	if (handler.render === "server") return true;
 	if (handler.serverHooks && handler.serverHooks.length > 0) return true;
 	if (handler.serverEndPoint) return true;
 	return (handler.layouts ?? []).some((layout) => !!layout.serverEndPoint);

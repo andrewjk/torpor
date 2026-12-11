@@ -35,7 +35,7 @@ export interface ViteManifestChunk {
 export default function clientPreloads(
 	manifest: Record<string, ViteManifestChunk>,
 	root: string,
-	routes: { path: string; file: string }[],
+	routes: { path: string; file: string; serverPage?: boolean }[],
 	readStylesheet: (file: string) => string = () => "",
 ): ModulePreloads {
 	const closure = (key: string, seen = new Set<string>()): string[] => {
@@ -84,7 +84,9 @@ export default function clientPreloads(
 	for (const route of routes) {
 		const key = keysByFile.get(path.resolve(route.file));
 		if (!key) continue;
-		const files = closure(key).filter((file) => !inEntry.has(file));
+		// A server page's code isn't loaded by the browser, but its
+		// stylesheets are used by its HTML
+		const files = route.serverPage ? [] : closure(key).filter((file) => !inEntry.has(file));
 		if (files.length > 0) {
 			preloads[route.path] = files;
 		}
