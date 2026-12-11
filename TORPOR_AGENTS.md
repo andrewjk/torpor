@@ -1095,9 +1095,10 @@ const Chart = lazy(() => import("./Chart.torp")); // or a loader returning the c
   preloaded. Client renders (mount, navigation) don't wait.
 - In a `@torpor/build` server page (`render: "server"` on its `+page.ts`
   endpoint), each `lazy` component is an island: the page's own code and data
-  aren't sent and it isn't hydrated; each island is rendered as
-  `<t-island data-module data-hydrate data-props style="display:contents">`
-  and hydrated on its own with its props (JSON only: function props and slot
+  aren't sent and it isn't hydrated; each island is rendered between
+  `<!--t-island:{"module","hydrate","props"}-->` and `<!--/t-island-->`
+  comments and hydrated on its own (with `hydrateBetween(start, end,
+  Component, props, context)`, which returns a dispose function) with its props (JSON only: function props and slot
   content throw) and `$page` as context. Lazy components inside an island are
   part of it. Layouts stay client components and only get their own data
   (`$page.meta` is sent). Client navigation fetches the page's HTML from its

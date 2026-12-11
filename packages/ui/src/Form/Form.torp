@@ -265,7 +265,7 @@ export default function Form<Data = Record<string, any>>($props: FormProps<Data>
 			onsubmit={handleSubmit}
 			novalidate={$props?.schema ? true : undefined}
 			aria-busy={$state.pending ? true : undefined}
-			data-queries={$props?.queries?.length
+			data-t-queries={$props?.queries?.length
 				? JSON.stringify($props.queries.map((query) => query.key))
 				: undefined}
 		>

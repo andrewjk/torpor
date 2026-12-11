@@ -18,12 +18,12 @@ async function transform(ssr: boolean) {
 
 test("server components are tagged with their source path, relative to the root", async () => {
 	expect(await transform(true)).toContain(
-		'Chart[Symbol.for("torp.source")] = "src/views/Chart.torp";',
+		'Chart[Symbol.for("torp.Source")] = "src/views/Chart.torp";',
 	);
 });
 
 test("client components aren't tagged", async () => {
-	expect(await transform(false)).not.toContain("torp.source");
+	expect(await transform(false)).not.toContain("torp.Source");
 });
 
 test("?raw and other asset imports of .torp files aren't transformed", () => {

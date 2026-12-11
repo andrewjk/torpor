@@ -96,7 +96,7 @@ const DELEGATE_PREFIX = "torp.$$";
 // registered. Storing on `document` (rather than a module-scoped Set) means
 // the registration state is correctly scoped to the current document —
 // important for tests that swap the global document (rare, but possible).
-const DELEGATE_REGISTERED = Symbol.for("torp.delegated.registered");
+const DELEGATE_REGISTERED = Symbol.for("torp.DelegatedEvents");
 
 function delegatedHandler(event: Event): void {
 	const stopAt: Node | null = event.currentTarget as Node | null;

@@ -17,7 +17,7 @@ import t_first_inside from "./render/firstInsideNode";
 import t_fragment from "./render/getFragment";
 import t_fragment_el from "./render/getElementFragment";
 import defineCustomElement from "./render/defineCustomElement";
-import hydrate from "./render/hydrate";
+import hydrate, { hydrateBetween } from "./render/hydrate";
 import lazy from "./render/lazy";
 import serverHtml, { type ServerHtmlMounted } from "./render/serverHtml";
 import mount from "./render/mount";
@@ -77,7 +77,7 @@ import $unwrap from "./watch/$unwrap";
 import $watch from "./watch/$watch";
 
 // Mount and hydrate
-export { mount, hydrate, unmount, fillLayoutSlot, clearLayoutSlot };
+export { mount, hydrate, hydrateBetween, unmount, fillLayoutSlot, clearLayoutSlot };
 
 // Custom elements
 export { defineCustomElement };

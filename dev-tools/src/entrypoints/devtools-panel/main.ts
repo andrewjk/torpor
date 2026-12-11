@@ -18,7 +18,9 @@ initializeTab();
 loadDevContext(false);
 
 function initializeTab() {
-	browser.devtools.inspectedWindow.eval('const DEV_CONTEXT_SYMBOL = Symbol.for("t_dev_context");');
+	browser.devtools.inspectedWindow.eval(
+		'const DEV_CONTEXT_SYMBOL = Symbol.for("torp.DevContext");',
+	);
 	browser.scripting.executeScript({
 		target: {
 			tabId: browser.devtools.inspectedWindow.tabId,

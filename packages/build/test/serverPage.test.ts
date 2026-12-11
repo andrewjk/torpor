@@ -13,7 +13,7 @@ import {
 	PAGE_SERVER_ROUTE,
 } from "../src/types/RouteType";
 
-const ISLANDS = Symbol.for("torp.islands");
+const ISLANDS = Symbol.for("torp.Islands");
 
 // The layout shows its data and the page in its slot
 const layout = async ($props: any, $context: any, $slots: any) => {
@@ -29,7 +29,7 @@ const layout = async ($props: any, $context: any, $slots: any) => {
 const page = async ($props: any, $context: any) => ({
 	body:
 		`<h1>${$props.data.title}</h1><p>islands: ${$context?.[ISLANDS] === true}</p>` +
-		`<t-island data-module="src/Counter.torp" data-hydrate="load" data-props="{}" style="display:contents"><button>0</button></t-island>`,
+		`<!--t-island:{"module":"src/Counter.torp","hydrate":"load","props":{}}--><button>0</button><!--/t-island-->`,
 	head: "<style id='abc'>h1{}</style>",
 });
 
@@ -88,9 +88,9 @@ test("a server page renders in markers, and its data isn't sent", async () => {
 
 	// The page is rendered with its data, in the markers its slot adopts
 	expect(html).toContain(
-		`<main><![><!^0><h1>Hello</h1><p>islands: true</p><t-island data-module="/src/Counter.torp"`,
+		`<main><![><!^0><h1>Hello</h1><p>islands: true</p><!--t-island:{"module":"/src/Counter.torp"`,
 	);
-	expect(html).toContain(`<button>0</button></t-island><!]><!></main>`);
+	expect(html).toContain(`<button>0</button><!--/t-island--><!]><!></main>`);
 	// The layout gets its own data only, as it does in the browser
 	expect(html).toContain(`<nav>{"user":"alice"}</nav>`);
 	// The page's data isn't sent, but its meta is
@@ -112,7 +112,7 @@ test("a server page's data request returns its HTML", async () => {
 	const body = await res.json();
 	expect(body.loads).toEqual([{ user: "alice" }, null]);
 	expect(body.page.html).toBe(
-		`<h1>Hello</h1><p>islands: true</p><t-island data-module="/src/Counter.torp" data-hydrate="load" data-props="{}" style="display:contents"><button>0</button></t-island>`,
+		`<h1>Hello</h1><p>islands: true</p><!--t-island:{"module":"/src/Counter.torp","hydrate":"load","props":{}}--><button>0</button><!--/t-island-->`,
 	);
 	expect(body.page.head).toContain("<style id='abc'>h1{}</style>");
 	expect(body.page.meta).toEqual({ section: "posts" });
@@ -151,7 +151,7 @@ test("islands point at their chunks in a build", async () => {
 		"%COMPONENT_BODY%",
 	);
 	const html = await res.text();
-	expect(html).toContain(`<t-island data-module="/base/assets/Counter-abc.js"`);
+	expect(html).toContain(`<!--t-island:{"module":"/base/assets/Counter-abc.js","hydrate":"load"`);
 });
 
 test("a normal page is unchanged", async () => {
@@ -170,7 +170,7 @@ test("a server page's @await values are left out, except in its islands", async 
 	const awaitPage = async () => ({
 		body:
 			`<pre>code</pre><!--t-await:["<pre>code</pre>"]-->` +
-			`<t-island data-module="src/A.torp" data-hydrate="load" data-props="{}" style="display:contents"><p>a</p><!--t-await:[1]--></t-island>`,
+			`<!--t-island:{"module":"src/A.torp","hydrate":"load","props":{}}--><p>a</p><!--t-await:[1]--><!--/t-island-->`,
 		head: "",
 	});
 	const pageRoutes = routes();
@@ -180,8 +180,8 @@ test("a server page's @await values are left out, except in its islands", async 
 
 	const res = await load(new ServerEvent(new Request("http://localhost/post")), "%COMPONENT_BODY%");
 	const html = await res.text();
-	expect(html).toContain(`<main><![><!^0><pre>code</pre><t-island`);
-	expect(html).toContain(`<p>a</p><!--t-await:[1]--></t-island>`);
+	expect(html).toContain(`<main><![><!^0><pre>code</pre><!--t-island:`);
+	expect(html).toContain(`<p>a</p><!--t-await:[1]--><!--/t-island-->`);
 
 	const data = await load(
 		new ServerEvent(

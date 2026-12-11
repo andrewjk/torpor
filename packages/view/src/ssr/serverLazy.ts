@@ -5,7 +5,7 @@ import { SERVER_ASYNC_TIMEOUT } from "./$serverAsync";
 import { currentServerAwait, type ServerPromiseEntry, withServerAwait } from "./serverAwaitState";
 
 /** Set on server components by @torpor/vite, to their source path */
-const SOURCE: unique symbol = Symbol.for("torp.source");
+const SOURCE: unique symbol = Symbol.for("torp.Source");
 
 /** The key of a lazy component's read in an `@await` boundary */
 const LAZY_KEY = "lazy component";
@@ -14,7 +14,7 @@ const LAZY_KEY = "lazy component";
  * Set in the root context by @torpor/build when it renders a page that's
  * rendered on the server only, whose `lazy` components are islands
  */
-const ISLANDS: unique symbol = Symbol.for("torp.islands");
+const ISLANDS: unique symbol = Symbol.for("torp.Islands");
 
 type LazyServerComponent<P> = ServerComponent<P> & {
 	preload: () => Promise<ServerComponent<P>>;
@@ -103,10 +103,7 @@ export default function lazy<P = any>(
 			const islandContext = Object.assign({}, $context, { [ISLANDS]: false });
 			const result = await withServerAwait(boundary, () => render($props, islandContext, $slots));
 			return {
-				body:
-					`<t-island data-module="${escapeAttribute(source)}" data-hydrate="${options?.hydrate ?? "load"}"` +
-					` data-props="${escapeAttribute(islandProps($props, source))}" style="display:contents">` +
-					`${result.body}</t-island>`,
+				body: `<!--t-island:${islandData(source, options?.hydrate ?? "load", $props)}-->${result.body}<!--/t-island-->`,
 				head: (preload ? `<!--t-lazy:${source}-->` : "") + result.head,
 			};
 		}
@@ -123,9 +120,14 @@ export default function lazy<P = any>(
 	return component;
 }
 
-/** An island's props, as JSON, which the browser hydrates it with. */
-function islandProps(props: unknown, source: string): string {
-	return JSON.stringify(props ?? {}, (key, value) => {
+/**
+ * An island's module, when to hydrate it and its props, as JSON for its start
+ * comment. The module comes first, as @torpor/build replaces it with the
+ * module's client chunk. Angle brackets (which can only be in strings) are
+ * escaped, so the comment can't be closed early.
+ */
+function islandData(source: string, hydrate: string, props: unknown): string {
+	const json = JSON.stringify({ module: source, hydrate, props: props ?? {} }, (key, value) => {
 		if (typeof value === "function") {
 			throw new Error(
 				`The island ${source} can't be given a function (in its \`${key}\` prop): an island in a page rendered on the server is hydrated with its props as JSON`,
@@ -133,8 +135,5 @@ function islandProps(props: unknown, source: string): string {
 		}
 		return value;
 	});
-}
-
-function escapeAttribute(value: string): string {
-	return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+	return json.replaceAll("<", "\\u003C").replaceAll(">", "\\u003E");
 }

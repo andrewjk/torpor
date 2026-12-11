@@ -6,7 +6,7 @@ Browser dev tools for Torpor, as a browser extension built with
 🚧 WARNING: WORK IN PROGRESS 🚧
 
 It adds a Torpor panel to the browser's dev tools, which reads the dev
-context a Torpor page exposes in dev mode (`Symbol.for("t_dev_context")`):
+context a Torpor page exposes in dev mode (`Symbol.for("torp.DevContext")`):
 
 - the UI tab lists the page's boundaries (components and control blocks) as
   a tree, with the details of each, and highlights a boundary's elements when

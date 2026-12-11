@@ -405,7 +405,7 @@ test("on the server, its head reports the component's source path", async () => 
 
 	// @torpor/vite tags server components with their source path
 	const tagged = (...args: any[]) => serverChild(...args);
-	(tagged as any)[Symbol.for("torp.source")] = "src/LazyChild.torp";
+	(tagged as any)[Symbol.for("torp.Source")] = "src/LazyChild.torp";
 	const { head } = await serverComponent({
 		Child: serverLazy(async () => tagged),
 		name: "Hi",

@@ -72,7 +72,7 @@ async function serverPage(hydrateWhen?: "idle" | "visible") {
 	const serverChild = await importComponent(childPath, childSource, "server");
 	const serverComponent = await importComponent(parentPath, source, "server");
 	const tagged = (...args: any[]) => serverChild(...args);
-	(tagged as any)[Symbol.for("torp.source")] = "src/DeferredChild.torp";
+	(tagged as any)[Symbol.for("torp.Source")] = "src/DeferredChild.torp";
 	const { body, head } = await serverComponent({
 		Child: serverLazy(async () => tagged, { hydrate: hydrateWhen }),
 	});

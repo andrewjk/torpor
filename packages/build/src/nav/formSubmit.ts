@@ -59,7 +59,7 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 			"X-Torpor-Form-Submit": "1",
 			// Ask for the page's refreshed data with the result
 			...refreshHeaders(),
-			// And the queries' (`data-queries`, set by `<Form queries>`)
+			// And the queries' (`data-t-queries`, set by `<Form queries>`)
 			...queriesHeaders(formQueries(form)),
 		},
 	};
@@ -139,9 +139,11 @@ export default async function formSubmit(e: SubmitEvent): Promise<void> {
 	}
 }
 
-/** The query urls a form asks to refresh, from its `data-queries` attribute. */
+/** The query urls a form asks to refresh, from its `data-t-queries` attribute. */
 function formQueries(form: HTMLFormElement): string[] {
-	const value = form.dataset.queries;
+	// TODO: Stop reading `data-queries` (set by @torpor/ui 1.7) once it's no
+	// longer supported
+	const value = form.dataset.tQueries ?? form.dataset.queries;
 	if (!value) return [];
 	try {
 		const keys: unknown = JSON.parse(value);

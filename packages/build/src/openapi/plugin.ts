@@ -8,7 +8,7 @@ import type { OpenApiPluginOptions, ResolvedOpenApiOptions } from "./types";
  * manifest plugin and the generated runtime code all resolve to the same
  * key even when they are loaded as separate module instances.
  */
-export const OPEN_API_STATE_KEY: symbol = Symbol.for("@torpor/build/openapi");
+export const OPEN_API_STATE_KEY: symbol = Symbol.for("torp.OpenApi");
 
 /**
  * Serves an OpenAPI 3.1 document for the site's `+server` endpoints, plus an

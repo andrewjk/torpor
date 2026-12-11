@@ -5,10 +5,10 @@ import type { DeferredEntry } from "../deferred";
  * serialization. Server code reads deferred promises from it without parsing
  * the serialized copy.
  */
-export const INTERNAL_RESPONSE_BODY: unique symbol = Symbol.for("torpor.response.body");
+export const INTERNAL_RESPONSE_BODY: unique symbol = Symbol.for("torp.ResponseBody");
 
 /** The deferred (promise-valued) properties split out of the response body. */
-export const INTERNAL_RESPONSE_DEFERRED: unique symbol = Symbol.for("torpor.response.deferred");
+export const INTERNAL_RESPONSE_DEFERRED: unique symbol = Symbol.for("torp.ResponseDeferred");
 
 export type ResponseWithBody = Response & {
 	[INTERNAL_RESPONSE_BODY]?: object;

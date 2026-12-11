@@ -31,10 +31,10 @@ function redirectResponse(location: string): Response {
  * Submits a form like the runtime does: a form without a submitter, posted
  * to its action url.
  */
-function submit(queries?: string[]): Promise<void> {
+function submit(queries?: string[], attribute = "data-t-queries"): Promise<void> {
 	const form = document.createElement("form");
 	form.setAttribute("action", "http://localhost/posts");
-	if (queries) form.dataset.queries = JSON.stringify(queries);
+	if (queries) form.setAttribute(attribute, JSON.stringify(queries));
 	const event = {
 		preventDefault: () => {},
 		target: form,
@@ -269,6 +269,24 @@ test("a submit asks for its form's queries, and keeps what comes back", async ()
 	expect(runs).toEqual({ kept: 2, other: 2 });
 	expect(seen.at(-1)).toEqual(["new"]);
 	invalidateQueries(() => true);
+});
+
+test("a form from an older @torpor/ui asks for its queries too", async () => {
+	const { QUERIES_HEADER } = await import("../src/dataRequest");
+	fetchMock.mockResolvedValue(
+		new Response(JSON.stringify({ status: 200 }), {
+			status: 200,
+			headers: { "Content-Type": "application/json" },
+		}),
+	);
+	navigateMock.mockResolvedValue({ type: "rendered" });
+
+	await submit(["/api/old"], "data-queries");
+
+	const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+	expect((options.headers as Record<string, string>)[QUERIES_HEADER]).toBe(
+		JSON.stringify(["/api/old"]),
+	);
 });
 
 test("a form without queries doesn't ask for any", async () => {

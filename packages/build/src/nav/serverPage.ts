@@ -1,4 +1,4 @@
-import { type Component, hydrate, serverHtml, unmount } from "@torpor/view";
+import { type Component, hydrateBetween, serverHtml } from "@torpor/view";
 
 /**
  * The component that shows a page rendered on the server only: its HTML from
@@ -73,37 +73,32 @@ const STYLESHEET_WAIT = 3000;
 
 /**
  * Hydrates the islands in a server page's nodes: the `lazy` components it
- * rendered, which the server wraps in `<t-island>` elements with their client
- * module and props. Each loads and hydrates on its own, when its `hydrate`
- * option says to.
+ * rendered, which the server puts between `<!--t-island:{...}-->` and
+ * `<!--/t-island-->` comments, with their client module and props. Each
+ * loads and hydrates on its own, when its `hydrate` option says to.
  *
  * @returns A function that unmounts the islands
  */
 export function mountIslands(nodes: ChildNode[], context: Record<PropertyKey, any>): () => void {
-	const islands: HTMLElement[] = [];
-	for (const node of nodes) {
-		if (!(node instanceof Element)) continue;
-		if (node.localName === "t-island") islands.push(node as HTMLElement);
-		islands.push(...Array.from(node.querySelectorAll<HTMLElement>("t-island")));
-	}
+	const islands = findIslands(nodes);
 	if (islands.length === 0) return () => {};
 
 	let stopped = false;
-	const hydrated: HTMLElement[] = [];
+	const disposes: (() => void)[] = [];
 	const cancels: (() => void)[] = [];
 	for (const island of islands) {
 		const start = () => {
 			if (stopped) return;
-			import(/* @vite-ignore */ island.dataset.module!).then(
-				(module: { default: Component }) => {
-					if (stopped || !island.isConnected) return;
-					const props = JSON.parse(island.dataset.props || "{}");
-					hydrate(island, module.default, props, undefined, context);
-					hydrated.push(island);
-				},
-				(error: unknown) =>
-					console.error(`The island ${island.dataset.module} failed to load`, error),
-			);
+			import(/* @vite-ignore */ island.module)
+				.then((module: { default: Component }) => {
+					if (stopped || !island.start.isConnected) return;
+					disposes.push(
+						hydrateBetween(island.start, island.end, module.default, island.props, context),
+					);
+				})
+				.catch((error: unknown) =>
+					console.error(`The island ${island.module} failed to load or hydrate`, error),
+				);
 		};
 		cancels.push(waitToHydrate(island, start));
 	}
@@ -111,19 +106,52 @@ export function mountIslands(nodes: ChildNode[], context: Record<PropertyKey, an
 	return () => {
 		stopped = true;
 		for (const cancel of cancels) cancel();
-		for (const island of hydrated) unmount(island);
+		for (const dispose of disposes) dispose();
 	};
 }
 
+interface Island {
+	start: Comment;
+	end: Comment;
+	module: string;
+	hydrate: string;
+	props: Record<string, any>;
+}
+
+const ISLAND_START = "t-island:";
+const ISLAND_END = "/t-island";
+
+/** Finds the islands in some nodes, by their start and end comments. */
+function findIslands(nodes: ChildNode[]): Island[] {
+	const islands: Island[] = [];
+	const check = (node: Node) => {
+		if (!(node instanceof Comment) || !node.data.startsWith(ISLAND_START)) return;
+		let end = node.nextSibling;
+		while (end !== null && !(end instanceof Comment && end.data === ISLAND_END)) {
+			end = end.nextSibling;
+		}
+		if (end === null) return;
+		const data = JSON.parse(node.data.slice(ISLAND_START.length)) as Omit<Island, "start" | "end">;
+		islands.push({ start: node, end: end as Comment, ...data });
+	};
+	for (const node of nodes) {
+		check(node);
+		if (node instanceof Element) {
+			const walker = document.createTreeWalker(node, NodeFilter.SHOW_COMMENT);
+			while (walker.nextNode() !== null) check(walker.currentNode);
+		}
+	}
+	return islands;
+}
+
 /**
- * Calls `start` when an island should hydrate (by its `data-hydrate`): now,
- * when the browser is idle, or when it's scrolled into view.
+ * Calls `start` when an island should hydrate (by its `hydrate` option): now,
+ * when the browser is idle, or when one of its elements is scrolled into view.
  *
  * @returns A function that cancels the wait
  */
-function waitToHydrate(island: HTMLElement, start: () => void): () => void {
-	const when = island.dataset.hydrate;
-	if (when === "idle") {
+function waitToHydrate(island: Island, start: () => void): () => void {
+	if (island.hydrate === "idle") {
 		if (typeof requestIdleCallback === "function") {
 			const handle = requestIdleCallback(start);
 			return () => cancelIdleCallback(handle);
@@ -131,10 +159,11 @@ function waitToHydrate(island: HTMLElement, start: () => void): () => void {
 		const handle = setTimeout(start, 1);
 		return () => clearTimeout(handle);
 	}
-	if (when === "visible" && typeof IntersectionObserver === "function") {
-		// The island element is `display: contents`, with no box of its own,
-		// so watch what's inside it
-		const targets = Array.from(island.children);
+	if (island.hydrate === "visible" && typeof IntersectionObserver === "function") {
+		const targets: Element[] = [];
+		for (let node = island.start.nextSibling; node !== island.end; node = node!.nextSibling) {
+			if (node instanceof Element) targets.push(node);
+		}
 		if (targets.length > 0) {
 			const observer = new IntersectionObserver((entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) {

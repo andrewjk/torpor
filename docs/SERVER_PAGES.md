@@ -3,7 +3,9 @@
 Status: built, as sketched here (see the site's Build → Server Pages page
 for the user docs). Differences from the sketch: layouts get only their own
 data on server pages (the page's data never leaves the server), `@await`
-values are stripped from the HTML outside islands, and `serverHtml` lives in
+values are stripped from the HTML outside islands, and islands are marked by
+`<!--t-island:{"module","hydrate","props"}-->` / `<!--/t-island-->` comments
+(hydrated with view's `hydrateBetween`), `serverHtml` lives in
 `@torpor/view` while the island and head handling lives in
 `@torpor/build/src/nav/serverPage.ts`, which is loaded on demand. Follows from Ryan Carniato's Solid 2
 talk ("the cost isn't hydration, it's shipping a client for content the

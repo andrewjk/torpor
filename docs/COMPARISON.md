@@ -95,7 +95,7 @@ Compared with Svelte 5, Solid, Vue 3 and React 19.
 - **Browser devtools.** There's a start: `dev-tools/` holds a WXT browser
   extension (version 0.0.1, marked work in progress) that adds a Torpor panel.
   It reads the dev context the page exposes in dev mode
-  (`Symbol.for("t_dev_context")`). The panel lists the boundary tree with
+  (`Symbol.for("torp.DevContext")`). The panel lists the boundary tree with
   details, highlights a boundary's elements on hover, and shows recent
   updates and events, refreshed by hand. What it's missing compared with Vue
   Devtools and Solid's devtools:

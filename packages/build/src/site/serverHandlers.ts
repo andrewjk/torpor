@@ -1062,7 +1062,7 @@ async function serverPageResponse(
 	let headData = "";
 	const headElements =
 		typeof clientEndPoint.head === "function"
-			? await clientEndPoint.head({ url: pageUrl, params, data } as PageLoadEvent)
+			? clientEndPoint.head({ url: pageUrl, params, data } as PageLoadEvent)
 			: clientEndPoint.head;
 	if (headElements) {
 		headData = headElements.map((element: HeadElement) => markupOf(element)).join("");
@@ -1104,12 +1104,12 @@ function serverPageBody(body: string): string {
 function withoutAwaitPayloads(html: string): string {
 	return html
 		.split(ISLAND_RE)
-		.map((part) => (part.startsWith("<t-island ") ? part : part.replace(AWAIT_PAYLOAD_RE, "")))
+		.map((part) => (part.startsWith("<!--t-island:") ? part : part.replace(AWAIT_PAYLOAD_RE, "")))
 		.join("");
 }
 
 /** An island, which islands don't nest in. */
-const ISLAND_RE = /(<t-island [\s\S]*?<\/t-island>)/;
+const ISLAND_RE = /(<!--t-island:[\s\S]*?<!--\/t-island-->)/;
 
 /** The values an `@await` boundary sends for hydration (see view's `runServerAwait`). */
 const AWAIT_PAYLOAD_RE = /<!--t-await:[\s\S]*?-->/g;
@@ -1121,18 +1121,22 @@ const AWAIT_PAYLOAD_RE = /<!--t-await:[\s\S]*?-->/g;
 function islandModules(ev: ServerEvent, html: string): string {
 	const preloads = requestPreloads(ev);
 	const base = requestBase(ev);
-	return html.replace(ISLAND_MODULE_RE, (tag, source: string) => {
+	return html.replace(ISLAND_MODULE_RE, (start, json: string) => {
+		const source = JSON.parse(json) as string;
 		const file = preloads ? preloads.lazy?.[source]?.[0] : `/${source}`;
-		if (file === undefined) return tag;
-		return `<t-island data-module="${escapeHtml(base + file)}"`;
+		if (file === undefined) return start;
+		const module = JSON.stringify(base + file)
+			.replaceAll("<", "\\u003C")
+			.replaceAll(">", "\\u003E");
+		return `<!--t-island:{"module":${module}`;
 	});
 }
 
 /** The start of an island's tag, with its source path (from the server's `lazy`). */
-const ISLAND_MODULE_RE = /<t-island data-module="([^"]*)"/g;
+const ISLAND_MODULE_RE = /<!--t-island:\{"module":("(?:[^"\\]|\\.)*")/g;
 
 /** Set in a server page's root context, which makes its `lazy` components islands */
-const ISLANDS = Symbol.for("torp.islands");
+const ISLANDS = Symbol.for("torp.Islands");
 
 type LoadDeferredEntry = {
 	id: string;

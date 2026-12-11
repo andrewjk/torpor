@@ -90,9 +90,8 @@ export default function Post($props: { data: { post: Post } }) {
 				not the context of the page's components.
 			</li>
 			<li>
-				An island is wrapped in a <code>&lt;t-island&gt;</code> element with
-				<code>display: contents</code>, which a CSS child selector (<code>ul &gt; li</code>)
-				would need to allow for.
+				An island is marked by comments, so it adds no elements: it can render table rows or
+				list items, and CSS selectors like <code>ul &gt; li</code> are unaffected.
 			</li>
 			<li>Lazy components inside an island are part of it, not islands of their own.</li>
 		</ul>

@@ -536,7 +536,7 @@ function sourceCode(code: string, file: string, root: string): string {
 	const name = /^export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/m.exec(code)?.[1];
 	if (name === undefined) return "";
 	const source = path.relative(root, file).split(path.sep).join("/");
-	return `\n${name}[Symbol.for("torp.source")] = ${JSON.stringify(source)};\n`;
+	return `\n${name}[Symbol.for("torp.Source")] = ${JSON.stringify(source)};\n`;
 }
 
 /**

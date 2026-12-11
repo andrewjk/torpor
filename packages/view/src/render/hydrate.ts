@@ -36,6 +36,49 @@ export default function hydrate(
 	slots?: Record<string, SlotRender>,
 	rootContext?: Record<PropertyKey, any>,
 ): void {
+	const root = hydrateNodes(parent, parent.firstChild, null, component, props, slots, rootContext);
+	registerRegionTree(parent, root);
+}
+
+/**
+ * Hydrates a component into the nodes between two of an existing DOM tree's
+ * nodes (an island in a page that isn't hydrated, say), as a tree of its own
+ *
+ * @param start The node before the component's nodes
+ * @param end The node after the component's nodes, which nodes it adds later
+ *   go before
+ * @param component The component to hydrate
+ * @param props An object containing component props
+ * @param rootContext The root `$context`, which the component and all of its
+ *   descendants inherit
+ * @returns A function that disposes the component (running its effect
+ *   cleanups), leaving its nodes in place
+ */
+export function hydrateBetween(
+	start: Node,
+	end: Node,
+	component: Component,
+	props?: Record<string, any>,
+	rootContext?: Record<PropertyKey, any>,
+): () => void {
+	const parent = start.parentNode;
+	if (parent === null || end.parentNode !== parent) {
+		throw new Error("The nodes to hydrate between must have the same parent");
+	}
+	const first = start.nextSibling === end ? null : start.nextSibling;
+	const root = hydrateNodes(parent, first, end, component, props, undefined, rootContext);
+	return () => clearRegion(root);
+}
+
+function hydrateNodes(
+	parent: ParentNode,
+	first: ChildNode | null,
+	anchor: Node | null,
+	component: Component,
+	props?: Record<string, any>,
+	slots?: Record<string, SlotRender>,
+	rootContext?: Record<PropertyKey, any>,
+): Region {
 	if (isServerComponent(component)) {
 		throw new Error(
 			"The component was compiled for SSR (it renders to an HTML string) and cannot be hydrated in the browser. Import the client build instead, e.g. with the '?client' import query",
@@ -56,9 +99,7 @@ export default function hydrate(
 
 	const pending = notePendingWork();
 
-	// When mounting, the parent must have no child elements, so  we can just set
-	// the hydration node to the first child node
-	context.hydrationNode = parent.firstChild;
+	context.hydrationNode = first;
 
 	// Create and push the root region
 	const root = newRegion(devContext.enabled ? "Root" : undefined);
@@ -70,7 +111,7 @@ export default function hydrate(
 	// the render context pointing at a half-hydrated tree (a later mount
 	// would think it was hydrating), or its queued mount work behind
 	try {
-		component(props ?? {}, rootContext, slots, parent, null);
+		component(props ?? {}, rootContext, slots, parent, anchor);
 	} catch (error) {
 		discardPendingWork(pending);
 		try {
@@ -90,16 +131,13 @@ export default function hydrate(
 	// Now that we've hydrated, we can run $onmount effects
 	flushMountEffects();
 
-	if (saved === null) {
-		registerRegionTree(parent, root);
-		return;
+	if (saved !== null) {
+		// Pop back to the host's render context; the embed keeps living in its
+		// own tree, to be torn down by `unmount(parent)`.
+		context.hydrationNode = saved.hydrationNode;
+		context.rootRegion = saved.rootRegion;
+		context.previousRegion = saved.previousRegion;
+		context.activeRegion = saved.activeRegion;
 	}
-
-	// Pop back to the host's render context; the embed keeps living in its
-	// own tree, to be torn down by `unmount(parent)`.
-	context.hydrationNode = saved.hydrationNode;
-	context.rootRegion = saved.rootRegion;
-	context.previousRegion = saved.previousRegion;
-	context.activeRegion = saved.activeRegion;
-	registerRegionTree(parent, root);
+	return root;
 }

@@ -71,8 +71,8 @@ const routes: ManifestRoute[] = [
 ];
 
 const postHtml =
-	`<h1>Post</h1><t-island data-module="${islandModule}" data-hydrate="load" ` +
-	`data-props='{"start":5}' style="display:contents"><button>5</button></t-island>`;
+	`<h1>Post</h1><!--t-island:${JSON.stringify({ module: islandModule, hydrate: "load", props: { start: 5 } })}-->` +
+	`<button>5</button><!--/t-island-->`;
 
 let requests: string[] = [];
 

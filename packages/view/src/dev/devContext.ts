@@ -1,7 +1,7 @@
 import type DevContext from "./types/DevContext";
 
 // TODO: rename this the next time we release the dev tools
-const DEV_CONTEXT_SYMBOL: unique symbol = Symbol.for("t_dev_context");
+const DEV_CONTEXT_SYMBOL: unique symbol = Symbol.for("torp.DevContext");
 
 const noop = () => {};
 

@@ -243,8 +243,8 @@ test("Form names its queries for the submit", async () => {
 	mount(container, FormComponent, props);
 
 	const form = container.querySelector("form")!;
-	expect(form.dataset.queries).toBe(JSON.stringify(["/api/posts", "/api/posts/5?full=true"]));
+	expect(form.dataset.tQueries).toBe(JSON.stringify(["/api/posts", "/api/posts/5?full=true"]));
 
 	props.queries = [];
-	expect(form).not.toHaveAttribute("data-queries");
+	expect(form).not.toHaveAttribute("data-t-queries");
 });

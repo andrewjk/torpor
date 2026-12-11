@@ -115,8 +115,8 @@ test("empty server html", async () => {
 	unmount(container);
 });
 
-const ISLANDS = Symbol.for("torp.islands");
-const SOURCE = Symbol.for("torp.source");
+const ISLANDS = Symbol.for("torp.Islands");
+const SOURCE = Symbol.for("torp.Source");
 
 function sourced(
 	source: string,
@@ -141,11 +141,11 @@ test("in a server page, a lazy component is an island", async () => {
 		{ hydrate: "visible" },
 	);
 
-	const island = await Counter({ start: 5, label: `"quoted" & <tagged>` }, { [ISLANDS]: true });
+	const island = await Counter({ start: 5, label: `"quoted" & <tagged> -->` }, { [ISLANDS]: true });
 	expect(island.body).toBe(
-		`<t-island data-module="src/Counter.torp" data-hydrate="visible" ` +
-			`data-props="{&quot;start&quot;:5,&quot;label&quot;:&quot;\\&quot;quoted\\&quot; &amp; &lt;tagged>&quot;}" style="display:contents">` +
-			`<b>5</b><![><!^0><![><i>inner</i><!]><!><!]><!></t-island>`,
+		`<!--t-island:{"module":"src/Counter.torp","hydrate":"visible",` +
+			`"props":{"start":5,"label":"\\"quoted\\" & \\u003Ctagged\\u003E --\\u003E"}}-->` +
+			`<b>5</b><![><!^0><![><i>inner</i><!]><!><!]><!><!--/t-island-->`,
 	);
 	// Not preloaded, as it hydrates later
 	expect(island.head).toBe("<style id='c'></style>");
@@ -168,4 +168,67 @@ test("an island can't be given functions or slot content", async () => {
 	await expect(
 		Island({}, { [ISLANDS]: true }, { _: async () => "content" } as any),
 	).rejects.toThrow("can't be given slot content");
+});
+
+const counterSource = `
+export default function Counter($props: any) {
+	let $state = $watch({ count: $props.start });
+	@render {
+		<button onclick={() => $state.count++}>{$state.count}</button>
+		@if ($state.count > $props.start) {
+			<span>more</span>
+		}
+	}
+}
+`;
+
+test("components can be hydrated between nodes, sharing a parent", async () => {
+	const { hydrateBetween } = await import("../../src/render/hydrate");
+	const Server = await importComponent(
+		path.join(import.meta.dirname, "counter.test.ts"),
+		counterSource,
+		"server",
+	);
+	const Counter = await importComponent(
+		path.join(import.meta.dirname, "counter.test.ts"),
+		counterSource,
+		"client",
+	);
+	const a = (await Server({ start: 1 })).body;
+	const b = (await Server({ start: 5 })).body;
+	const container = document.createElement("div");
+	container.innerHTML = `<p>page</p><!--a-->${a}<!--/a--><p>between</p><!--b-->${b}<!--/b-->`;
+	document.body.appendChild(container);
+	const comments = Array.from(container.childNodes).filter((node) => node.nodeType === 8);
+	const [startA, endA, startB, endB] = comments.filter((node) =>
+		/^\/?[ab]$/.test((node as Comment).data),
+	);
+	const buttons = container.querySelectorAll("button");
+
+	const disposeA = hydrateBetween(startA, endA, Counter, { start: 1 });
+	const disposeB = hydrateBetween(startB, endB, Counter, { start: 5 });
+	// The same nodes
+	expect(container.querySelectorAll("button")[0]).toBe(buttons[0]);
+
+	// Nodes added later go before the end node
+	buttons[0].click();
+	expect(buttons[0].textContent).toBe("2");
+	const spans = () => Array.from(container.querySelectorAll("span"));
+	expect(spans()).toHaveLength(1);
+	const before = (a: Node, b: Node) =>
+		!!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+	expect(before(startA, spans()[0]) && before(spans()[0], endA)).toBe(true);
+	buttons[1].click();
+	expect(buttons[1].textContent).toBe("6");
+	expect(spans()).toHaveLength(2);
+	expect(before(startB, spans()[1]) && before(spans()[1], endB)).toBe(true);
+
+	// Disposing one leaves the other working, and the nodes in place
+	disposeA();
+	buttons[0].click();
+	expect(buttons[0].textContent).toBe("2");
+	buttons[1].click();
+	expect(buttons[1].textContent).toBe("7");
+	disposeB();
+	container.remove();
 });
