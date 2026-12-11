@@ -379,3 +379,15 @@ runtime fields don't reach, or split runtime settings into their own file.
 - On Cloudflare the preview wrangler.toml gets cron triggers and queues, but
   a deploy's own wrangler config has to declare them too, with producer
   bindings named as the queue driver expects (`QUEUE_<NAME>` by default).
+
+## Worker modules: features left out of the first version
+
+- Async generator exports (streaming results from a worker) are rejected; they
+  could map to an async iterator on the page.
+- No way to transfer (rather than copy) large buffers, e.g. a `transfer()`
+  wrapper around an argument or result.
+- One worker per module; no pooling for running calls in parallel.
+- Dev: editing a worker module reloads the page's module, but the old worker
+  isn't terminated until the page reloads.
+- A worker module imported from inside another worker module isn't turned into
+  a nested worker (it runs in the importing worker).

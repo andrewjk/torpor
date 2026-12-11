@@ -25,6 +25,7 @@ export const DOC_LINKS: ReadonlyArray<SidebarLink> = [
 	{ label: "Context", href: "/docs/context" },
 	{ label: "Async", href: "/docs/async" },
 	{ label: "Streams", href: "/docs/streams" },
+	{ label: "Workers", href: "/docs/workers" },
 	{ label: "Transitions", href: "/docs/transitions" },
 	{ label: "Errors", href: "/docs/errors" },
 	{ label: "Styles", href: "/docs/styles" },

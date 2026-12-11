@@ -988,6 +988,50 @@ so its content appears once the page has hydrated.
 
 ---
 
+## Worker modules (`.worker.ts`)
+
+A file named `*.worker.ts` (or `.js`/`.mts`/`.mjs`) whose exports are async
+functions runs in a Web Worker when the page imports it (`@torpor/vite` does
+this; no setup):
+
+```ts
+// stats.worker.ts
+export async function summarize(rows: number[]): Promise<number> {
+	return rows.reduce((a, b) => a + b, 0);
+}
+```
+
+```torp
+import { summarize } from "./stats.worker";
+
+let $state = $watch({
+	rows: [1, 2, 3],
+	get total() {
+		return $async(() => summarize(this.rows));
+	},
+});
+```
+
+- Exports must be `export async function` (or `export const x = async …`):
+  sync functions, generators, classes, default exports, `export { … }` lists
+  and re-exports are build errors. Type exports are fine.
+- Each worker module gets one worker, started on its first call; module
+  variables persist between calls. Calls are copied with structured clone.
+  `$watch`'d state can be passed directly: it's read through its proxies
+  (so a call in an `$async` getter re-runs when the sent data changes) and
+  sent as plain data, without getters.
+- An `AbortSignal` argument, or the `signal` of an options-object argument,
+  cancels a call: the promise rejects at once, and the worker gets its own
+  signal that's aborted too (seen only when the worker's code awaits).
+- Errors thrown in the worker reject the call (built-in error types keep
+  their type; custom classes arrive as `Error`).
+- On the server the module runs in-process. Use `$async(..., { source:
+  "server" })` and return the `server` argument when it's defined, to send
+  a server-computed result with the page without re-running the worker.
+- With no `Worker` (tests, jsdom), calls run in-process with the same copying.
+- A `.worker.ts` the app starts itself (`new Worker(new URL(...))`) and never
+  imports is left alone.
+
 ## Mounting & layout
 
 ### `mount(parent, Component, props?, slots?, rootContext?)`

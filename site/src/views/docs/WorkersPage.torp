@@ -1,0 +1,157 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function WorkersPage() {
+
+	@head {
+		<title>Workers | Torpor</title>
+	}
+
+	@render {
+		<h1>Workers</h1>
+		<p>
+			Slow work like parsing large files, searching or aggregating lots of data, or
+			processing images can make a page stop responding to input while it runs. A worker
+			module runs that work in a Web Worker, off the page's main thread.
+		</p>
+		<p>
+			A worker module is a file whose name ends in <code>.worker.ts</code> (or
+			<code>.worker.js</code>), and whose exports are async functions:
+		</p>
+		<CodePreview
+			code={`
+// stats.worker.ts
+export async function summarize(rows: number[]): Promise<number> {
+	let total = 0;
+	for (const row of rows) {
+		total += row;
+	}
+	return total;
+}
+`}
+		/>
+		<p>
+			Import it like any other module. Each call runs in the module's worker, which starts on
+			the first call, and returns a promise of the result:
+		</p>
+		<CodePreview
+			code={`
+import { summarize } from "./stats.worker";
+
+export default function Total($props: { rows: number[] }) {
+	let $state = $watch({
+		get total() {
+			return $async(() => summarize($props.rows));
+		},
+	});
+
+	@render {
+		@await {
+			<p>Total: {$state.total}</p>
+		} with {
+			<p>Adding up…</p>
+		}
+	}
+}
+`}
+		/>
+		<p>
+			Exports must be async because calls from the page always return promises, so their types
+			are already what the page gets. Other modules can be imported into a worker module as
+			usual.
+		</p>
+
+		<h2>Arguments and results</h2>
+		<p>
+			Arguments and results are copied between the page and the worker with
+			<a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm">structured clone</a>,
+			so they can be plain objects, arrays, dates, maps, sets, typed arrays and so on, but not
+			functions or DOM elements.
+		</p>
+		<p>
+			<code>$watch</code>'d state can be passed as it is, and its data is sent. As with any
+			function that reads state, a call made in a getter or effect runs again when the data it
+			sent changes, so in the example above, adding a row adds it up again. A watched object's
+			getters are computed state, and aren't sent.
+		</p>
+		<p>
+			An error thrown in the worker rejects the call. Built-in errors like
+			<code>TypeError</code> keep their type and message; others arrive as an
+			<code>Error</code> with the same message. Copying a large result back to the page takes
+			time on the page's thread too, so filter or summarize in the worker and return only what
+			the page shows.
+		</p>
+
+		<h2>Cancelling calls</h2>
+		<p>
+			Pass an <code>AbortSignal</code>, as an argument or as the <code>signal</code> of an
+			options argument, to cancel a call. The call rejects straight away, and the worker's
+			code gets its own signal, which is aborted along with the page's:
+		</p>
+		<CodePreview
+			code={`
+// search.worker.ts
+export async function search(
+	rows: string[],
+	query: string,
+	options?: { signal?: AbortSignal },
+): Promise<string[]> {
+	const found = [];
+	for (let i = 0; i < rows.length; i++) {
+		if (i % 1000 === 0) {
+			// Let the abort message arrive, then stop if it has
+			await new Promise((resolve) => setTimeout(resolve));
+			if (options?.signal?.aborted) return [];
+		}
+		if (rows[i].includes(query)) found.push(rows[i]);
+	}
+	return found;
+}
+`}
+		/>
+		<p>
+			A worker handles one message at a time, so a loop that never waits doesn't see the abort
+			until it finishes. Wait now and then, as above, to stop early.
+		</p>
+
+		<h2>Server rendering</h2>
+		<p>
+			On the server, a worker module is imported as it is, and its functions run in the same
+			process. To compute a value on the server and send it with the page, use
+			<code>$async</code> with <code>source: "server"</code>, and return the server's value when
+			hydrating instead of calling the worker again:
+		</p>
+		<CodePreview
+			code={`
+get total() {
+	return $async(async (server?: number) => server ?? summarize($props.rows), {
+		source: "server",
+	});
+}
+`}
+		/>
+		<p>See <a href="/docs/async">Async</a>.</p>
+
+		<h2>How it works</h2>
+		<ul>
+			<li>
+				Each worker module has its own worker, started by the page's first call to it. Calls to
+				the same module share its worker, so a module's variables keep their values between
+				calls.
+			</li>
+			<li>
+				Where there are no workers, such as in tests, the module is imported and run on the
+				page's thread, with its arguments and results copied in the same way.
+			</li>
+			<li>
+				The <code>&commat;torpor/vite</code> plugin builds each worker module into its own file. A
+				<code>.worker.ts</code> file that your app starts itself, with
+				<code>new Worker(new URL("./my.worker.ts", import.meta.url))</code>, and doesn't import,
+				is left alone.
+			</li>
+			<li>
+				If your site has a Content Security Policy, it must allow workers from your own origin:
+				<code>worker-src 'self'</code>.
+			</li>
+		</ul>
+	}
+}

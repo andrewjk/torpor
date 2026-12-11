@@ -55,6 +55,17 @@ Components inside the edited one are created afresh, so their state is reset.
 Editing a layout, or a file that exports anything besides its components,
 reloads the page.
 
+## Worker modules
+
+A file whose name ends in `.worker.ts` (or `.js`, `.mts`, `.mjs`) and that
+exports async functions is a worker module: when the page imports it, each
+call runs in a Web Worker and returns a promise of the result. The plugin
+builds each worker module's worker, adding itself to `worker.plugins` (after
+any plugins you've set there). On the server, the module is imported as it
+is. A `.worker.ts` file that the app starts itself with
+`new Worker(new URL(...))`, and doesn't import, is left alone. See the
+[Workers docs](https://torpor.dev/docs/workers).
+
 ## Testing
 
 The `test: true` option compiles `.torp` components for the server by default, so tests can call them as functions and assert on the rendered `{ body, head }` (and `runTest` can render a whole site). Import a component with a `?client` query to compile (and mount) it client-side in the same project.

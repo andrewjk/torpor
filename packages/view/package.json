@@ -24,6 +24,11 @@
 			"types": "./dist/dev.d.mts",
 			"default": "./dist/dev.mjs"
 		},
+		"./worker": {
+			"torpor:source": "./src/worker.ts",
+			"types": "./dist/worker.d.mts",
+			"default": "./dist/worker.mjs"
+		},
 		"./runtime": "./dist/runtime.iife.js",
 		"./package.json": "./package.json"
 	},

@@ -5,7 +5,7 @@ export default defineConfig({
 	pack: [
 		{
 			...packOptions,
-			entry: ["src/index.ts", "src/compile.ts", "src/ssr.ts", "src/dev.ts"],
+			entry: ["src/index.ts", "src/compile.ts", "src/ssr.ts", "src/dev.ts", "src/worker.ts"],
 		},
 		{
 			// A single-file, browser-ready build of the runtime, for REPLs and

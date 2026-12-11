@@ -4,6 +4,14 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { type Plugin, transformWithOxc } from "vite";
 import type Options from "./types";
+import {
+	WORKER_HOST_QUERY,
+	WORKER_RAW_QUERY,
+	isWorkerModule,
+	workerClientCode,
+	workerExportNames,
+	workerHostCode,
+} from "./workerModules";
 
 /**
  * The scoped-style registry: `<hash>.css` -> CSS text. Populated as a side
@@ -32,6 +40,27 @@ const warnedTransforms = new Set<string>();
  * config hooks.
  */
 export default function torpor(options?: Options): Plugin {
+	return torporPlugin(options, false, new Set());
+}
+
+/**
+ * Creates the plugin, for the page's build or a worker module's worker.
+ *
+ * @param options The plugin's options
+ * @param workerSide Whether this is the plugin for a worker module's worker,
+ * whose entry imports the module itself
+ * @param workerModules The worker modules the page imports (shared between the
+ * page's plugin and its workers' plugins): in a build, Vite gives a worker's
+ * entry without the query that it was started with, so a worker module is only
+ * made a worker's entry when the page imported it, and a `.worker.ts` file that
+ * the app starts itself (`new Worker(new URL("./my.worker.ts", ...))`) is left
+ * alone
+ */
+function torporPlugin(
+	options: Options | undefined,
+	workerSide: boolean,
+	workerModules: Set<string>,
+): Plugin {
 	// Whether Vite's dev server is running with HMR (set in configResolved)
 	let viteHmr = false;
 	// The project root, which server components' source paths are relative
@@ -46,6 +75,16 @@ export default function torpor(options?: Options): Plugin {
 			viteHmr = config.command === "serve" && config.mode !== "test" && config.server.hmr !== false;
 		},
 		config(config) {
+			// Worker modules' workers are built separately, with the plugins in
+			// `worker.plugins`, so add the plugin there too
+			if (!workerSide) {
+				const worker = (config.worker ??= {});
+				const userPlugins = worker.plugins;
+				worker.plugins = () => [
+					...(userPlugins?.() ?? []),
+					torporPlugin(options, true, workerModules),
+				];
+			}
 			// `resolveId` below rewrites the client `@torpor/view` entry to the
 			// server runtime for shared `.ts`/`.js` helpers shipped by torpor
 			// packages (e.g. @torpor/ui's createItemGroup). That rewrite only
@@ -109,6 +148,15 @@ export default function torpor(options?: Options): Plugin {
 			return undefined;
 		},
 		transform(code: string, id: string, viteOptions?: { ssr?: boolean; dev?: boolean }) {
+			if (isWorkerModule(cleanId(id))) {
+				return transformWorkerModule(
+					code,
+					id,
+					viteOptions?.ssr === true,
+					workerSide,
+					workerModules,
+				);
+			}
 			if (!shouldTransform(id)) {
 				return undefined;
 			}
@@ -197,6 +245,38 @@ export default function Error() {
 			}
 		},
 	};
+}
+
+/**
+ * Transforms a worker module (a `.worker.ts` file): the page imports a module
+ * that sends calls to its worker, and the worker's entry runs them. On the
+ * server, and when it's imported as itself, it's left as is.
+ */
+function transformWorkerModule(
+	code: string,
+	id: string,
+	ssr: boolean,
+	workerSide: boolean,
+	workerModules: Set<string>,
+): { code: string; map: null } | undefined {
+	const file = cleanId(id);
+	const query = getQuery(id);
+	if (query?.has(WORKER_RAW_QUERY)) {
+		return undefined;
+	}
+	// The worker's entry: started with a query in dev, and without one in a
+	// build (where the plugin for the worker's bundle sees it)
+	if (query?.has(WORKER_HOST_QUERY) || (workerSide && !query && workerModules.has(file))) {
+		return { code: workerHostCode(file), map: null };
+	}
+	// Run in-process on the server, and leave other uses (`?raw`, or a worker
+	// the app starts itself) alone
+	if (ssr || workerSide || query) {
+		return undefined;
+	}
+	const names = workerExportNames(code, file);
+	workerModules.add(file);
+	return { code: workerClientCode(file, names), map: null };
 }
 
 /**
