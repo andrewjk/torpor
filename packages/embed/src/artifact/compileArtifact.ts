@@ -93,6 +93,7 @@ export default function compileArtifact(
 	const component = template.components.find((candidate) => candidate.default && candidate.name);
 	if (!component?.name) {
 		const error: CompileError = {
+			code: "embed_invalid",
 			message: "The embed must have a default export component",
 			startIndex: 0,
 			startLine: 0,
@@ -139,6 +140,7 @@ export default function compileArtifact(
 			const first = outside[0];
 			throw new EmbedCompileError([
 				{
+					code: "embed_invalid",
 					message: `Import "${first.source}" is not in the compile scope. Add it: compileArtifact(..., { scope: ["${first.source}"] }) -- and provide it at mount time via the scope option.`,
 					startIndex: 0,
 					startLine: 0,

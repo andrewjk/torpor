@@ -56,6 +56,7 @@ export function checkBridgeSurface(
 	const errors: CompileError[] = [];
 	const fail = (message: string): void => {
 		errors.push({
+			code: "embed_invalid",
 			message,
 			startIndex: 0,
 			startLine: 0,

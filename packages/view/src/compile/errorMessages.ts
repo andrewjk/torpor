@@ -76,6 +76,10 @@ const errorMessages = {
 		`Unexpected attributes on <fill>. Slot props are read as $slot.<name> inside the fill; only "name" is allowed here.`,
 	slot_fallback_autocloses: (tagName: string, ancestor: string, explanation: string): string =>
 		`Slot fallback starts with <${tagName}>, which auto-closes the enclosing <${ancestor}>: ${explanation}`,
+
+	// Embeds (@torpor/embed)
+	/** The detail comes from the embed's checks of its source, manifest or scope */
+	embed_invalid: (detail: string): string => detail,
 };
 
 export default errorMessages;

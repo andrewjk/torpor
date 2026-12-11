@@ -240,5 +240,12 @@ export default function CompilerErrorsPage() {
 			example), so the page would be built differently from the template. Wrap the slot in an
 			element that can contain it.
 		</p>
+
+		<h3 id="embed_invalid"><code>embed_invalid</code></h3>
+		<p>
+			An embed compiled with <code>&#64;torpor/embed</code> breaks one of its rules: its source is
+			too large, it has no default export component, it imports a module outside its scope, or
+			its manifest or bridge is invalid. The error says which.
+		</p>
 	}
 }

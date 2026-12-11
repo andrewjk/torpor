@@ -171,6 +171,7 @@ export function manifestRequirements(
 
 	const report = (message: string) => {
 		errors.push({
+			code: "embed_invalid",
 			message,
 			startIndex: 0,
 			startLine: 0,

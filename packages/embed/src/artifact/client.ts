@@ -303,6 +303,7 @@ export function checkMaxSourceBytes(source: string, maxSourceBytes?: number): vo
 	if (bytes > maxSourceBytes) {
 		throw new EmbedCompileError([
 			{
+				code: "embed_invalid",
 				message: `Embed source is ${bytes} bytes, over the ${maxSourceBytes} byte limit`,
 				startIndex: 0,
 				startLine: 0,
