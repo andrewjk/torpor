@@ -70,15 +70,7 @@ export default function buildForNode(node: ControlNode, status: BuildStatus, b: 
 	// is correct in general.
 	const reassignedForVars = forVarsReassignedIn(node.children, forVarNames);
 	for (const name of reassignedForVars) {
-		addBuildError(
-			status,
-			"loop_variable_assignment",
-			`Cannot assign to loop variable "${name}": a @for loop variable is read-only. ` +
-				`Assign to a property of the item (\`${name}.foo = …\`) instead, or mutate ` +
-				`the source collection directly.`,
-			node.span.start,
-			node.span.end,
-		);
+		addBuildError(status, "loop_variable_assignment", [name], node.span.start, node.span.end);
 	}
 
 	// Single-loop-var specialization of the no-proxy path: when the body

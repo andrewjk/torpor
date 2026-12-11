@@ -66,13 +66,7 @@ function classifyNode(
 			node.type = "component";
 			slottifyChildNodes(node);
 		} else {
-			addError(
-				status,
-				"unknown_component",
-				`Unknown component or element: ${tagName}. Import it or define it in this file.`,
-				node.span.start,
-				node.span.end,
-			);
+			addError(status, "unknown_component", [tagName], node.span.start, node.span.end);
 			return;
 		}
 	}
@@ -96,7 +90,7 @@ function checkElementBindings(node: ElementNode, status: ParseStatus): void {
 			addError(
 				status,
 				"unknown_binding",
-				`Unknown binding on <${node.tagName}>: ${attribute.name}. Elements support ${elementBindings.join(", ")}`,
+				[node.tagName, attribute.name, elementBindings],
 				attribute.span.start,
 				attribute.span.end,
 			);

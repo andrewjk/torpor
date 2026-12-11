@@ -5,4 +5,4 @@
 "@torpor/vite": patch
 ---
 
-Feat: add codes and docs to compiler errors
+Feat: add codes, messages and docs to compiler errors

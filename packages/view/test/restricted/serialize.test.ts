@@ -224,7 +224,7 @@ test("rejects unsupported constructs with positioned errors", () => {
 		@html ($props.x)
 	}
 }`,
-			/"@html group" isn't supported in restricted mode yet/,
+			/"@html group" can't be used in restricted mode/,
 		],
 		[
 			`export default function B() {
@@ -264,7 +264,7 @@ test("rejects unsupported constructs with positioned errors", () => {
 		<p {...$props.attrs}>x</p>
 	}
 }`,
-			/Spread attributes aren't supported/,
+			/Spread attributes can't be used in restricted mode/,
 		],
 		[
 			`export default function G() {
@@ -284,7 +284,7 @@ test("rejects unsupported constructs with positioned errors", () => {
 		}
 	}
 }`,
-			/Only `@for \(item of list\)`/,
+			/`@for` loops with destructuring.*use `@for \(item of list\)`/,
 		],
 		[
 			`export default function I() {
@@ -314,7 +314,7 @@ export default function A() {
 	@render { <p>x</p> }
 }
 `);
-	expect(errorsOf(head).join("\n")).toContain("@head content isn't supported");
+	expect(errorsOf(head).join("\n")).toContain("@head content can't be used in restricted mode");
 
 	const error = compile(`
 export default function B() {
@@ -322,7 +322,7 @@ export default function B() {
 	@error (err) { <p>{err}</p> }
 }
 `);
-	expect(errorsOf(error).join("\n")).toContain("@error blocks aren't supported");
+	expect(errorsOf(error).join("\n")).toContain("@error blocks can't be used in restricted mode");
 });
 
 test("styles are built like the JS build", () => {

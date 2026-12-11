@@ -10,19 +10,21 @@ import {
 import type CompileError from "./compile/types/CompileError";
 import type CompileErrorCode from "./compile/types/CompileErrorCode";
 import compileErrorUrl from "./compile/utils/compileErrorUrl";
+import errorMessages from "./compile/errorMessages";
 import type ParseOptions from "./compile/types/ParseOptions";
 import type Component from "./types/Component";
 import type Template from "./types/Template";
 
 // Parsing and building
 export { parse, build, buildType, buildRestricted, bindDataTemplate };
-// Stable error codes, and the docs entry for each
-export { compileErrorUrl };
+// Stable error codes: the message for each, and its docs entry
+export { errorMessages, compileErrorUrl };
 // Restricted expression parsing, for hosts that carry manifest strings as
 // expression source (e.g. derive requirements in app manifests)
 export { parseExpressionPrefix, RestrictedSyntaxError };
 
 export type { Component, Template, CompileError, CompileErrorCode, ParseOptions };
+export type { CompileErrorArgs } from "./compile/types/CompileErrorCode";
 export type { RestrictedBuildOptions } from "./compile/build/restricted/buildRestricted";
 export type {
 	RestrictedAttribute,

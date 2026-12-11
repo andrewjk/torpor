@@ -53,13 +53,7 @@ export default function parseCode(source: string, options?: ParseOptions): Parse
 			if (status.level === 0 && fromComponent) {
 				parseComponentEnd(status);
 			} else if (status.level < 0) {
-				addError(
-					status,
-					"unexpected_closing_brace",
-					`Unexpected closing brace`,
-					status.i,
-					status.i + 1,
-				);
+				addError(status, "unexpected_closing_brace", [], status.i, status.i + 1);
 				status.level = 0;
 			}
 		} else if (accept("function", status)) {
@@ -124,13 +118,7 @@ export default function parseCode(source: string, options?: ParseOptions): Parse
 
 	if (status.level > 0) {
 		const count = status.level;
-		addError(
-			status,
-			"unbalanced_braces",
-			`Unbalanced braces: missing ${count} closing brace${count === 1 ? "" : "s"}`,
-			source.length,
-			source.length,
-		);
+		addError(status, "unbalanced_braces", [count], source.length, source.length);
 	}
 
 	status.script.push({
@@ -170,13 +158,7 @@ function parseComponentStart(status: ParseStatus) {
 	let name = consumeAlphaNumeric(status);
 
 	if (def && status.components.some((c) => c.default)) {
-		addError(
-			status,
-			"multiple_default_exports",
-			`Multiple default exports`,
-			componentStart,
-			componentStart + name.length,
-		);
+		addError(status, "multiple_default_exports", [], componentStart, componentStart + name.length);
 	}
 
 	const current: TemplateComponent = {
@@ -334,13 +316,7 @@ function parseComponentRender(status: ParseStatus) {
 	if (!current) return;
 
 	if (current.markup) {
-		addError(
-			status,
-			"duplicate_section",
-			`Multiple @render sections`,
-			status.i,
-			status.i + "@render".length,
-		);
+		addError(status, "duplicate_section", ["@render"], status.i, status.i + "@render".length);
 	}
 
 	status.script.push({
@@ -367,23 +343,11 @@ function parseComponentError(status: ParseStatus) {
 	if (!current) return;
 
 	if (current.error) {
-		addError(
-			status,
-			"duplicate_section",
-			`Multiple @error sections`,
-			status.i,
-			status.i + "@error".length,
-		);
+		addError(status, "duplicate_section", ["@error"], status.i, status.i + "@error".length);
 	}
 
 	if (!current.markup) {
-		addError(
-			status,
-			"error_before_render",
-			`@error must come after @render`,
-			status.i,
-			status.i + "@error".length,
-		);
+		addError(status, "error_before_render", [], status.i, status.i + "@error".length);
 	}
 
 	status.script.push({
@@ -424,13 +388,7 @@ function parseComponentHead(status: ParseStatus) {
 	if (!current) return;
 
 	if (current.head) {
-		addError(
-			status,
-			"duplicate_section",
-			`Multiple @head sections`,
-			status.i,
-			status.i + "@head".length,
-		);
+		addError(status, "duplicate_section", ["@head"], status.i, status.i + "@head".length);
 	}
 
 	status.script.push({
@@ -467,13 +425,7 @@ function parseComponentStyle(status: ParseStatus) {
 	if (!current) return;
 
 	if (current.style) {
-		addError(
-			status,
-			"duplicate_section",
-			`Multiple @style sections`,
-			status.i,
-			status.i + "@style".length,
-		);
+		addError(status, "duplicate_section", ["@style"], status.i, status.i + "@style".length);
 	}
 
 	status.script.push({

@@ -90,9 +90,8 @@ export default function parseControl(
 			addError(
 				status,
 				"unexpected_control_token",
-				`Unexpected token in control block: ${char}`,
-				status.i,
-				// TODO: Should probably go until a boundary
+				[char],
+				status.i, // TODO: Should probably go until a boundary
 				status.i + 1,
 			);
 			// Skip the rest of the block, so that the elements around it still
@@ -170,13 +169,7 @@ function parseControlOpen(status: ParseStatus): ControlNode | null {
 		// the async boundary (formerly `@loading`): statement-less, with an
 		// optional `with { … }` branch for the pending state.
 		if (operation === "@await" && /^await\s*\(/.test(statement)) {
-			addError(
-				status,
-				"removed_await_syntax",
-				"old `@await (expr) { … } then (…) { … }` syntax is removed — use `@await { … } with { … }` with `$async` getters",
-				start,
-				status.i,
-			);
+			addError(status, "removed_await_syntax", [], start, status.i);
 		}
 	} else {
 		// An unescaped literal `@` in element text (e.g. `<code>@for</code>`)
@@ -186,20 +179,14 @@ function parseControlOpen(status: ParseStatus): ControlNode | null {
 		// "operation" is a `@word` glued straight onto a tag, point at the
 		// escaping instead.
 		if (/^@[a-zA-Z]+</.test(operation)) {
-			addError(
-				status,
-				"unknown_operation",
-				`Unknown operation: ${operation}. A literal '@' in text must be escaped as '&#64;'`,
-				start,
-				status.i,
-			);
+			addError(status, "unknown_operation", [operation, true], start, status.i);
 			return null;
 		}
 		// TODO: Should probably advance until a closing brace or a newline
 		addError(
 			status,
 			"unknown_operation",
-			`Unknown operation: ${operation}`,
+			[operation, false],
 			status.i,
 			status.i + operation.length,
 		);
@@ -344,9 +331,7 @@ function wrangleControlNode(
 			addError(
 				status,
 				duplicate ? "duplicate_catch" : "catch_without_try",
-				duplicate
-					? "`@try` cannot have more than one `@catch` block"
-					: "`@catch` must follow a `@try` block",
+				[],
 				node.span.start,
 				node.span.end,
 			);

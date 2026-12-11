@@ -1,5 +1,6 @@
 import type CompileErrorCode from "../../types/CompileErrorCode";
-import type CompileError from "../../types/CompileError";
+import type { CompileErrorArgs } from "../../types/CompileErrorCode";
+import createCompileError from "../../utils/createCompileError";
 import type BuildStatus from "./BuildStatus";
 
 /**
@@ -9,42 +10,12 @@ import type BuildStatus from "./BuildStatus";
  * Line/char are derived from `status.options.source` when it is available;
  * when it isn't, they default to 0 and consumers should rely on `startIndex`.
  */
-export default function addBuildError(
+export default function addBuildError<C extends CompileErrorCode>(
 	status: BuildStatus,
-	code: CompileErrorCode,
-	message: string,
+	code: C,
+	args: CompileErrorArgs<C>,
 	start: number,
 	end: number = start,
 ): void {
-	const source = status.options.source;
-	let startLine = 0;
-	let lastLineStart = 0;
-	let i = 0;
-	if (source !== undefined) {
-		for (; i < start && i < source.length; i++) {
-			if (source[i] === "\n") {
-				startLine += 1;
-				lastLineStart = i + 1;
-			}
-		}
-	}
-	const startChar = start - lastLineStart;
-	let endLine = startLine;
-	for (; i < end && source !== undefined && i < source.length; i++) {
-		if (source[i] === "\n") {
-			endLine += 1;
-			lastLineStart = i + 1;
-		}
-	}
-	const error: CompileError = {
-		code,
-		message,
-		startIndex: start,
-		startLine,
-		startChar,
-		endIndex: end,
-		endLine,
-		endChar: end - lastLineStart,
-	};
-	status.errors.push(error);
+	status.errors.push(createCompileError(code, args, start, end, status.options.source));
 }

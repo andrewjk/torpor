@@ -1,6 +1,8 @@
 import type Template from "../../../types/Template";
 import type CompileError from "../../types/CompileError";
 import type CompileErrorCode from "../../types/CompileErrorCode";
+import type { CompileErrorArgs } from "../../types/CompileErrorCode";
+import createCompileError from "../../utils/createCompileError";
 import type BuildOptions from "../../types/BuildOptions";
 import type ControlNode from "../../types/nodes/ControlNode";
 import type ElementNode from "../../types/nodes/ElementNode";
@@ -36,7 +38,12 @@ interface Context {
 	styleHash: string;
 	preserveWhitespace: boolean;
 	errors: CompileError[];
-	report: (code: CompileErrorCode, message: string, start: number, end?: number) => void;
+	report: <C extends CompileErrorCode>(
+		code: C,
+		args: CompileErrorArgs<C>,
+		start: number,
+		end?: number,
+	) => void;
 	/** Roots a template expression may reference ($props, $data, state names). */
 	allowedRefs: ReadonlySet<string>;
 	/** Client state binding names declared in this component. */
@@ -69,13 +76,13 @@ export default function buildRestricted(
 	const source = options?.source ?? "";
 	const errors: CompileError[] = [];
 
-	const report = (
-		code: CompileErrorCode,
-		message: string,
+	const report = <C extends CompileErrorCode>(
+		code: C,
+		args: CompileErrorArgs<C>,
 		start: number,
 		end: number = start,
 	): void => {
-		errors.push(compileError(code, message, start, end, source));
+		errors.push(createCompileError(code, args, start, end, source));
 	};
 
 	const components: RestrictedComponent[] = [];
@@ -88,18 +95,10 @@ export default function buildRestricted(
 			styles.push({ style: buildStyles(component.style, styleHash), hash: styleHash });
 		}
 		if (component.head) {
-			report(
-				"restricted_unsupported",
-				"@head content isn't supported in restricted mode yet.",
-				component.start ?? 0,
-			);
+			report("restricted_unsupported", ["@head content"], component.start ?? 0);
 		}
 		if (component.error) {
-			report(
-				"restricted_unsupported",
-				"@error blocks aren't supported in restricted mode yet.",
-				component.start ?? 0,
-			);
+			report("restricted_unsupported", ["@error blocks"], component.start ?? 0);
 		}
 
 		const state: RestrictedStateInit[] = [];
@@ -146,7 +145,7 @@ export default function buildRestricted(
 				allowedRefs.add(scanned.name);
 			} catch (error) {
 				if (error instanceof RestrictedSyntaxError) {
-					report("restricted_syntax", error.message, error.start, error.end);
+					report("restricted_syntax", [error.message], error.start, error.end);
 				} else {
 					throw error;
 				}
@@ -167,42 +166,6 @@ export default function buildRestricted(
 	// manifest, which the host (e.g. compileRestricted) installs on the
 	// program after the build.
 	return { program: { requirements: [], components }, styles, errors };
-}
-
-function compileError(
-	code: CompileErrorCode,
-	message: string,
-	start: number,
-	end: number,
-	source: string,
-): CompileError {
-	let startLine = 0;
-	let lastLineStart = 0;
-	let i = 0;
-	for (; i < start && i < source.length; i++) {
-		if (source[i] === "\n") {
-			startLine += 1;
-			lastLineStart = i + 1;
-		}
-	}
-	const startChar = start - lastLineStart;
-	let endLine = startLine;
-	for (; i < end && i < source.length; i++) {
-		if (source[i] === "\n") {
-			endLine += 1;
-			lastLineStart = i + 1;
-		}
-	}
-	return {
-		code,
-		message,
-		startIndex: start,
-		startLine,
-		startChar,
-		endIndex: end,
-		endLine,
-		endChar: end - lastLineStart,
-	};
 }
 
 function serializeChildren(nodes: TemplateNode[], context: Context): RestrictedNode[] {
@@ -229,7 +192,7 @@ function serializeNode(node: TemplateNode, context: Context): RestrictedNode | u
 		}
 		context.report(
 			"restricted_unsupported",
-			`Special elements ("<${node.tagName}>") aren't supported in restricted mode yet.`,
+			[`Special elements ("<${node.tagName}>")`],
 			node.span.start,
 			node.span.end,
 		);
@@ -251,7 +214,7 @@ function serializeComponentProps(node: ElementNode, context: Context): Restricte
 		if (attribute.name.startsWith("...")) {
 			context.report(
 				"restricted_unsupported",
-				"Spread attributes aren't supported in restricted mode.",
+				["Spread attributes"],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -262,7 +225,7 @@ function serializeComponentProps(node: ElementNode, context: Context): Restricte
 		if (name.startsWith("&")) {
 			context.report(
 				"restricted_unsupported",
-				`Bindings ("${name}") aren't supported on components in restricted mode.`,
+				[`Bindings ("${name}") on components`],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -271,7 +234,7 @@ function serializeComponentProps(node: ElementNode, context: Context): Restricte
 		if (name.startsWith(":")) {
 			context.report(
 				"restricted_unsupported",
-				`Directives ("${name}") aren't supported on components in restricted mode.`,
+				[`Directives ("${name}") on components`],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -292,7 +255,10 @@ function serializeComponentProps(node: ElementNode, context: Context): Restricte
 		} else if (reactive) {
 			context.report(
 				"restricted_unsupported",
-				`Mixed static/dynamic prop values aren't supported in restricted mode; compute the whole "${name}" value with an expression.`,
+				[
+					"Mixed static/dynamic prop values",
+					`compute the whole "${name}" value with an expression`,
+				],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -338,12 +304,7 @@ function serializeComponent(node: ElementNode, context: Context): RestrictedNode
 		if (isFill(child)) {
 			const extra = child.attributes.filter((attribute) => attribute.name !== "name");
 			if (extra.length > 0) {
-				context.report(
-					"restricted_fill_attributes",
-					`Unexpected attributes on <fill>. Slot props are read as $slot.<name> inside the fill; only "name" is allowed here.`,
-					child.span.start,
-					child.span.end,
-				);
+				context.report("restricted_fill_attributes", [], child.span.start, child.span.end);
 				continue;
 			}
 			const nameAttribute = child.attributes.find((attribute) => attribute.name === "name");
@@ -387,7 +348,7 @@ function serializeSlotElement(node: ElementNode, context: Context): RestrictedNo
 		if (attribute.name.startsWith("...")) {
 			context.report(
 				"restricted_unsupported",
-				"Spread attributes aren't supported in restricted mode.",
+				["Spread attributes"],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -399,7 +360,7 @@ function serializeSlotElement(node: ElementNode, context: Context): RestrictedNo
 		if (propName.startsWith("&")) {
 			context.report(
 				"restricted_unsupported",
-				`Bindings ("${propName}") aren't supported on slot elements in restricted mode.`,
+				[`Bindings ("${propName}") on slot elements`],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -408,7 +369,7 @@ function serializeSlotElement(node: ElementNode, context: Context): RestrictedNo
 		if (propName.startsWith(":")) {
 			context.report(
 				"restricted_unsupported",
-				`Directives ("${propName}") aren't supported on slot elements in restricted mode.`,
+				[`Directives ("${propName}") on slot elements`],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -423,7 +384,10 @@ function serializeSlotElement(node: ElementNode, context: Context): RestrictedNo
 		} else if (reactive) {
 			context.report(
 				"restricted_unsupported",
-				`Mixed static/dynamic slot prop values aren't supported in restricted mode; compute the whole "${propName}" value with an expression.`,
+				[
+					"Mixed static/dynamic slot prop values",
+					`compute the whole "${propName}" value with an expression`,
+				],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -445,8 +409,7 @@ function serializeSlotElement(node: ElementNode, context: Context): RestrictedNo
 			.find((ancestor) => closesAncestor(fallbackTag, [ancestor]));
 		context.report(
 			"slot_fallback_autocloses",
-			`Slot fallback starts with <${fallbackTag}>, which auto-closes the enclosing <${ancestor}>: ` +
-				autoCloseMessage(fallbackTag, ancestor!),
+			[fallbackTag, ancestor!, autoCloseMessage(fallbackTag, ancestor!)],
 			node.span.start,
 			node.span.end,
 		);
@@ -488,7 +451,7 @@ function serializeElement(node: ElementNode, context: Context): RestrictedNode |
 	if (node.type === "component") {
 		context.report(
 			"restricted_unsupported",
-			`Nested components ("<${node.tagName}>") aren't supported in restricted mode yet. Inline the markup, or render it client-side.`,
+			[`Nested components ("<${node.tagName}>")`, "inline the markup, or render it client-side"],
 			node.span.start,
 			node.span.end,
 		);
@@ -497,7 +460,7 @@ function serializeElement(node: ElementNode, context: Context): RestrictedNode |
 	if (node.type === "special") {
 		context.report(
 			"restricted_unsupported",
-			`Special elements ("<${node.tagName}>") aren't supported in restricted mode yet.`,
+			[`Special elements ("<${node.tagName}>")`],
 			node.span.start,
 			node.span.end,
 		);
@@ -535,7 +498,7 @@ function serializeAttributes(node: ElementNode, context: Context): RestrictedAtt
 		if (attribute.name.startsWith("...")) {
 			context.report(
 				"restricted_unsupported",
-				"Spread attributes aren't supported in restricted mode.",
+				["Spread attributes"],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -550,7 +513,7 @@ function serializeAttributes(node: ElementNode, context: Context): RestrictedAtt
 		if (name.startsWith("&")) {
 			context.report(
 				"restricted_unsupported",
-				`Form bindings ("${name}") aren't supported in restricted mode yet; use ${name.substring(1)}={…} instead.`,
+				[`Form bindings ("${name}")`, `use ${name.substring(1)}={…} instead`],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -559,7 +522,7 @@ function serializeAttributes(node: ElementNode, context: Context): RestrictedAtt
 		if (name.startsWith(":")) {
 			context.report(
 				"restricted_unsupported",
-				`Directives ("${name}") aren't supported in restricted mode yet.`,
+				[`Directives ("${name}")`],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -594,7 +557,10 @@ function serializeAttributes(node: ElementNode, context: Context): RestrictedAtt
 		} else if (reactive) {
 			context.report(
 				"restricted_unsupported",
-				`Mixed static/dynamic attribute values aren't supported in restricted mode; compute the whole "${name}" value with an expression.`,
+				[
+					"Mixed static/dynamic attribute values",
+					`compute the whole "${name}" value with an expression`,
+				],
 				attribute.span.start,
 				attribute.span.end,
 			);
@@ -652,7 +618,7 @@ function serializeControl(node: ControlNode, context: Context): RestrictedNode |
 			if (open === -1) {
 				context.report(
 					"restricted_syntax",
-					`Malformed ${branch.operation} statement.`,
+					[`Malformed ${branch.operation} statement.`],
 					branch.span.start,
 					branch.span.end,
 				);
@@ -672,14 +638,19 @@ function serializeControl(node: ControlNode, context: Context): RestrictedNode |
 			(child): child is ControlNode => isControlNode(child) && child.operation === "@for",
 		);
 		if (!forNode) {
-			context.report("restricted_syntax", "Malformed @for block.", node.span.start, node.span.end);
+			context.report(
+				"restricted_syntax",
+				["Malformed @for block."],
+				node.span.start,
+				node.span.end,
+			);
 			return undefined;
 		}
 		const open = forNode.statement.indexOf("(");
 		if (open === -1) {
 			context.report(
 				"restricted_syntax",
-				"Malformed @for statement.",
+				["Malformed @for statement."],
 				forNode.span.start,
 				forNode.span.end,
 			);
@@ -692,7 +663,10 @@ function serializeControl(node: ControlNode, context: Context): RestrictedNode |
 		if (!match) {
 			context.report(
 				"restricted_unsupported",
-				"Only `@for (item of list)` is supported in restricted mode yet (no destructuring, index variables, or C-style loops).",
+				[
+					"`@for` loops with destructuring, index variables or C-style loops",
+					"use `@for (item of list)`",
+				],
 				forNode.span.start,
 				forNode.span.end,
 			);
@@ -701,7 +675,7 @@ function serializeControl(node: ControlNode, context: Context): RestrictedNode |
 		if (match[2] === "in") {
 			context.report(
 				"restricted_unsupported",
-				"`in` loops aren't supported in restricted mode; use `of`.",
+				["`in` loops", "use `of`"],
 				forNode.span.start,
 				forNode.span.end,
 			);
@@ -747,7 +721,7 @@ function serializeControl(node: ControlNode, context: Context): RestrictedNode |
 
 	context.report(
 		"restricted_unsupported",
-		`"${node.operation}" isn't supported in restricted mode yet.`,
+		[`"${node.operation}"`],
 		controlSpan(node).start,
 		controlSpan(node).end,
 	);
@@ -792,7 +766,7 @@ function extractBalanced(
 	}
 	context.report(
 		"restricted_syntax",
-		"Unbalanced parentheses in a control statement.",
+		["Unbalanced parentheses in a control statement."],
 		node.span.start,
 		node.span.end,
 	);
@@ -806,7 +780,7 @@ function parseExprAt(source: string, offset: number, context: Context): Restrict
 		return expr;
 	} catch (error) {
 		if (error instanceof RestrictedSyntaxError) {
-			context.report("restricted_syntax", error.message, error.start, error.end);
+			context.report("restricted_syntax", [error.message], error.start, error.end);
 			return { op: "lit", value: null };
 		}
 		throw error;
@@ -829,10 +803,10 @@ function validateRefs(
 	switch (expr.op) {
 		case "ref": {
 			if (!allowed.has(expr.name) && !loopVars.includes(expr.name)) {
-				const available = [...allowed, ...loopVars].join(", ");
+				const available = [...allowed, ...loopVars];
 				context.report(
 					"restricted_unknown_identifier",
-					`Unknown identifier "${expr.name}" in ${where}. Available: ${available || "(none)"}.`,
+					[expr.name, where, available],
 					start,
 					start + expr.name.length + 2,
 				);

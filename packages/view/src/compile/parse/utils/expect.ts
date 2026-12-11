@@ -18,10 +18,10 @@ export default function expect(value: string, status: ParseStatus, advance = tru
 			status.i += advance ? value.length : 0;
 			return true;
 		} else {
-			addError(status, "expected_token", `Expected ${value}`);
+			addError(status, "expected_token", [value]);
 		}
 	} else {
-		addError(status, "expected_token", "Expected token");
+		addError(status, "expected_token", []);
 	}
 	return false;
 }

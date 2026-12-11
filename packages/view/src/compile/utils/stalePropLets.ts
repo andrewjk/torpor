@@ -1,6 +1,7 @@
 import type CompileError from "../types/CompileError";
 import type RootNode from "../types/nodes/RootNode";
 import collectMarkupExpressions from "./collectMarkupExpressions";
+import createCompileError from "./createCompileError";
 import { skipStringOrComment } from "./codeScanner";
 
 /** One piece of a component's script, and where it starts in the source file */
@@ -123,30 +124,7 @@ export default function stalePropLets(
 			continue;
 		}
 		const absolute = toFileOffset(local);
-		let startLine = 0;
-		let lastLineStart = 0;
-		if (source !== undefined) {
-			for (let i = 0; i < absolute && i < source.length; i++) {
-				if (source[i] === "\n") {
-					startLine += 1;
-					lastLineStart = i + 1;
-				}
-			}
-		}
-		warnings.push({
-			code: "stale_prop_let",
-			message:
-				`'${name}' is a plain let initialized from $props. Its value is captured ` +
-				`once at setup, so template expressions reading it won't update when ` +
-				`the component's props change (keyed lists keep components alive and ` +
-				`update props in place). Use a getter or $cache if it should stay live.`,
-			startIndex: absolute,
-			startLine,
-			startChar: absolute - lastLineStart,
-			endIndex: absolute,
-			endLine: startLine,
-			endChar: absolute - lastLineStart,
-		});
+		warnings.push(createCompileError("stale_prop_let", [name], absolute, absolute, source));
 	}
 	return warnings;
 }

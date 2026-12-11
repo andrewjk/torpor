@@ -1,48 +1,25 @@
 import type CompileErrorCode from "../../types/CompileErrorCode";
+import type { CompileErrorArgs } from "../../types/CompileErrorCode";
+import createCompileError from "../../utils/createCompileError";
 import type ParseStatus from "../ParseStatus";
 
 /**
  * Adds an error to the parse status
  *
  * @param status The parse status
- * @param code The error's stable code (see `CompileErrorCode`)
- * @param message The error message to add
+ * @param code The error's code, which picks its message from `errorMessages`
+ * @param args The arguments for the code's message
  * @param start (Optional) The start position of the error (defaults to the
  * current parse position)
+ * @param end (Optional) The end position of the error (defaults to the
+ * current parse position)
  */
-export default function addError(
+export default function addError<C extends CompileErrorCode>(
 	status: ParseStatus,
-	code: CompileErrorCode,
-	message: string,
+	code: C,
+	args: CompileErrorArgs<C>,
 	start: number = status.i,
 	end: number = status.i,
 ): void {
-	let startLine = 0;
-	let lastLineStart = 0;
-	let i = 0;
-	for (; i < start; i++) {
-		if (status.source[i] === "\n") {
-			startLine += 1;
-			lastLineStart = i + 1;
-		}
-	}
-	let startChar = start - lastLineStart;
-	let endLine = startLine;
-	for (; i < end; i++) {
-		if (status.source[i] === "\n") {
-			endLine += 1;
-			lastLineStart = i + 1;
-		}
-	}
-	let endChar = end - lastLineStart;
-	status.errors.push({
-		code,
-		message,
-		startIndex: start,
-		startLine,
-		startChar,
-		endIndex: end,
-		endLine,
-		endChar,
-	});
+	status.errors.push(createCompileError(code, args, start, end, status.source));
 }

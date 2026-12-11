@@ -30,7 +30,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 		addError(
 			status,
 			"mismatched_close_tag",
-			`Non-matching close tag: ${element.tagName.substring(1)}`,
+			[element.tagName.substring(1)],
 			start,
 			start + element.tagName.length,
 		);
@@ -151,13 +151,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 
 				return replaceGroup as any;
 			} else {
-				addError(
-					status,
-					"component_without_self",
-					"@component element must have a self attribute",
-					start,
-					start + element.tagName.length + 1,
-				);
+				addError(status, "component_without_self", [], start, start + element.tagName.length + 1);
 			}
 		}
 	}
@@ -166,7 +160,7 @@ export default function parseElement(status: ParseStatus): ElementNode {
 		addError(
 			status,
 			"unclosed_element",
-			element.tagName ? `Unclosed non-void element: ${element.tagName}` : "Unclosed fragment",
+			[element.tagName],
 			start,
 			start + element.tagName.length + 1,
 		);
@@ -212,13 +206,7 @@ function checkVoidElement(status: ParseStatus, element: ElementNode) {
 	if (accept("</", status)) {
 		consumeSpace(status);
 		if (accept(element.tagName, status)) {
-			addError(
-				status,
-				"closed_void_element",
-				`Closed void element: ${element.tagName}`,
-				i,
-				i + element.tagName.length + 1,
-			);
+			addError(status, "closed_void_element", [element.tagName], i, i + element.tagName.length + 1);
 			consumeSpace(status);
 			accept(">", status);
 			return;
@@ -254,7 +242,7 @@ function checkCloseTag(status: ParseStatus, element: ElementNode) {
 		addError(
 			status,
 			"mismatched_close_tag",
-			`Non-matching close tag: ${closingTagName} (expected ${element.tagName})`,
+			[closingTagName, element.tagName],
 			start,
 			start + element.tagName.length + 1,
 		);

@@ -211,7 +211,7 @@ export default function CompilerErrorsPage() {
 		<h3 id="restricted_unsupported"><code>restricted_unsupported</code></h3>
 		<p>
 			The feature named in the error (such as spreads, nested components, bindings or
-			<code>&commat;head</code>) isn't supported in restricted mode. Render the component
+			<code>&commat;head</code>) can't be used in restricted mode. Render the component
 			normally, or compute the value in your data instead.
 		</p>
 

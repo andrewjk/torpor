@@ -45,21 +45,9 @@ export default function checkCompilerImports(status: ParseStatus): void {
 		if (!isInCode(ranges, clauseStart)) continue;
 		for (const { name, start } of importedNames(match[2], clauseStart)) {
 			if (COMPILER_VALUES.has(name)) {
-				addError(
-					status,
-					"duplicate_compiler_import",
-					`Torpor imports \`${name}\` into compiled components wherever it's used, so importing it here declares it twice. Remove it from this import.`,
-					start,
-					start + name.length,
-				);
+				addError(status, "duplicate_compiler_import", [name, false], start, start + name.length);
 			} else if (COMPILER_TYPES.has(name)) {
-				addError(
-					status,
-					"duplicate_compiler_import",
-					`Torpor's compiled code imports \`${name}\` itself, so importing it here declares it twice. Import it under another name, like \`type ${name} as My${name}\`.`,
-					start,
-					start + name.length,
-				);
+				addError(status, "duplicate_compiler_import", [name, true], start, start + name.length);
 			}
 		}
 	}
