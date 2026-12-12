@@ -1,8 +1,10 @@
+import url from "node:url";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import {
 	CodeActionKind,
 	CompletionList,
 	Diagnostic,
+	DidChangeWatchedFilesNotification,
 	InitializeParams,
 	ProposedFeatures,
 	SemanticTokensRangeRequest,
@@ -17,6 +19,7 @@ import getDocumentSymbols from "./script/getDocumentSymbols";
 import getImplementation from "./script/getImplementation";
 import getSelectionRanges from "./script/getSelectionRanges";
 import getSemanticTokens from "./script/getSemanticTokens";
+import { affectsTypeScriptEnv, resetTypeScriptEnv } from "./script/loadDocument";
 
 /**
  * Starts the Torpor language server on the current process, wiring up all
@@ -35,9 +38,12 @@ export function start(): void {
 	const documents: TextDocuments<TextDocument> = new TextDocuments(TextDocument);
 
 	let languageModes: LanguageModes;
+	let canWatchFiles = false;
 
-	connection.onInitialize((_params: InitializeParams) => {
+	connection.onInitialize((params: InitializeParams) => {
 		languageModes = getLanguageModes();
+		canWatchFiles =
+			params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true;
 
 		documents.onDidClose((e) => {
 			languageModes.onDocumentRemoved(e.document);
@@ -77,6 +83,26 @@ export function start(): void {
 				//},
 			},
 		};
+	});
+
+	connection.onInitialized(() => {
+		// Watch tsconfig files, so the TypeScript environment is rebuilt when
+		// the one it was built from changes
+		if (canWatchFiles) {
+			void connection.client.register(DidChangeWatchedFilesNotification.type, {
+				watchers: [{ globPattern: "**/{tsconfig,jsconfig}*.json" }],
+			});
+		}
+	});
+
+	connection.onDidChangeWatchedFiles((change) => {
+		const changed = change.changes.some((event) =>
+			affectsTypeScriptEnv(url.fileURLToPath(event.uri)),
+		);
+		if (!changed) return;
+		resetTypeScriptEnv();
+		connection.console.log("tsconfig changed, reloading Torpor type checking");
+		documents.all().forEach((document) => void validateTextDocument(document));
 	});
 
 	connection.onDidChangeConfiguration((_change) => {

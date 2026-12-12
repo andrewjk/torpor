@@ -19,19 +19,49 @@ export interface VTS {
 	lang: LanguageService;
 }
 
-let vts: VTS = {
-	ts: undefined as unknown as TypeScriptModule,
-	env: undefined,
-	// @ts-ignore This will definitely be set
-	lang: undefined,
-	projectRoot: "",
-	configPath: undefined,
-	// This is just the default config, it should be overwritten by the one from the
-	// user's tsconfig.json
-	config: undefined as unknown as CompilerOptions,
-	virtualFiles: new Map<string, string>(),
-	virtualFileMaps: new Map<string, { sourceFile: string; map: SourceMap[] }>(),
-};
+let vts: VTS = emptyVts();
+
+/** The config files the environment was built from: a tsconfig and those it extends */
+let configFiles: string[] = [];
+
+function emptyVts(): VTS {
+	return {
+		ts: undefined as unknown as TypeScriptModule,
+		env: undefined,
+		// @ts-ignore This will definitely be set
+		lang: undefined,
+		projectRoot: "",
+		configPath: undefined,
+		// This is just the default config, it should be overwritten by the one from the
+		// user's tsconfig.json
+		config: undefined as unknown as CompilerOptions,
+		virtualFiles: new Map<string, string>(),
+		virtualFileMaps: new Map<string, { sourceFile: string; map: SourceMap[] }>(),
+	};
+}
+
+/**
+ * Whether a file change means the TypeScript environment should be rebuilt:
+ * a config file it was built from changed, or a tsconfig.json appeared when
+ * it was built without one.
+ *
+ * @param filename The changed file's path
+ */
+export function affectsTypeScriptEnv(filename: string): boolean {
+	if (vts.env === undefined) return false;
+	const changed = path.resolve(filename);
+	if (configFiles.length === 0) return /^[tj]sconfig.*\.json$/.test(path.basename(changed));
+	return configFiles.includes(changed);
+}
+
+/**
+ * Throws away the TypeScript environment, so that it's built again (with the
+ * current tsconfig.json) when a document is next loaded.
+ */
+export function resetTypeScriptEnv(): void {
+	vts = emptyVts();
+	configFiles = [];
+}
 
 type LoadResult =
 	| { ok: false; errors: any[] }
@@ -96,8 +126,8 @@ function loadTypeScriptEnv(filename: string, key: string) {
 			esModuleInterop: true,
 		};
 
-		// Maybe load tsconfig from a file
-		// TODO: reload if the file is changed
+		// Maybe load tsconfig from a file (the server rebuilds the environment
+		// when it changes; see `affectsTypeScriptEnv`)
 		try {
 			let fileConfig = loadTypeScriptConfig();
 			if (fileConfig?.options) {
@@ -142,8 +172,13 @@ function loadTypeScriptConfig(): Record<string, any> | undefined {
 	const configFileName = ts.findConfigFile(vts.projectRoot, (path) => ts.sys.fileExists(path));
 	if (configFileName) {
 		vts.configPath = path.dirname(configFileName);
-		const configFile = ts.readConfigFile(configFileName, (path) => ts.sys.readFile(path));
-		return ts.parseJsonConfigFileContent(configFile.config, ts.sys, vts.projectRoot);
+		const configFile = ts.readJsonConfigFile(configFileName, (path) => ts.sys.readFile(path));
+		const parsed = ts.parseJsonSourceFileConfigFileContent(configFile, ts.sys, vts.projectRoot);
+		// Parsing fills in the configs it extends
+		configFiles = [configFileName, ...(configFile.extendedSourceFiles ?? [])].map((file) =>
+			path.resolve(file),
+		);
+		return parsed;
 	}
 }
 

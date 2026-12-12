@@ -67,8 +67,8 @@ export default function loadVts(vtsPath: string): VirtualTypeScript | undefined 
 			exclude: [],
 		};
 
-		// Maybe load tsconfig from a file
-		// TODO: reload if the file is changed
+		// Maybe load tsconfig from a file. A check is one run, so it's read
+		// once (the language server rebuilds its environment when it changes)
 		try {
 			let fileConfig = loadTypeScriptConfig(ts, vtsPath);
 			if (fileConfig?.options) {
