@@ -8,6 +8,7 @@ import trimEnd from "../../utils/trimEnd";
 import trimQuotes from "../../utils/trimQuotes";
 import nextVarName from "../utils/nextVarName";
 import type BuildStatus from "./BuildStatus";
+import reactiveText from "./reactiveText";
 import addMappedText from "./addMappedText";
 import buildMount from "./buildMount";
 import buildNode from "./buildNode";
@@ -108,30 +109,15 @@ function buildTitleNode(node: ElementNode, status: BuildStatus, b: Builder) {
 	// newlines from generated JS strings
 	content = content.replace(/\s+/g, " ");
 
-	// TODO: Should be fancier about this in parse -- e.g. ignore braces in
-	// quotes, unclosed, etc
-	let reactiveStarted = false;
-	let reactiveCount = 0;
-	for (let i = 0; i < content.length; i++) {
-		if (content[i] === "{") {
-			reactiveStarted = true;
-		} else if (content[i] === "}") {
-			if (reactiveStarted) {
-				reactiveCount += 1;
-				reactiveStarted = false;
-			}
-		}
-	}
-
-	if (reactiveCount) {
+	const text = reactiveText(content);
+	if (text.count === 1 && content.startsWith("{") && content.endsWith("}")) {
 		status.imports.add("t_fmt");
-		if (reactiveCount === 1 && content.startsWith("{") && content.endsWith("}")) {
-			content = `t_fmt(${content.substring(1, content.length - 1)})`;
-		} else {
-			content = `\`${content.replaceAll("{", "${t_fmt(").replaceAll("}", ")}")}\``;
-		}
+		content = text.code.substring(2, text.code.length - 1);
+	} else if (text.count > 0) {
+		status.imports.add("t_fmt");
+		content = `\`${text.code}\``;
 	} else {
-		content = `"${content}"`;
+		content = JSON.stringify(content);
 	}
 
 	status.imports.add("$run");
