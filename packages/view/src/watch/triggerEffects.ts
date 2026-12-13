@@ -32,6 +32,11 @@ function resubscribeSuspendSources(effect: Effect): void {
  */
 const MAX_EFFECT_RUNS_PER_FLUSH = 100;
 
+/** Orders effects by creation, so an effect runs before those created inside it. */
+function bySeq(a: Effect, b: Effect): number {
+	return a.seq - b.seq;
+}
+
 /**
  * Runs the effects that have been collected during the batch.
  */
@@ -58,9 +63,20 @@ export default function triggerEffects(): void {
 	// (created first) re-evaluates the condition and clears the previous
 	// branch — destroying its effects — before the queued branch effects
 	// (created inside it) get their turn.
+	//
+	// That holds for effects queued during the flush too (by an effect that
+	// writes state, like a router updating its location): the effects still
+	// to run are sorted again whenever new ones arrive, so a control effect
+	// queued mid-flush still runs before its branch's effects.
 	const queue = context.effectsToRun;
-	queue.sort((a, b) => a.seq - b.seq);
+	queue.sort(bySeq);
+	let sorted = queue.length;
 	for (let i = 0; i < queue.length; i++) {
+		if (queue.length > sorted) {
+			const pending = queue.slice(i).sort(bySeq);
+			for (let j = 0; j < pending.length; j++) queue[i + j] = pending[j];
+			sorted = queue.length;
+		}
 		const effect = queue[i];
 
 		// Mark as not-queued BEFORE running, so that a signal write made
