@@ -63,6 +63,9 @@ function torporPlugin(
 ): Plugin {
 	// Whether Vite's dev server is running with HMR (set in configResolved)
 	let viteHmr = false;
+	// Whether this is a Vite build, which compile errors fail rather than
+	// being shown in the page (set in configResolved)
+	let viteBuild = false;
 	// The project root, which server components' source paths are relative
 	// to (set in configResolved under Vite)
 	let root = process.cwd();
@@ -73,6 +76,7 @@ function torporPlugin(
 			root = config.root;
 			// (Not under Vitest, which serves modules too, but without HMR)
 			viteHmr = config.command === "serve" && config.mode !== "test" && config.server.hmr !== false;
+			viteBuild = config.command === "build";
 		},
 		config(config) {
 			// Worker modules' workers are built separately, with the plugins in
@@ -217,6 +221,16 @@ function torporPlugin(
 				let errorMessages = parsed.errors.map(
 					(e) => `${e.startLine + 1},${e.startChar}: ${e.message} [${e.code}]`,
 				);
+				// A build fails, rather than shipping the error component to
+				// users (the dev server shows it in the page instead)
+				if (viteBuild) {
+					throw new Error(
+						`${parsed.errors.length === 1 ? "Error" : "Errors"} in ${cleanId(id)}:\n` +
+							parsed.errors
+								.map((e, i) => `${errorMessages[i]}\n  See ${compileErrorUrl(e.code)}`)
+								.join("\n"),
+					);
+				}
 				console.log(`\nERRORS: ${id}\n======\n${errorMessages.join("\n")}`);
 				let errorCode = `
 export default function Error() {
