@@ -80,6 +80,7 @@ export type {
 	QueryOverride,
 	QueryRef,
 } from "./nav/serverCalls";
+export type { LoadOptions } from "./nav/load";
 export type { SetSearchOptions } from "./nav/search";
 export type {
 	default as PageNavigation,

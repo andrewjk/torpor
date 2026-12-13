@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { t_add_element } from "@torpor/view";
 import invalidate from "../src/nav/invalidate";
+import { beforeNavigate } from "../src/nav/lifecycle";
+import load from "../src/nav/load";
 import navigate from "../src/nav/navigate";
 import setSearch, { searchString } from "../src/nav/search";
 import $page from "../src/state/$page";
@@ -150,6 +152,34 @@ test("setSearch merges into the current search params and adds a history entry",
 	expect(await setSearch((current) => ({ page: current.page + 1 }), { replace: true })).toBe(true);
 	expect(document.location.search).toBe("?page=4");
 	expect(window.history.length).toBe(length + 1);
+});
+
+test("load renders a page and adds a history entry, or replaces the current one", async () => {
+	setup();
+	await go("/posts");
+	const length = window.history.length;
+
+	expect(await load("/other")).toBe(true);
+	expect(text()).toBe("other");
+	expect(document.location.pathname).toBe("/other");
+	expect(window.history.length).toBe(length + 1);
+
+	expect(await load("/posts?page=2", { replace: true })).toBe(true);
+	expect(text()).toBe("posts 2");
+	expect(document.location.pathname + document.location.search).toBe("/posts?page=2");
+	expect(window.history.length).toBe(length + 1);
+});
+
+test("a cancelled load leaves the history alone", async () => {
+	setup();
+	await go("/posts");
+	const length = window.history.length;
+	const remove = beforeNavigate((navigation) => navigation.cancel());
+
+	expect(await load("/other")).toBe(false);
+	expect(document.location.pathname).toBe("/posts");
+	expect(window.history.length).toBe(length);
+	remove();
 });
 
 test("without a staleTime, every visit loads", async () => {

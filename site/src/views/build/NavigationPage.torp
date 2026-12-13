@@ -17,13 +17,16 @@ export default function NavigationPage() {
 		<h2>Programmatic navigation</h2>
 		<p>
 			Use <code>load</code> to render a page from code, and <code>reload</code>
-			to re-run the loads for the current page:
+			to re-run the loads for the current page. Like a link, <code>load</code> adds a
+			history entry for the page; pass <code>&#123; replace: true &#125;</code> to replace
+			the current one instead (after creating something, say, so that Back skips the form):
 		</p>
 		<CodePreview
 			code={`
 import { load, reload } from "@torpor/build/nav";
 
 await load("/posts");
+await load(\`/channels/\${channel.id}\`, { replace: true });
 await reload();
 `.trim()}
 		/>
@@ -32,7 +35,8 @@ await reload();
 			rendered in place. They return <code>false</code> when the document has
 			to take over: a <code>+server</code> route, a redirect, or a failed
 			navigation. They also return <code>false</code> when a
-			<code>beforeNavigate</code> handler cancels the navigation.
+			<code>beforeNavigate</code> handler cancels the navigation, which leaves the
+			history as it was.
 		</p>
 		<p>
 			<code>setSearch</code> changes the current page's search params, and
