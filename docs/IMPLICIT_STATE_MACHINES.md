@@ -568,7 +568,6 @@ if (data.kind === "invoke-result" || data.kind === "invoke-error") {
 | **Step progression**         | Stepper                                                                                                                      | clamped step index; `next()` guarded by `canNext`, past the last step fires `oncomplete` instead; `linear` flag declares ordered-only visiting                                                                                                                                                   | `Stepper/Stepper.torp:43-120`                                                                                      |
 | **Segmented typing buffers** | TimePicker                                                                                                                   | per-segment buffers (`hourText`/`minuteText`/`secondText`) vs committed value; commit clears the buffer — "a non-empty buffer always means uncommitted typing that sync must not overwrite"                                                                                                      | `TimePicker/TimePicker.torp:103-131`                                                                               |
 | **Timed notification**       | Notification, NotificationContainer                                                                                          | visible on mount → `setTimeout(close, duration ?? 5000)` → `visible = false` + `onclose`                                                                                                                                                                                                         | `Notification/Notification.torp:28-57`                                                                             |
-| **Dead code**                | —                                                                                                                            | `mount/clickPopover.ts` and `mount/hoverPopover.ts` are fully commented out; the live machinery is `popoutContent.ts`/`hoverOpen.ts`/`hoverReveal.ts`                                                                                                                                            | `mount/`                                                                                                           |
 
 ### Embed / language-server / check / dev-tools
 
@@ -587,7 +586,7 @@ if (data.kind === "invoke-result" || data.kind === "invoke-error") {
 | **http source validation chain** | discrete rejection states: url parse → scheme → embedded-credentials → `allowOrigins` (default deny) → blocked-hostname (private/loopback) → params → credentials → fetch (`redirect: "error"`, timeout) → `response.ok` → content-type → byte cap → parse → pickPath → row limit                                                                                                     | `embed/src/restricted/http/createHttpSource.ts:80-197`                           |
 | **Warn-once latches**            | `silent → warned` per channel (`warnedEvent`, `warnedInvoke`); unlatched per-call `noSource()` warning                                                                                                                                                                                                                                                                                | `embed/src/bridge/createBridge.ts:18-54`, `worker/renderWorker.ts:22-38`         |
 | **Compile gauntlet**             | linear terminal-rejection chain: max bytes → parse → default-export lookup → client build → import scan + scope allowlist → server build → artifact stamped (format selects the loader machine)                                                                                                                                                                                       | `embed/src/compile/compileEmbed.ts:77-147`                                       |
-| **LSP model cache**              | per URI: `absent → cached (version+languageId hit → touch) → evicted (LRU at full) \| expired (interval)`; explicit removal on doc close; `dispose()` wipes                                                                                                                                                                                                                           | `language-server/src/languageModelCache.ts:14-86`                                |
+| **LSP model cache**              | per URI: `absent → cached (version+languageId hit → touch) → evicted (LRU, on reaching `maxEntries`) \| expired (interval)`; explicit removal on doc close; `dispose()` wipes                                                                                                                                                                                                         | `language-server/src/languageModelCache.ts:14-86`                                |
 | **Validation staleness**         | async diagnostics dropped if `document.version` advanced during validation                                                                                                                                                                                                                                                                                                            | `language-server/src/server.ts:93-116`                                           |
 | **vts bootstrap**                | module-singleton: `uninitialized → initialized` (rebuilt from `uninitialized` when a loaded tsconfig changes, in the language server); per-file virtual doc: absent → created (exactly once) → updated forever                                                                                                                                                                        | `language-server/src/script/loadDocument.ts:22-138`, `check/src/loadVts.ts:8-75` |
 | **LSP process lifecycle**        | `created → initialized (onInitialize) → serving → shutdown`; `languageModes` undefined until initialize; transport gate defaults to `--stdio`                                                                                                                                                                                                                                         | `language-server/src/server.ts:28-47, 215-220`, `bin/index.ts:7-10`              |
@@ -640,24 +639,33 @@ unwritten state-machine library:
 Issues found while mapping these — each is a place where an implicit machine
 is missing a state:
 
-- **`frameBridgeScript.ts`** — pending bridge calls have no timeout state; a
-  lost reply pends forever and leaks the entry.
-- **`languageModelCache.ts`** — LRU evicts only when _already full_
+- ~~**`frameBridgeScript.ts`** — pending bridge calls have no timeout state; a
+  lost reply pends forever and leaks the entry.~~ **not a bug**: the host
+  (`listenEmbedFrame.ts`) always replies, with `invoke-result` or
+  `invoke-error` (including when the method throws), and tearing down the
+  host removes the iframe, and its pending calls, with it. A call only pends
+  if the host's own method never settles, which a timeout would hide rather
+  than fix.
+- ~~**`languageModelCache.ts`** — LRU evicts only when _already full_
   (grow-by-one past `maxEntries` before shrinking), and the cache can only
-  evict one entry per miss.
+  evict one entry per miss.~~ **not a bug**: it evicts as soon as the count
+  reaches `maxEntries`, so it never grows past it (it holds at most
+  `maxEntries - 1`), and one eviction per miss is enough, as each miss adds
+  only one entry. (It's the standard VS Code language-model cache.)
 - ~~**`loadDocument.ts` / `loadVts.ts`** — the vts environment never
   re-initializes when tsconfig changes (acknowledged TODO in code).~~
   **fixed**: the language server watches tsconfig/jsconfig files and rebuilds
   the environment when the one it loaded (or one it extends) changes;
   `@torpor/check` is a single run, so it reads the config once.
-- **`runServerAwait.ts:70-83`** — a boundary rendered outside any
+- ~~**`runServerAwait.ts:70-83`** — a boundary rendered outside any
   `t_server_flush` root registers no sentinel and never awaits `final`; no
   guard throws (reachable only if compiled code violates the flush-root
-  convention).
+  convention).~~ **fixed**: it throws before starting the boundary.
 - **`devtools-panel/main.ts`** — a single shared 2s timer serves all
   boundaries' `recent` flags; one late event extends everyone's highlight.
-- **Dead code** — `mount/clickPopover.ts` and `mount/hoverPopover.ts` are
-  fully commented out, superseded by `popoutContent.ts`/`hoverReveal.ts`.
+- ~~**Dead code** — `mount/clickPopover.ts` and `mount/hoverPopover.ts` are
+  fully commented out, superseded by `popoutContent.ts`/`hoverReveal.ts`.~~
+  **fixed**: deleted.
 - **Duplicated logic** — ~~the middleware enter/exit pattern was implemented
   three separate times in `packages/build/src`~~ **fixed**: all eight
   enter/exit sites now share one `runHooks` implementation

@@ -59,7 +59,16 @@ export default function runServerAwait(
 ): { body: string; head: string } | Promise<{ body: string; head: string }> {
 	const parent = currentServerAwait();
 
-	if (parent !== null && parent.phase === "render") {
+	// Its output is a sentinel that only an enclosing flush (a compiled
+	// component's render) or boundary replaces: without one, its content
+	// would be lost, leaving the sentinel in the page
+	if (parent === null) {
+		throw new Error(
+			"An @await boundary was rendered outside a component render: call the compiled server component rather than its runtime helpers directly",
+		);
+	}
+
+	if (parent.phase === "render") {
 		// The enclosing boundary is rendering its resolved pass: this nested
 		// boundary was started during the collect pass, so reuse its result
 		const cached = parent.children.get(childKey(parent, id));
@@ -74,15 +83,13 @@ export default function runServerAwait(
 	const final = renderBoundary(state, renderContent, renderWith);
 
 	const sentinel = nextSentinel();
-	if (parent !== null) {
-		if (parent.isRoot) {
-			// Top-level boundary: the component flush substitutes the sentinel
-			parent.sentinels.set(sentinel, final);
-		} else {
-			// Nested boundary: the enclosing boundary's render pass looks this
-			// up by occurrence key
-			parent.children.set(childKey(parent, id), final);
-		}
+	if (parent.isRoot) {
+		// Top-level boundary: the component flush substitutes the sentinel
+		parent.sentinels.set(sentinel, final);
+	} else {
+		// Nested boundary: the enclosing boundary's render pass looks this
+		// up by occurrence key
+		parent.children.set(childKey(parent, id), final);
 	}
 	// The sentinel body is replaced by the finished content; the head tags a
 	// resolved boundary renders are hoisted when it finishes
