@@ -2,6 +2,8 @@ import { cleanup } from "./render.ts";
 
 export { render, cleanup } from "./render.ts";
 export type { BoundQueries, RenderOptions, RenderResult, SlotContent } from "./render.ts";
+export { deferred } from "./deferred.ts";
+export type { Deferred } from "./deferred.ts";
 
 // Testing Library's queries, events and helpers, so that tests need only one import
 export * from "@testing-library/dom";

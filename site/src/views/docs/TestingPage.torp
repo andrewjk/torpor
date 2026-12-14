@@ -1,0 +1,241 @@
+import CodePreview from "../CodePreview.torp";
+
+export default function TestingPage() {
+
+	@head {
+		<title>Testing | Torpor</title>
+	}
+
+	@render {
+		<h1>Testing</h1>
+		<p>
+			<code>&commat;torpor/testing</code> renders components in tests, and queries them with
+			<a href="https://testing-library.com/docs/dom-testing-library/intro">Testing Library</a>.
+			Projects made with <code>&commat;torpor/create-build</code> come set up with it already.
+		</p>
+
+		<h2>Setup</h2>
+		<CodePreview
+			code={`
+npm install --save-dev @torpor/testing vitest jsdom
+`}
+		/>
+		<p>
+			Compile <code>.torp</code> files with <code>&commat;torpor/vite</code> in a DOM test
+			environment, and add the setup file that cleans up after each test:
+		</p>
+		<CodePreview
+			code={`
+// vitest.config.ts
+import torpor from "@torpor/vite";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+	plugins: [torpor()],
+	test: {
+		environment: "jsdom",
+		setupFiles: ["@torpor/testing/vitest"],
+	},
+});
+`}
+		/>
+		<p>
+			With <a href="https://viteplus.dev">Vite+</a> (<code>vp test</code>), import
+			<code>defineConfig</code> from <code>vite-plus</code> and use the
+			<code>&commat;torpor/testing/vite-plus</code> setup file instead.
+		</p>
+
+		<h2>Rendering components</h2>
+		<p>
+			<code>render</code> renders a component into the document. Find elements with
+			Testing Library's queries, and send events with <code>fireEvent</code>:
+		</p>
+		<CodePreview
+			code={`
+// Counter.torp
+export default function Counter($props: { start?: number }) {
+	let $state = $watch({ count: $props.start ?? 0 });
+
+	@render {
+		<p>Count: {$state.count}</p>
+		<button onclick={() => $state.count++}>Increment</button>
+	}
+}
+`}
+		/>
+		<CodePreview
+			code={`
+// Counter.test.ts
+import { fireEvent, render, screen } from "@torpor/testing";
+import { expect, test } from "vitest";
+import Counter from "./Counter.torp";
+
+test("counts", () => {
+	render(Counter, { props: { start: 5 } });
+
+	fireEvent.click(screen.getByRole("button", { name: "Increment" }));
+
+	expect(screen.getByText("Count: 6")).toBeTruthy();
+});
+`}
+		/>
+		<p>
+			Effects run synchronously, so a change is in the DOM as soon as the event returns. For
+			async content (<code>$async</code>, <code>&commat;await</code>), use the
+			<code>findBy</code> queries or <code>waitFor</code>.
+		</p>
+		<p>
+			Besides <code>props</code>, <code>render</code> takes <code>slots</code> (keyed by
+			name, each an HTML string, a component or a slot render function) and the root
+			<code>context</code>. It returns the queries bound to the page, and:
+		</p>
+		<ul>
+			<li><code>props</code>: the component's props, which are watched, so setting one updates the component</li>
+			<li><code>rerender(props)</code>: updates some props, keeping the component's state</li>
+			<li><code>unmount()</code>: removes the component and runs its cleanups</li>
+			<li><code>debug()</code>: logs the rendered DOM</li>
+		</ul>
+		<p>
+			Everything from <code>&commat;testing-library/dom</code> is exported too:
+			<code>screen</code>, <code>fireEvent</code>, <code>within</code>, <code>waitFor</code>
+			and so on.
+		</p>
+
+		<h2>Testing state and logic</h2>
+		<p>
+			A component that holds a lot of logic is easier to test if that logic lives in a model:
+			a function that creates <code>$watch</code> state and returns it with the actions that
+			change it. Pass the model whatever it calls out to, like an API, so that a test can pass
+			a fake one:
+		</p>
+		<CodePreview
+			code={`
+// cart.ts
+import { $watch } from "@torpor/view";
+
+export interface CartState {
+	items: string[];
+	saving: boolean;
+	error: string;
+}
+
+export interface Cart {
+	state: CartState;
+	add: (item: string) => void;
+	save: () => Promise<void>;
+}
+
+export function createCart(
+	api: { save: (items: string[]) => Promise<void> },
+	initial: Partial<CartState> = {},
+): Cart {
+	const state = $watch<CartState>({ items: [], saving: false, error: "", ...initial });
+
+	return {
+		state,
+		add(item) {
+			state.items.push(item);
+		},
+		async save() {
+			state.saving = true;
+			state.error = "";
+			try {
+				await api.save([...state.items]);
+				state.items = [];
+			} catch {
+				state.error = "Couldn't save the cart";
+			} finally {
+				state.saving = false;
+			}
+		},
+	};
+}
+`}
+		/>
+		<CodePreview
+			code={`
+// CartView.torp
+import type { Cart } from "./cart.ts";
+
+export default function CartView($props: { cart: Cart }) {
+	const cart = $props.cart;
+
+	@render {
+		<p>{cart.state.items.length} items</p>
+		<button onclick={() => cart.add("Apple")}>Add an apple</button>
+		<button onclick={cart.save} disabled={cart.state.saving}>
+			{cart.state.saving ? "Saving" : "Save"}
+		</button>
+		@if (cart.state.error) {
+			<p role="alert">{cart.state.error}</p>
+		}
+	}
+}
+`}
+		/>
+		<p>
+			The app creates the model with its real API and passes it to the component, or shares
+			it through <a href="/docs/context"><code>$context</code></a>. A test can check the model
+			on its own, starting from whatever state it needs, without rendering anything.
+		</p>
+		<p>
+			<code>deferred()</code> returns a promise with the functions that settle it. Return the
+			promise from a fake API to check the state while the call is in flight, then
+			<code>resolve</code> or <code>reject</code> it:
+		</p>
+		<CodePreview
+			code={`
+import { deferred } from "@torpor/testing";
+import { expect, test } from "vitest";
+import { createCart } from "./cart.ts";
+
+test("saves the cart", async () => {
+	const saved = deferred();
+	const cart = createCart({ save: () => saved.promise }, { items: ["Apple"] });
+
+	// The call is in flight until the test settles it
+	const saving = cart.save();
+	expect(cart.state.saving).toBe(true);
+
+	saved.resolve();
+	await saving;
+	expect(cart.state).toEqual({ items: [], saving: false, error: "" });
+});
+`}
+		/>
+		<p>Or drive the same model through its component:</p>
+		<CodePreview
+			code={`
+import { deferred, fireEvent, render, screen } from "@torpor/testing";
+import { expect, test } from "vitest";
+import CartView from "./CartView.torp";
+import { createCart } from "./cart.ts";
+
+test("shows a failed save", async () => {
+	const saved = deferred();
+	const cart = createCart({ save: () => saved.promise }, { items: ["Apple"] });
+	render(CartView, { props: { cart } });
+
+	fireEvent.click(screen.getByRole("button", { name: "Save" }));
+	expect(screen.getByRole("button", { name: "Saving" })).toBeDisabled();
+
+	saved.reject(new Error("offline"));
+	expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save the cart");
+});
+`}
+		/>
+		<p>
+			For delays (<code>setTimeout</code>, debouncing), use your test framework's fake
+			timers, like Vitest's <code>vi.useFakeTimers()</code> and
+			<code>vi.advanceTimersByTime(ms)</code>.
+		</p>
+
+		<h2>Server rendering</h2>
+		<p>
+			To test what a whole route returns on the server, with the site's middleware and
+			services, use <code>runTest</code> and <code>testClient</code> from
+			<code>&commat;torpor/build/test</code>. See
+			<a href="/build/services">Services</a>.
+		</p>
+	}
+}

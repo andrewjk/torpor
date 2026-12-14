@@ -1,0 +1,16 @@
+import type { Cart } from "./cart.ts";
+
+export default function CartView($props: { cart: Cart }) {
+	const cart = $props.cart;
+
+	@render {
+		<p>{cart.state.items.length} items</p>
+		<button onclick={() => cart.add("Apple")}>Add an apple</button>
+		<button onclick={cart.save} disabled={cart.state.saving}>
+			{cart.state.saving ? "Saving" : "Save"}
+		</button>
+		@if (cart.state.error) {
+			<p role="alert">{cart.state.error}</p>
+		}
+	}
+}
