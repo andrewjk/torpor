@@ -14,6 +14,7 @@ const context: Context =
 		registerComputed: null,
 
 		effectsToRun: [],
+		computedsToCheck: [],
 		firstSignalToUpdate: null,
 		lastSignalToUpdate: null,
 

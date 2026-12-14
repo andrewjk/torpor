@@ -129,9 +129,24 @@ export default interface Computed<T = any> {
 	suspendQuiet: boolean;
 
 	/**
-	 * A subscription to roll back to when recursively updating signal targets.
+	 * True while the computed is in `context.computedsToCheck`: one of its
+	 * sources changed, and its readers have not been told yet. They are told
+	 * (by `checkComputed`) only if its value turns out to have changed, so an
+	 * unchanged computed with many readers doesn't queue them all.
 	 */
-	rollback: Subscription | null;
+	queued: boolean;
+
+	/**
+	 * The lowest `seq` of the effects that read this computed, directly or
+	 * through other computeds (`Infinity` before it has any). A queued
+	 * computed is checked just before the first effect with a higher `seq`
+	 * runs: its readers are then queued in time to run in creation order, and
+	 * a reader that is already queued runs first, so that if it no longer
+	 * reads the computed, the computed isn't recomputed. Only ever lowered
+	 * (by `trackSignal`), so after a reader goes it may be lower than
+	 * needed, which just means the computed is checked earlier.
+	 */
+	seq: number;
 
 	/**
 	 * The name of the computed property, for debugging.

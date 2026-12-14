@@ -46,9 +46,15 @@ export default function checkSources(target: Computed | Effect): boolean {
 				const oldActiveTarget = context.activeTarget;
 				context.activeTarget = target;
 
-				const recalc = checkComputed(sourceSub.source);
-
-				context.activeTarget = oldActiveTarget;
+				// Restore the active target even if the computed throws:
+				// otherwise later reads (e.g. outside of any effect) would
+				// subscribe the target
+				let recalc: boolean;
+				try {
+					recalc = checkComputed(sourceSub.source);
+				} finally {
+					context.activeTarget = oldActiveTarget;
+				}
 
 				if (recalc) {
 					return true;

@@ -32,7 +32,8 @@ export default function $cache<T>(fn: () => T): T {
 		generation: 0,
 		settle: undefined,
 		suspendQuiet: false,
-		rollback: null,
+		queued: false,
+		seq: Infinity,
 		//name: dev.effectName(fn),
 	};
 

@@ -1,28 +1,33 @@
 import context from "../render/context";
 import devAssert from "../dev/devAssert";
-import type Computed from "../types/Computed";
 import type ProxyData from "../types/ProxyData";
 import type ProxySignal from "../types/ProxySignal";
 import type Subscription from "../types/Subscription";
-import { COMPUTED_TYPE, EFFECT_TYPE } from "../types/constants";
+import { EFFECT_TYPE } from "../types/constants";
 import batchEnd from "./batchEnd";
 import batchStart from "./batchStart";
 
 /**
- * Walk the target graph from a signal source (ProxySignal or Computed),
- * marking each dependent as needing recalculation and queuing effects for
- * re-run. Shared between `propagateSignal` (for proxy writes) and `$async`'s
- * promise-resolve handler (for async value resolution).
+ * Tell the direct readers of a signal source (ProxySignal or Computed) that
+ * it changed: mark each subscription as needing recalculation, queue effects
+ * to re-run, and queue computeds to be checked. Shared between
+ * `propagateSignal` (for proxy writes), `checkComputed` (when a queued
+ * computed's value changed) and `$async`/`$refresh` (for async value
+ * resolution).
+ *
+ * This doesn't walk past computeds: a computed's readers are only told once
+ * it has been re-checked and its value has changed (see
+ * `checkQueuedComputeds`), so writing to a source whose computed doesn't
+ * change doesn't visit (or re-check) all of that computed's readers.
  *
  * Must be called inside `batchStart`/`batchEnd` — callers own the batch.
  */
 export function propagateFromSignal(signal: { firstTarget: Subscription | null }): void {
-	const first = signal.firstTarget;
-	if (first === null) return;
-	let targetSub: Subscription = first;
-
-	let computed: Computed | undefined;
-	outer: while (true) {
+	for (
+		let targetSub: Subscription | null = signal.firstTarget;
+		targetSub !== null;
+		targetSub = targetSub.nextTarget
+	) {
 		// De-activate all targets, so they can be re-used/updated/deleted
 		targetSub.active = false;
 		targetSub.recalc = true;
@@ -46,33 +51,14 @@ export function propagateFromSignal(signal: { firstTarget: Subscription | null }
 			// This may need to be re-computed in the pull phase
 			target.recalc = true;
 
-			// Check the computed's targets
+			// If it has readers, check it before running effects, and tell
+			// them if it changed. Without readers it's just recomputed when
+			// it's next read
 			if (target.firstTarget !== null) {
-				computed = target;
-				computed.rollback = targetSub;
-				targetSub = target.firstTarget;
-				continue;
+				target.queued = true;
+				context.computedsToCheck.push(target);
 			}
 		}
-
-		// If there are no more targets, we may need to rollback to the
-		// last computed that had more targets
-		while (targetSub.nextTarget === null && computed !== undefined) {
-			const rollback = computed.rollback;
-			if (rollback === null) break; // reached the root signal
-			targetSub = rollback;
-			if (targetSub.source.type !== COMPUTED_TYPE) {
-				computed = undefined;
-				continue outer;
-			}
-			computed = targetSub.source;
-		}
-
-		if (targetSub.nextTarget === null) {
-			break;
-		}
-
-		targetSub = targetSub.nextTarget;
 	}
 }
 

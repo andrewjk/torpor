@@ -2,6 +2,7 @@ import context from "../render/context";
 import type Computed from "../types/Computed";
 import type ProxySignal from "../types/ProxySignal";
 import type Subscription from "../types/Subscription";
+import { COMPUTED_TYPE } from "../types/constants";
 
 /**
  * If there's an active target, subscribe it to this signal, so that it will be
@@ -72,5 +73,25 @@ export default function trackSignal(signal: ProxySignal | Computed): void {
 			lastTracked.nextSource = sub;
 		}
 		target.lastTrackedSource = sub;
+
+		// A computed is checked before the first of its readers runs (see
+		// `Computed.seq`)
+		if (signal.type === COMPUTED_TYPE && target.seq < signal.seq) {
+			lowerSeq(signal, target.seq);
+		}
+	}
+}
+
+/**
+ * Lowers the `seq` of a computed, and of the computeds it reads, as they are
+ * now read by an effect created earlier.
+ */
+function lowerSeq(computed: Computed, seq: number): void {
+	computed.seq = seq;
+	for (let sub = computed.firstSource; sub !== null; sub = sub.nextSource) {
+		const source = sub.source;
+		if (source.type === COMPUTED_TYPE && seq < source.seq) {
+			lowerSeq(source, seq);
+		}
 	}
 }

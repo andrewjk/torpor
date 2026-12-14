@@ -2,6 +2,7 @@ import context from "../render/context";
 import type Effect from "../types/Effect";
 import type ProxySignal from "../types/ProxySignal";
 import checkEffect from "./checkEffect";
+import checkQueuedComputeds from "./checkQueuedComputeds";
 import clearTargets from "./clearTargets";
 import routeEffectError from "./routeEffectError";
 import trackSignal from "./trackSignal";
@@ -68,16 +69,34 @@ export default function triggerEffects(): void {
 	// writes state, like a router updating its location): the effects still
 	// to run are sorted again whenever new ones arrive, so a control effect
 	// queued mid-flush still runs before its branch's effects.
+	//
+	// Computeds whose sources changed are checked in the same order, just
+	// before the first effect created after their earliest reader, so the
+	// readers of those that changed are queued, and sorted, in time to run in
+	// creation order (see `checkQueuedComputeds`).
 	const queue = context.effectsToRun;
 	queue.sort(bySeq);
 	let sorted = queue.length;
-	for (let i = 0; i < queue.length; i++) {
+	let i = 0;
+	while (true) {
 		if (queue.length > sorted) {
 			const pending = queue.slice(i).sort(bySeq);
 			for (let j = 0; j < pending.length; j++) queue[i + j] = pending[j];
 			sorted = queue.length;
 		}
-		const effect = queue[i];
+
+		// Check the queued computeds that must be checked before the next
+		// effect runs (see `Computed.seq`). If any were handled, they may have
+		// queued effects that must run first, so look again
+		if (
+			context.computedsToCheck.length > 0 &&
+			checkQueuedComputeds(i < queue.length ? queue[i].seq : Infinity)
+		) {
+			continue;
+		}
+
+		if (i >= queue.length) break;
+		const effect = queue[i++];
 
 		// Mark as not-queued BEFORE running, so that a signal write made
 		// during this run — or during a later effect's run in the same
@@ -140,6 +159,11 @@ export default function triggerEffects(): void {
 		effect.queued = false;
 		effect.flushRuns = 0;
 	}
+	// Computeds can only be left queued if a cycle stopped the flush
+	for (let computed of context.computedsToCheck) {
+		computed.queued = false;
+	}
+	context.computedsToCheck = [];
 	// NOTE: a fresh array benchmarks faster here than truncating with
 	// `queue.length = 0`
 	context.effectsToRun = [];

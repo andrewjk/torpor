@@ -59,7 +59,8 @@ export default function $async<T>(fn: (serverValue?: T) => Promise<T>, _options?
 		generation: 0,
 		settle: undefined,
 		suspendQuiet: false,
-		rollback: null,
+		queued: false,
+		seq: Infinity,
 	};
 
 	// During hydration of a `source: "server"` boundary, this read's resolved

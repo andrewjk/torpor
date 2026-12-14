@@ -54,6 +54,14 @@ export default interface Context {
 	effectsToRun: Effect[];
 
 	/**
+	 * The computeds whose sources changed, to check before any more effects
+	 * run. A computed's readers are only queued if its value changed (see
+	 * `checkQueuedComputeds`). Dedupe is handled by the `queued` flag on each
+	 * computed.
+	 */
+	computedsToCheck: Computed[];
+
+	/**
 	 * The first signal to update, either immediately or when the batch is finished.
 	 */
 	firstSignalToUpdate: ProxySignal | null;
