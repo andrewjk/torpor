@@ -22,6 +22,13 @@ export default interface ProxySignal {
 	nextSignalToUpdate: ProxySignal | null;
 
 	/**
+	 * The last value read from the property that has been checked for
+	 * deep-wrapping (and wrapped if needed), so that reading the same value
+	 * again can skip the check.
+	 */
+	checked: unknown;
+
+	/**
 	 * The name of the property, for debugging.
 	 */
 	name?: string;

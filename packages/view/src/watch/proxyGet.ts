@@ -217,13 +217,15 @@ export default function proxyGet(
 		// (e.g. a DOM node's `parentElement`) can't be written back
 		if (data.shallow !== true) {
 			const value = target[key];
-			if (typeof value === "object" && value !== null) {
+			// Skip the check if this value has been checked before
+			if (typeof value === "object" && value !== null && value !== signal.checked) {
 				const propDescriptor = Object.getOwnPropertyDescriptor(target, key);
 				if (propDescriptor !== undefined && propDescriptor.writable) {
 					const wrapped = deepWrap(value);
 					if (wrapped !== value) {
 						target[key] = wrapped;
 					}
+					signal.checked = wrapped;
 				}
 			}
 		}

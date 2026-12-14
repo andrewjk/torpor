@@ -22,6 +22,7 @@ export function ensureProxySignal(data: ProxyData, key: PropertyKey): ProxySigna
 			type: SIGNAL_TYPE,
 			firstTarget: null,
 			nextSignalToUpdate: null,
+			checked: undefined,
 			//name: dev.propName(key),
 		};
 		data.signals.set(key, signal);

@@ -3,7 +3,7 @@ import devAssert from "../dev/devAssert";
 import type ProxyData from "../types/ProxyData";
 import type ProxySignal from "../types/ProxySignal";
 import type Subscription from "../types/Subscription";
-import { EFFECT_TYPE } from "../types/constants";
+import { EFFECT_TYPE, SIGNAL_TYPE } from "../types/constants";
 import batchEnd from "./batchEnd";
 import batchStart from "./batchStart";
 
@@ -70,7 +70,14 @@ export function propagateFromSignal(signal: { firstTarget: Subscription | null }
  */
 export default function propagateSignal(proxy: ProxyData, key: PropertyKey): void {
 	let signal = proxy.signals.get(key) as ProxySignal;
-	if (signal !== undefined && signal.firstTarget !== null) {
+	if (signal === undefined) return;
+
+	// Don't hold on to the property's old value (see `ProxySignal.checked`)
+	if (signal.type === SIGNAL_TYPE) {
+		signal.checked = undefined;
+	}
+
+	if (signal.firstTarget !== null) {
 		batchStart();
 
 		try {
