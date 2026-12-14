@@ -22,17 +22,24 @@ export default function $run(
 	name?: string,
 	options?: Pick<Effect, "isMountEffect" | "forVarMask">,
 ): Effect {
+	// Every field is set here, even ones only used later (`destroyed`,
+	// `flushRuns`, `suspendSources`), so all effects share one hidden class
+	// for their whole life and the hot paths that read them stay monomorphic
 	let effect: Effect = {
 		type: EFFECT_TYPE,
 		run: fn,
 		cleanup: undefined,
 		firstSource: null,
+		lastTrackedSource: null,
 		nextEffect: null,
 		extent: 0,
 		seq: ++effectSeq,
+		destroyed: false,
 		queued: false,
+		flushRuns: 0,
 		didError: false,
 		didSuspend: false,
+		suspendSources: null,
 		region: null,
 		errorSources: null,
 		name,

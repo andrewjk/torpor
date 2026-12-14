@@ -6,6 +6,7 @@ import type Subscription from "../types/Subscription";
  * Sets source subscriptions to inactive for a Computed or Effect.
  */
 export default function deactivateSources(target: Computed | Effect): void {
+	target.lastTrackedSource = null;
 	for (
 		let sourceSub: Subscription | null = target.firstSource;
 		sourceSub !== null;

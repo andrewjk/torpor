@@ -30,6 +30,17 @@ export default interface Effect {
 	 */
 	firstSource: Subscription | null;
 
+	/**
+	 * The last source subscription read (re-used or created) in the current
+	 * run, so that `trackSignal` can check the subscription after it first:
+	 * a run that reads the same sources in the same order as the previous
+	 * one re-uses each subscription in O(1), and new subscriptions are
+	 * inserted here, so the list stays in read order. Reset by
+	 * `deactivateSources` and `clearSources`; always null or a subscription
+	 * still in the source list.
+	 */
+	lastTrackedSource: Subscription | null;
+
 	/*
 	 * The effect that is run after this one, which may be a sibling or child.
 	 */
@@ -55,7 +66,7 @@ export default interface Effect {
 	 * branch's bindings must not run again in the same flush in which the
 	 * control statement disposed the branch.
 	 */
-	destroyed?: boolean;
+	destroyed: boolean;
 
 	/**
 	 * True while the effect is linked into the current run queue. Reset as
@@ -70,7 +81,7 @@ export default interface Effect {
 	 * each other) without limiting the size of a legitimate flush. Reset at
 	 * the end of each flush.
 	 */
-	flushRuns?: number;
+	flushRuns: number;
 
 	/**
 	 * True if the effect encountered an exception in its last run.
@@ -94,7 +105,7 @@ export default interface Effect {
 	 * into a self-healing one-off error instead of a permanently dead
 	 * effect.
 	 */
-	suspendSources?: Set<Computed> | null;
+	suspendSources: Set<Computed> | null;
 
 	/**
 	 * The name of the effect, for debugging.

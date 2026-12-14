@@ -96,7 +96,7 @@ export default function triggerEffects(): void {
 		// keeps being re-queued — e.g. two effects writing each other's
 		// sources — is a cycle. A large flush on its own (a long list plus
 		// effects that write state) is legitimate and no longer throws
-		const runs = (effect.flushRuns ?? 0) + 1;
+		const runs = effect.flushRuns + 1;
 		effect.flushRuns = runs;
 		if (runs > MAX_EFFECT_RUNS_PER_FLUSH) {
 			cycle = true;
@@ -140,6 +140,8 @@ export default function triggerEffects(): void {
 		effect.queued = false;
 		effect.flushRuns = 0;
 	}
+	// NOTE: a fresh array benchmarks faster here than truncating with
+	// `queue.length = 0`
 	context.effectsToRun = [];
 
 	// Clear unused target subscriptions for the signals that were updated

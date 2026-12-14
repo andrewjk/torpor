@@ -23,6 +23,7 @@ export default function $cache<T>(fn: () => T): T {
 		value: null,
 		run: fn,
 		firstSource: null,
+		lastTrackedSource: null,
 		firstTarget: null,
 		recalc: false,
 		running: false,

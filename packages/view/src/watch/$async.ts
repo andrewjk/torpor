@@ -50,6 +50,7 @@ export default function $async<T>(fn: (serverValue?: T) => Promise<T>, _options?
 		value: null,
 		run: null as unknown as () => any,
 		firstSource: null,
+		lastTrackedSource: null,
 		firstTarget: null,
 		recalc: false,
 		running: false,

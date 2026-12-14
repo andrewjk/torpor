@@ -9,6 +9,15 @@ export default function batchEnd(): void {
 		return;
 	}
 
+	// Nothing was queued or written in this batch (e.g. a top-level effect
+	// that only read state): skip the flush, which would otherwise sort,
+	// walk and reset an empty queue
+	if (context.effectsToRun.length === 0 && context.firstSignalToUpdate === null) {
+		context.batch = 0;
+		context.previousEffect = null;
+		return;
+	}
+
 	try {
 		triggerEffects();
 	} finally {

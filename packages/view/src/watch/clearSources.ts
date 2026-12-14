@@ -32,4 +32,7 @@ export default function clearSources(target: Computed | Effect): void {
 			previousSub = clearSub;
 		}
 	}
+
+	// The last tracked subscription may have just been unlinked
+	target.lastTrackedSource = null;
 }

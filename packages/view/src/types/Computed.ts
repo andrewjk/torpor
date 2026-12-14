@@ -38,6 +38,17 @@ export default interface Computed<T = any> {
 	firstSource: Subscription | null;
 
 	/**
+	 * The last source subscription read (re-used or created) in the current
+	 * run, so that `trackSignal` can check the subscription after it first:
+	 * a run that reads the same sources in the same order as the previous
+	 * one re-uses each subscription in O(1), and new subscriptions are
+	 * inserted here, so the list stays in read order. Reset by
+	 * `deactivateSources` and `clearSources`; always null or a subscription
+	 * still in the source list.
+	 */
+	lastTrackedSource: Subscription | null;
+
+	/**
 	 * The first computed or effect that is triggered when this property is changed.
 	 */
 	firstTarget: Subscription | null;

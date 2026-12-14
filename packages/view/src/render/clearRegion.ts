@@ -178,6 +178,7 @@ function releaseRegion(region: Region) {
 		// so we walk and unlink explicitly.
 		let sub = effect.firstSource;
 		effect.firstSource = null;
+		effect.lastTrackedSource = null;
 		while (sub !== null) {
 			const nextSource = sub.nextSource;
 
