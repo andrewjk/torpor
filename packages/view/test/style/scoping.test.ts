@@ -93,3 +93,55 @@ export default function Test() {
 	expect(css).not.toContain("from.torp-");
 	expect(css).not.toContain("to.torp-");
 });
+
+function compiledStyle(css: string) {
+	const result = compile(`
+export default function Test() {
+	@render {
+		<p>text</p>
+	}
+
+	@style {${css}}
+}
+`);
+	const hash = result.styles[0].hash;
+	return { style: result.styles[0].style.replace(/\s+/g, " ").trim(), scope: `torp-${hash}` };
+}
+
+test("a nested rule whose selector starts with a colon isn't read as a declaration", () => {
+	const { style, scope } = compiledStyle(`
+		@media (prefers-color-scheme: dark) {
+			:global(:root:not([data-theme="light"])) .to-dark { display: none; }
+			:global(:root:not([data-theme="light"])) .to-light { display: flex; }
+		}
+		:global(:root[data-theme="dark"]) .to-dark { display: none; }
+		:global(:root[data-theme="dark"]) .to-light { display: flex; }
+	`);
+	expect(style).toBe(
+		`@media (prefers-color-scheme: dark) { ` +
+			`:root:not([data-theme="light"]) .to-dark.${scope} { display: none; } ` +
+			`:root:not([data-theme="light"]) .to-light.${scope} { display: flex; } } ` +
+			`:root[data-theme="dark"] .to-dark.${scope} { display: none; } ` +
+			`:root[data-theme="dark"] .to-light.${scope} { display: flex; }`,
+	);
+});
+
+test("quotes, brackets and a missing last semicolon don't end a rule early", () => {
+	const { style, scope } = compiledStyle(`
+		.a {
+			background: url("data:image/png;base64,AA") no-repeat;
+			font-family: "a;b", serif;
+			color: red
+		}
+		.b {
+			&:hover { color: green }
+			&[data-x="a;b{"] { color: pink }
+		}
+	`);
+	expect(style).toBe(
+		`.a.${scope} { background: url("data:image/png;base64,AA") no-repeat; ` +
+			`font-family: "a;b", serif; color: red; } ` +
+			`.b.${scope} { &.${scope}:hover { color: green; } ` +
+			`&[data-x="a;b{"].${scope} { color: pink; } }`,
+	);
+});

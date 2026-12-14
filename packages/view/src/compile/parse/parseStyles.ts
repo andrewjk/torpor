@@ -55,7 +55,9 @@ function parseStyleNode(status: ParseStatus): StyleNode | undefined {
 		return parseComment(status, gapBefore);
 	}
 
-	const selector = consumeUntil("{", status).trim();
+	const selectorEnd = scanTo(status.source, status.i, "{");
+	const selector = status.source.substring(status.i, selectorEnd).trim();
+	status.i = selectorEnd;
 	if (expect("{", status)) {
 		const block: BlockNode = {
 			type: "block",
@@ -68,25 +70,19 @@ function parseStyleNode(status: ParseStatus): StyleNode | undefined {
 			if (accept("//", status, false) || accept("/*", status, false)) {
 				// Comments are parsed but not emitted
 				block.children.push(parseComment(status, false));
-			} else {
-				// HACK: Is it an attribute or a child block?
-				let nextColon = status.source.indexOf(":", status.i);
-				if (nextColon === -1) nextColon = status.source.length;
-				let nextOpenBrace = status.source.indexOf("{", status.i);
-				if (nextOpenBrace === -1) nextOpenBrace = status.source.length;
-				if (nextColon < nextOpenBrace) {
-					const attribute = parseStyleAttribute(status);
-					block.children.push(attribute);
-				} else if (nextOpenBrace < nextColon) {
-					const child = parseStyleNode(status);
-					if (child) {
-						block.children.push(child);
-					} else {
-						break;
-					}
+			} else if (status.i >= status.source.length) {
+				// An unclosed block
+				return block;
+			} else if (startsNestedRule(status.source, status.i)) {
+				const child = parseStyleNode(status);
+				if (child) {
+					block.children.push(child);
 				} else {
-					return block;
+					break;
 				}
+			} else {
+				const attribute = parseStyleAttribute(status);
+				block.children.push(attribute);
 			}
 			consumeSpace(status);
 		}
@@ -94,6 +90,42 @@ function parseStyleNode(status: ParseStatus): StyleNode | undefined {
 
 		return block;
 	}
+}
+
+/**
+ * Whether the content at `start` in a block is a nested rule (an at-rule, or
+ * a rule whose selector may start with a colon, like `:global(…)` or
+ * `:hover`) rather than a declaration: a `{` comes before the `;` or `}`
+ * that would end a declaration.
+ */
+function startsNestedRule(source: string, start: number): boolean {
+	return source[scanTo(source, start, "{;}")] === "{";
+}
+
+/**
+ * Returns the index of the first of the `stops` characters from `start`, or
+ * the end of the source. Quotes, parentheses and brackets are skipped, as
+ * selectors (`[data-x="a;b"]`) and values (`url("a;b")`) can hold any of them.
+ */
+function scanTo(source: string, start: number, stops: string): number {
+	let quote = "";
+	let depth = 0;
+	for (let i = start; i < source.length; i++) {
+		const char = source[i];
+		if (quote) {
+			if (char === "\\") i++;
+			else if (char === quote) quote = "";
+		} else if (char === '"' || char === "'") {
+			quote = char;
+		} else if (char === "(" || char === "[") {
+			depth++;
+		} else if (char === ")" || char === "]") {
+			depth--;
+		} else if (depth <= 0 && stops.includes(char)) {
+			return i;
+		}
+	}
+	return source.length;
 }
 
 function parseComment(status: ParseStatus, gapBefore: boolean): CommentNode {
@@ -118,7 +150,10 @@ function parseStyleAttribute(status: ParseStatus): AttributeNode {
 	const gapBefore = /\n\s*\n\s*$/.test(status.source.slice(0, status.i));
 	const name = consumeUntil(":", status).trim();
 	accept(":", status);
-	const value = consumeUntil(";", status).trim();
+	// A block's last declaration may end at its `}`, without a `;`
+	const valueEnd = scanTo(status.source, status.i, ";}");
+	const value = status.source.substring(status.i, valueEnd).trim();
+	status.i = valueEnd;
 	accept(";", status);
 	return {
 		type: "attribute",
