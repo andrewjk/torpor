@@ -95,6 +95,8 @@ export const isServer: boolean = true;
 export {
 	mount,
 	hydrate,
+	hydrateBetween,
+	serverHtml,
 	unmount,
 	fillLayoutSlot,
 	clearLayoutSlot,
@@ -102,6 +104,7 @@ export {
 	t_add_fragment,
 	t_anchor,
 	t_animate,
+	t_animate_move,
 	t_apply_props,
 	t_attribute,
 	t_child,

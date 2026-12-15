@@ -22,11 +22,14 @@ export const hydrate: Unavailable = unavailable("hydrate");
 export const unmount: Unavailable = unavailable("unmount");
 export const fillLayoutSlot: Unavailable = unavailable("fillLayoutSlot");
 export const clearLayoutSlot: Unavailable = unavailable("clearLayoutSlot");
+export const hydrateBetween: Unavailable = unavailable("hydrateBetween");
+export const serverHtml: Unavailable = unavailable("serverHtml");
 
 export const t_add_element: Unavailable = unavailable("t_add_element");
 export const t_add_fragment: Unavailable = unavailable("t_add_fragment");
 export const t_anchor: Unavailable = unavailable("t_anchor");
 export const t_animate: Unavailable = unavailable("t_animate");
+export const t_animate_move: Unavailable = unavailable("t_animate_move");
 export const t_apply_props: Unavailable = unavailable("t_apply_props");
 export const t_spread_props: Unavailable = unavailable("t_spread_props");
 export const t_attribute: Unavailable = unavailable("t_attribute");
