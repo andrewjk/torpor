@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+<sub>2026-12-15</sub>
+
+- _(minor)_ Feat: add deferred() for settling a fake API call when a test chooses
+
 ## 1.0.1
 
 <sub>2026-12-09</sub>

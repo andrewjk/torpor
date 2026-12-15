@@ -1,5 +1,18 @@
 # @torpor/view
 
+## 1.11.0
+
+<sub>2026-12-15</sub>
+
+- _(minor)_ Feat: add codes, messages and docs to compiler errors
+- _(minor)_ Feat: add worker modules (.worker.ts files)
+- _(minor)_ Feat: add server-rendered pages with islands
+- _(patch)_ Fix: run an @if before its branch effects when state changes mid-flush
+- _(patch)_ Fix: keep template literals and quotes intact in a client-rendered <title>
+- _(patch)_ Feat: faster signal reads and updates; readers of a $cache getter only re-check when it changes
+- _(patch)_ Fix: a $cache getter that throws no longer makes later untracked reads subscribe an effect
+- _(patch)_ Fix: scope style rules that start with :global(), and keep quoted ; and { in selectors and values
+
 ## 1.10.1
 
 <sub>2026-12-09</sub>

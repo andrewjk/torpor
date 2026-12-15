@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.32
+
+<sub>2026-12-15</sub>
+
+- _(patch)_ Feat: add codes, messages and docs to compiler errors
+- _(patch)_ Fix: reload type checking when tsconfig.json changes
+
 ## 1.0.31
 
 <sub>2026-12-09</sub>

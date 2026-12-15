@@ -1,5 +1,13 @@
 # @torpor/build
 
+## 1.16.0
+
+<sub>2026-12-15</sub>
+
+- _(minor)_ Feat: testClient keeps cookies across requests; runTest takes a body, cookies and env, and has a db
+- _(minor)_ Feat: add server-rendered pages with islands
+- _(patch)_ Fix: load(path) adds a history entry like a link, or replaces the current one with { replace: true }
+
 ## 1.15.0
 
 <sub>2026-12-10</sub>

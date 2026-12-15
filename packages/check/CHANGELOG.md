@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.10
+
+<sub>2026-12-15</sub>
+
+- _(patch)_ Feat: add codes, messages and docs to compiler errors
+
 ## 1.1.9
 
 <sub>2026-12-10</sub>
