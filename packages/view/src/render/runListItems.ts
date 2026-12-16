@@ -60,6 +60,13 @@ function mountSpec(
 	const savedActiveRegion = context.activeRegion;
 	item.depth = region.depth + 1;
 	context.activeRegion = item;
+	// Regions pushed while the row renders (an `@if` in it, a child
+	// component's hot-reload wrapper) link after the row, as its descendants,
+	// which the end-of-pass relink keeps with it and `clearRegion` releases
+	// with it. Linked after whatever region was pushed last, they'd be cut out
+	// of the chain by the relink and never released
+	item.nextRegion = null;
+	context.previousRegion = item;
 	if (noWatch !== true) {
 		item.data = watch(item.data, SHALLOW_WATCH_OPTIONS);
 	}
