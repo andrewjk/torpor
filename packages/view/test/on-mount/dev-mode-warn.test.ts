@@ -39,6 +39,8 @@ test("dev mode warns when an $onmount callback reads reactive state", async () =
 	} finally {
 		devContext.enabled = prevEnabled;
 	}
+	// The warning is shown after the render
+	await Promise.resolve();
 
 	expect((window as any).__log).toEqual(["onmount:0"]);
 	expect(warn).toHaveBeenCalledTimes(1);
