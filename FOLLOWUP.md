@@ -334,6 +334,16 @@ default reactivity surface for anyone relying on `$watch(new Map())` /
 `$watch(new URL())`, so it needs a major-version decision rather than a
 drive-by change. URL/URLSearchParams alone are ~1.3 kB minified.
 
+### A bare `if` statement in a component script breaks the page
+
+Adding `if (typeof document !== "undefined") document.documentElement.offsetHeight;`
+as the first line of `examples/demo/src/views/Demo.torp`'s script made the dev
+server show "Script syntax error" with `Error: Unsubstituted async boundary
+sentinel — boundary state was lost`. The same read written as a `const`
+declaration works. Not investigated: likely the compiler mis-splitting a
+script statement that starts with `if` (taken for an `@if`-like block?) or the
+SSR async-boundary substitution.
+
 ## adapter-static has no SPA fallback page
 
 `@torpor/adapter-static` fails the build (in strict mode) when a page isn't

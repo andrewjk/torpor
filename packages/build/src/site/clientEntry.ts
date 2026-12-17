@@ -264,6 +264,20 @@ window.addEventListener("beforeunload", (e) => {
 initHistory();
 await navigateToLocation(document.location, true);
 
+// In dev, go back to where the user was before Vite reloaded the page (see
+// clientEntryDev)
+if (import.meta.hot) {
+	const saved = sessionStorage.getItem("torp.devScroll");
+	if (saved !== null) {
+		sessionStorage.removeItem("torp.devScroll");
+		const scroll = JSON.parse(saved) as { url: string; x: number; y: number };
+		if (scroll.url === document.location.href) {
+			// Instant, even if the site's CSS asks for smooth scrolling
+			window.scrollTo({ left: scroll.x, top: scroll.y, behavior: "instant" });
+		}
+	}
+}
+
 async function navigateToLocation(
 	location: Location,
 	firstTime = false,

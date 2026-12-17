@@ -102,6 +102,22 @@ export function t_hmr_script_end(): void {
  * @param ids The ids of the components that were reloaded
  */
 export function t_hmr_apply(ids: string[]): boolean {
+	// Re-rendering removes an instance's old nodes before adding the new ones,
+	// and anything that reads layout in between (a component measuring itself)
+	// sees a shorter page, which scrolls it up: put the scroll position back
+	// afterwards. (Within the same task, so nothing is painted in between.)
+	const scrollX = window.scrollX;
+	const scrollY = window.scrollY;
+	try {
+		return applyUpdates(ids);
+	} finally {
+		if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+			window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+		}
+	}
+}
+
+function applyUpdates(ids: string[]): boolean {
 	let ok = true;
 	for (const id of ids) {
 		const record = getRegistry().get(id);

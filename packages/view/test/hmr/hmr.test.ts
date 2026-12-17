@@ -2,7 +2,7 @@ import { fireEvent, queryByText } from "@testing-library/dom";
 import "@testing-library/jest-dom/vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import build from "../../src/compile/build";
 import parse from "../../src/compile/parse";
 import mount from "../../src/render/mount";
@@ -145,4 +145,39 @@ test("hmr re-renders a nested component in place, keeping the parent working", a
 	expect(text(container)).toBe("Parent Toggle child first 0 end");
 
 	container.remove();
+});
+
+const scrollV1 = `
+export default function Scrolled() {
+	// Stands in for a component that reads layout while the page is
+	// re-rendered, when its old content has been removed: the browser has
+	// clamped the scroll position to the shorter page
+	(window as any).__clampScroll?.();
+	@render {
+		<p>Scrolled</p>
+	}
+}
+`;
+
+test("hmr keeps the window's scroll position", async () => {
+	const v1 = await importVersion("Scrolled", scrollV1);
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	mount(container, v1.default);
+
+	let y = 900;
+	const scrollY = vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
+	const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+	(window as any).__clampScroll = () => (y = 0);
+	try {
+		await importVersion("Scrolled", scrollV1.replace("Scrolled</p>", "Scrolled again</p>"));
+		expect(t_hmr_apply(ids("Scrolled", scrollV1))).toBe(true);
+		expect(queryByText(container, "Scrolled again")).toBeInTheDocument();
+		expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: 900, behavior: "instant" });
+	} finally {
+		delete (window as any).__clampScroll;
+		scrollY.mockRestore();
+		scrollTo.mockRestore();
+		container.remove();
+	}
 });
