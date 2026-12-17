@@ -1,5 +1,12 @@
 # @torpor/view
 
+## 1.11.1
+
+<sub>2026-12-17</sub>
+
+- _(patch)_ Fix: the dev warning for reactive reads in onmount shows once per callback and names its component
+- _(patch)_ Fix: removing a keyed @for row now disposes its child components' effects in dev (HMR) builds
+
 ## 1.11.0
 
 <sub>2026-12-15</sub>

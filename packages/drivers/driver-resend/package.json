@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/driver-resend",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"description": "A Resend mail driver for @torpor/build services",
 	"keywords": [
 		"torpor",

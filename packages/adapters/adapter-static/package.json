@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/adapter-static",
-	"version": "1.0.3",
+	"version": "1.0.4",
 	"description": "A @torpor/build adapter for deploying a site as static files",
 	"type": "module",
 	"exports": {

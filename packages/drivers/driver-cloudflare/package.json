@@ -1,6 +1,6 @@
 {
 	"name": "@torpor/driver-cloudflare",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"description": "Cloudflare drivers for @torpor/build services: R2, Workers KV, D1 and Email Service",
 	"keywords": [
 		"torpor",
