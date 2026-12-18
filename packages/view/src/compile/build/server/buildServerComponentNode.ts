@@ -12,6 +12,7 @@ import isSpecialNode from "../../utils/isSpecialNode";
 import propKey from "../../utils/propKey";
 import trimQuotes from "../../utils/trimQuotes";
 import nextVarName from "../utils/nextVarName";
+import appendAwait from "./appendAwait";
 import type BuildServerStatus from "./BuildServerStatus";
 import buildServerNode from "./buildServerNode";
 import flushOutput from "./flushOutput";
@@ -162,7 +163,7 @@ export default function buildServerComponentNode(
 		renderParams += `, ${slotsName}`;
 	}
 	const componentResult = nextVarName("comp", status);
-	b.append(`const ${componentResult} = await ${componentName}(${renderParams});`);
+	appendAwait(componentResult, `${componentName}(${renderParams})`, status, b);
 	b.append(`${status.inHead ? "t_head" : "t_body"} += ${componentResult}.body;`);
 	b.append(`t_head += ${componentResult}.head;`);
 

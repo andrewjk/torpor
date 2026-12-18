@@ -1,3 +1,5 @@
+import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";
+import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
 
@@ -37,7 +39,9 @@ export default async function ForwardSlots(
 		t_body += `<p>outer footer</p>`;
 		return t_body;
 	}
+	const t_aw_1 = t_await_get();
 	const t_comp_1 = await Wrapper({}, $context, t_slots_1);
+	t_await_set(t_aw_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;
@@ -65,7 +69,9 @@ async function Wrapper(
 		t_body += `<p>wrapper footer</p>`;
 		return t_body;
 	}
+	const t_aw_1 = t_await_get();
 	const t_comp_1 = await Inner({}, $context, t_slots_1);
+	t_await_set(t_aw_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;
@@ -85,15 +91,24 @@ async function Inner(
 	/* User interface */
 	t_body += `<section><![>`;
 	if ($slots && $slots["title"]) {
-		t_body += await $slots["title"](undefined, $context);
+		const t_aw_1 = t_await_get();
+		const t_slot_1 = await $slots["title"](undefined, $context);
+		t_await_set(t_aw_1);
+		t_body += t_slot_1;
 	}
 	t_body += `<!]><!> <![>`;
 	if ($slots && $slots["_"]) {
-		t_body += await $slots["_"](undefined, $context);
+		const t_aw_2 = t_await_get();
+		const t_slot_2 = await $slots["_"](undefined, $context);
+		t_await_set(t_aw_2);
+		t_body += t_slot_2;
 	}
 	t_body += `<!]><!> <![>`;
 	if ($slots && $slots["footer"]) {
-		t_body += await $slots["footer"](undefined, $context);
+		const t_aw_3 = t_await_get();
+		const t_slot_3 = await $slots["footer"](undefined, $context);
+		t_await_set(t_aw_3);
+		t_body += t_slot_3;
 	}
 	t_body += `<!]><!></section>`;
 

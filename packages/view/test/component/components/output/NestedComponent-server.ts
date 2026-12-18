@@ -1,3 +1,5 @@
+import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";
+import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";
 import t_fmt from "../../../../src/ssr/formatText";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
@@ -26,13 +28,17 @@ export default async function NestedComponent(
 		const t_props_2 = {
 			name: $props.parentName,
 		};
+		const t_aw_1 = t_await_get();
 		const t_comp_1 = await Child(t_props_2, $context);
+		t_await_set(t_aw_1);
 		t_body += t_comp_1.body;
 		t_head += t_comp_1.head;
 		t_body += `<!]><!>`;
 		return t_body;
 	}
+	const t_aw_2 = t_await_get();
 	const t_comp_2 = await Parent(t_props_1, $context, t_slots_1);
+	t_await_set(t_aw_2);
 	t_body += t_comp_2.body;
 	t_head += t_comp_2.head;
 	t_body += `<!]><!>`;
@@ -52,7 +58,10 @@ async function Parent(
 	/* User interface */
 	t_body += `<div><p>Parent: ${t_fmt($props.name)}</p> <![>`;
 	if ($slots && $slots["_"]) {
-		t_body += await $slots["_"](undefined, $context);
+		const t_aw_1 = t_await_get();
+		const t_slot_1 = await $slots["_"](undefined, $context);
+		t_await_set(t_aw_1);
+		t_body += t_slot_1;
 	}
 	t_body += `<!]><!></div>`;
 

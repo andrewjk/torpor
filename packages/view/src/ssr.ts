@@ -33,6 +33,7 @@ import lazy from "./ssr/serverLazy";
 import runServerAwait from "./ssr/runServerAwait";
 import { renderContext } from "./ssr/renderContext";
 import { serverFlush } from "./ssr/serverSentinels";
+import { currentServerAwait, setServerAwait } from "./ssr/serverAwaitState";
 import fromElement from "./stream/fromElement";
 import fromServer from "./stream/fromServer";
 import fromWebSocket from "./stream/fromWebSocket";
@@ -61,6 +62,8 @@ export {
 	idsEnd as t_ids_end,
 	serverFlush as t_server_flush,
 	runServerAwait as t_await_server,
+	currentServerAwait as t_await_get,
+	setServerAwait as t_await_set,
 	t_portal,
 	renderContext as t_render_context,
 	fromElement,

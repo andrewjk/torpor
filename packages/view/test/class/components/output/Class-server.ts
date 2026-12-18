@@ -1,3 +1,5 @@
+import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";
+import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";
 import t_class from "../../../../src/ssr/buildClasses";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
@@ -25,7 +27,9 @@ export default async function Class(
 		t_body += ` Class filtered `;
 		return t_body;
 	}
+	const t_aw_1 = t_await_get();
 	const t_comp_1 = await Child(t_props_1, $context, t_slots_1);
+	t_await_set(t_aw_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!> <![>`;
@@ -41,7 +45,9 @@ export default async function Class(
 		t_body += ` Child class 1 `;
 		return t_body;
 	}
+	const t_aw_2 = t_await_get();
 	const t_comp_2 = await Child(t_props_2, $context, t_slots_2);
+	t_await_set(t_aw_2);
 	t_body += t_comp_2.body;
 	t_head += t_comp_2.head;
 	t_body += `<!]><!> <![>`;
@@ -57,7 +63,9 @@ export default async function Class(
 		t_body += ` Child class 2 `;
 		return t_body;
 	}
+	const t_aw_3 = t_await_get();
 	const t_comp_3 = await Child(t_props_3, $context, t_slots_3);
+	t_await_set(t_aw_3);
 	t_body += t_comp_3.body;
 	t_head += t_comp_3.head;
 	t_body += `<!]><!>`;
@@ -80,7 +88,10 @@ async function Child(
 	/* User interface */
 	t_body += `<div ${t_class($props.class)} data-state="active"><![>`;
 	if ($slots && $slots["_"]) {
-		t_body += await $slots["_"](undefined, $context);
+		const t_aw_1 = t_await_get();
+		const t_slot_1 = await $slots["_"](undefined, $context);
+		t_await_set(t_aw_1);
+		t_body += t_slot_1;
 	} else {
 		t_body += ` Child class `;
 	}

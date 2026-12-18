@@ -35,6 +35,8 @@ const importsMap: Record<string, string> = {
 	t_server_flush: 'import { t_server_flush } from "${folder}";',
 	t_render_context: 'import { t_render_context } from "${folder}";',
 	t_await_server: 'import { t_await_server } from "${folder}";',
+	t_await_get: 'import { t_await_get } from "${folder}";',
+	t_await_set: 'import { t_await_set } from "${folder}";',
 	t_fmt: 'import { t_fmt } from "${folder}";',
 	t_fmt_raw: 'import { t_fmt_raw } from "${folder}";',
 	t_attr: 'import { t_attr } from "${folder}";',

@@ -1,3 +1,5 @@
+import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";
+import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";
 import t_fmt from "../../../../src/ssr/formatText";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
@@ -16,7 +18,9 @@ export default async function Component(
 	const t_props_1 = {
 		name: "Amy",
 	};
+	const t_aw_1 = t_await_get();
 	const t_comp_1 = await Header(t_props_1, $context);
+	t_await_set(t_aw_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;

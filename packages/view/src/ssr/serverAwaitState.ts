@@ -137,6 +137,18 @@ export function currentServerAwait(): ServerAwaitState | null {
 	return current;
 }
 
+/**
+ * Sets the current server await state again after an `await` in a compiled
+ * server render (compiled as `t_await_set`, with the state it read before the
+ * `await` from `t_await_get`). While the render waited, another render (a
+ * concurrent request) may have set the pointer to its own state, and the code
+ * after the `await` must see this render's state: the pointer is only right
+ * for the synchronous stretch in which it was set.
+ */
+export function setServerAwait(state: ServerAwaitState | null): void {
+	current = state;
+}
+
 /** Creates a fresh state for one boundary (or component flush root). */
 export function newServerAwaitState(): ServerAwaitState {
 	return {

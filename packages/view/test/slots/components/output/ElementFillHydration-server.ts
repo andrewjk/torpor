@@ -1,3 +1,5 @@
+import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";
+import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";
 import t_fmt from "../../../../src/ssr/formatText";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
 import type ServerSlotRender from "../../../../src/types/ServerSlotRender";
@@ -26,7 +28,9 @@ export default async function Let(
 		t_body += `<b>${t_fmt($slot.item.text)}</b>`;
 		return t_body;
 	}
+	const t_aw_1 = t_await_get();
 	const t_comp_1 = await List(t_props_1, $context, t_slots_1);
+	t_await_set(t_aw_1);
 	t_body += t_comp_1.body;
 	t_head += t_comp_1.head;
 	t_body += `<!]><!>`;
@@ -50,7 +54,10 @@ async function List(
 		const t_slot_props_1: any = {};
 		t_slot_props_1["item"] = item;
 		if ($slots && $slots["_"]) {
-			t_body += await $slots["_"](t_slot_props_1, $context);
+			const t_aw_1 = t_await_get();
+			const t_slot_1 = await $slots["_"](t_slot_props_1, $context);
+			t_await_set(t_aw_1);
+			t_body += t_slot_1;
 		}
 		t_body += `<!]><!></div>`;
 	}

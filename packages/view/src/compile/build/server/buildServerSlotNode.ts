@@ -9,6 +9,7 @@ import Builder from "../../utils/Builder";
 import isSpecialNode from "../../utils/isSpecialNode";
 import trimQuotes from "../../utils/trimQuotes";
 import nextVarName from "../utils/nextVarName";
+import appendAwait from "./appendAwait";
 import type BuildServerStatus from "./BuildServerStatus";
 import buildServerNode from "./buildServerNode";
 import flushOutput from "./flushOutput";
@@ -53,15 +54,20 @@ export default function buildServerSlotNode(
 	b.append(`if ($slots && $slots["${slotName}"]) {`);
 	// Slot fills are async (they may contain an @await boundary), so await
 	// the string they resolve to
+	const slotResult = nextVarName("slot", status);
+	appendAwait(
+		slotResult,
+		`$slots["${slotName}"](${slotHasProps ? propsName : "undefined"}, $context)`,
+		status,
+		b,
+	);
 	if (closeTags.length > 0) {
 		status.imports.add("t_slot_guard");
 		b.append(
-			`${status.inHead ? "t_head" : "t_body"} += t_slot_guard([${closeTags.map((tag) => `"${tag}"`).join(", ")}], await $slots["${slotName}"](${slotHasProps ? propsName : "undefined"}, $context), "${slotName}");`,
+			`${status.inHead ? "t_head" : "t_body"} += t_slot_guard([${closeTags.map((tag) => `"${tag}"`).join(", ")}], ${slotResult}, "${slotName}");`,
 		);
 	} else {
-		b.append(
-			`${status.inHead ? "t_head" : "t_body"} += await $slots["${slotName}"](${slotHasProps ? propsName : "undefined"}, $context);`,
-		);
+		b.append(`${status.inHead ? "t_head" : "t_body"} += ${slotResult};`);
 	}
 
 	// TODO: Not if there's only a single space node -- maybe check in parse

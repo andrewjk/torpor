@@ -1,4 +1,6 @@
 import $watch from "../../../../src/ssr/$serverWatch";
+import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";
+import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";
 import t_fmt from "../../../../src/ssr/formatText";
 import t_portal from "../../../../src/ssr/serverPortal";
 import { renderContext as t_render_context } from "../../../../src/ssr/renderContext";
@@ -33,7 +35,9 @@ export default async function SpecialPortal(
 			t_body += `<div class="popup"> Popup ${t_fmt($state.count)} (${t_fmt($context.theme)}) <button>increment</button></div>`;
 			return t_body;
 		}
+		const t_aw_1 = t_await_get();
 		const t_comp_1 = await t_portal(t_props_1, $context, t_slots_1);
+		t_await_set(t_aw_1);
 		t_body += t_comp_1.body;
 		t_head += t_comp_1.head;
 		t_body += `<!]><!>`;

@@ -29,6 +29,11 @@ export default function buildServerAwaitNode(
 	const id = status.awaitCount++;
 	const resultName = nextVarName("await", status);
 
+	// The await state is set again after the boundary (see appendAwait)
+	status.imports.add("t_await_get");
+	status.imports.add("t_await_set");
+	const stateName = nextVarName("aw", status);
+	b.append(`const ${stateName} = t_await_get();`);
 	b.append(`const ${resultName} = await t_await_server("${id}", async () => {`);
 
 	// Content branch: rendered speculatively (to start the server fetches),
@@ -62,6 +67,7 @@ export default function buildServerAwaitNode(
 	// The context carries the render's start time, which the boundary's time
 	// limit counts from
 	b.append(`}, $context);`);
+	b.append(`t_await_set(${stateName});`);
 
 	b.append(`${status.inHead ? "t_head" : "t_body"} += ${resultName}.body;`);
 	b.append(`t_head += ${resultName}.head;`);

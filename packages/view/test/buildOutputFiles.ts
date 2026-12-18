@@ -254,6 +254,10 @@ const importsMap: Record<string, string> = {
 		'import { serverFlush as t_server_flush } from "../../../../src/ssr/serverSentinels";',
 	'import { t_await_server } from "@torpor/view/ssr";':
 		'import t_await_server from "../../../../src/ssr/runServerAwait";',
+	'import { t_await_get } from "@torpor/view/ssr";':
+		'import { currentServerAwait as t_await_get } from "../../../../src/ssr/serverAwaitState";',
+	'import { t_await_set } from "@torpor/view/ssr";':
+		'import { setServerAwait as t_await_set } from "../../../../src/ssr/serverAwaitState";',
 	'import { t_spread } from "@torpor/view/ssr";':
 		'import t_spread from "../../../../src/ssr/spreadAttributes";',
 	'import { $rest } from "@torpor/view/ssr";': 'import $rest from "../../../../src/watch/$rest";',
