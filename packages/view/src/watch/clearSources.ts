@@ -27,6 +27,9 @@ export default function clearSources(target: Computed | Effect): void {
 			} else {
 				clearSub.previousTarget.nextTarget = clearSub.nextTarget;
 			}
+			if (clearSub.nextTarget !== null) {
+				clearSub.nextTarget.previousTarget = clearSub.previousTarget;
+			}
 		} else {
 			clearSub.recalc = false;
 			previousSub = clearSub;
