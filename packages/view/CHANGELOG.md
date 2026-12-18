@@ -1,5 +1,13 @@
 # @torpor/view
 
+## 1.11.2
+
+<sub>2026-12-18</sub>
+
+- _(patch)_ Fix: keep the scroll position when a dev server update re-renders or reloads the page
+- _(patch)_ Fix: concurrent server renders with @await blocks no longer fail with a lost boundary sentinel
+- _(patch)_ Fix: dropping a conditional read no longer stops other effects reacting to that value
+
 ## 1.11.1
 
 <sub>2026-12-17</sub>

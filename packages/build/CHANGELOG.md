@@ -1,5 +1,11 @@
 # @torpor/build
 
+## 1.16.2
+
+<sub>2026-12-18</sub>
+
+- _(patch)_ Fix: keep the scroll position when a dev server update re-renders or reloads the page
+
 ## 1.16.1
 
 <sub>2026-12-17</sub>
